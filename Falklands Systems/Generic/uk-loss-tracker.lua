@@ -1,7 +1,12 @@
 
 -- ==============================================================================
 -- FALKLANDS 2027: GENERAL SCRIPT
--- SCRIPT 6: UK LOSS TRACKER & FAIL STATE v3
+-- SCRIPT 6: UK LOSS TRACKER & FAIL STATE v4
+-- ==============================================================================
+-- USAGE AND BORROWING:
+-- If you utilize this engine or its core functions in your own public scenario,
+-- I would highly appreciate a small credit to the original author and scenario
+-- in your scenario description. Thank you and enjoy the game!
 -- ==============================================================================
 -- README & IMPLEMENTATION GUIDE
 --

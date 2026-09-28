@@ -51,3 +51,29 @@
 
 ## 5. Weapons
 * MDM-5 mine #3406
+
+## 6. Commercial Airlines (Aviation DBID / Loadout ID)
+* Airbus A320-200 #3971 #19905
+* Boeing 737-800 #2549 #9952
+* Airbus A330-200 #3977 #19922
+* Boeing 777-300ER #3974 #19913
+* ATR-72-600 #2428 #9926
+
+## 7. Commercial & Civilian Shipping (Ship Class / DBID)
+* Feeder Container #488
+* Feedermax Container #489
+* Panamax Container #490
+* Bulk Carrier #491
+* Crude Oil Tanker #492
+* Chemical Tanker #493
+* Ocean Fishing Trawler #494
+* Research / Survey Vessel #495
+* Ro-Ro Vehicle Carrier #496
+
+## 8. Nature & Subsurface Biologics (Nature Submarine DBID)
+* Blue Whale #354
+* Sperm Whale Pod #92
+* Humpback Whale #688
+* Fin Whale Pod #687
+* False Biological Contact #355
+

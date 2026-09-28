@@ -78,12 +78,13 @@ The engine utilizes a 5-tier system. Tier 0 (Anytime) is available from scenario
 1. **`ree-init-script.lua`**:
    - Trigger: Event 'Scenario is Loaded' or 'Time' trigger (1 second after scenario start).
    - Action: Paste entire `ree-init-script.lua`.
-   - Seeds KVS with initial state and schedules Day 1 events.
+   - Seeds KVS with initial state and configures default event/trigger names.
 
 2. **`master-ticker.lua`**:
-   - Trigger: 'Regular Time' trigger set to **1 in-game hour**.
+   - Trigger: Single native 'Time' trigger (default: `T_REE_Master_Ticker`) set to your first desired event timestamp (e.g. `2027-12-26 17:54:00`).
+   - Event: `A_REE_Master_Ticker` set to **IsRepeatable = true**.
    - Action: Paste entire `master-ticker.lua`.
-   - Automatically maintains hour/day clock, rolls daily slots, unlocks milestones, triggers events, and handles deferred repair timers.
+   - **Self-Chaining Execution:** Wakes up only when an event occurs (0.00% background polling overhead). Executes the event, displays the rich modal dialog, and automatically calculates and updates its own trigger time for the next event down to the exact second.
 
 ---
 

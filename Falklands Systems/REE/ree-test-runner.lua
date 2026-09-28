@@ -1,6 +1,6 @@
 -- ==============================================================================
 -- FALKLANDS 2027: RANDOM EVENT ENGINE (REE)
--- SCRIPT 3: DEVELOPER TEST RUNNER & EVENT SUITE v1
+-- SCRIPT 3: DEVELOPER TEST RUNNER & EVENT SUITE v2
 -- ==============================================================================
 -- PURPOSE:
 -- Interactive developer utility for scenario designers and playtesters.
@@ -29,7 +29,7 @@ function REE_PrintStatus()
     local dev = ScenEdit_GetKeyValue("FALKL_DEV_MODE") or "true"
     local hourly = ScenEdit_GetKeyValue("REE_DEV_FORCE_EVENT_HOURLY") or "false"
     local seq = ScenEdit_GetKeyValue("REE_DEV_FORCE_SEQUENTIAL") or "false"
-    local sched = ScenEdit_GetKeyValue("REE_SCHEDULED_HOURS") or "<none>"
+    local nextEvent = ScenEdit_GetKeyValue("REE_NEXT_EVENT_TIME") or "<pending>"
     local executed = ScenEdit_GetKeyValue("REE_EXECUTED_EVENTS") or "<none>"
     local lastEvt = ScenEdit_GetKeyValue("REE_LAST_TRIGGERED_EVENT") or "<none>"
 
@@ -40,7 +40,7 @@ function REE_PrintStatus()
     print(string.format("  * Global Dev Mode (FALKL_DEV_MODE): %s", tostring(dev)))
     print(string.format("  * Force Hourly Event Mode: %s", tostring(hourly)))
     print(string.format("  * Force Sequential Mode: %s", tostring(seq)))
-    print(string.format("  * Scheduled Hours for Day: [%s]", sched))
+    print(string.format("  * Next Scheduled Event: %s (Zulu)", nextEvent))
     print(string.format("  * Last Triggered Event: %s", lastEvt))
     print(string.format("  * All Executed Events: [%s]", executed))
     print("--------------------------------------------------------------------------------")

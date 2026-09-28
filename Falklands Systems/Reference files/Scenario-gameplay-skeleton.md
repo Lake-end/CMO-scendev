@@ -34,6 +34,8 @@
 * Argentinian F-16s can shoot down ISR platforms if they venture too close to the islands.
 * Argentinian can detect players fleet with commercial satellite support
 
+### The long road
+* Fleets need to travel over 7000nm from UK to Ascension to Falklands. Player needs breaks in the monotyny by a dynamic weather engine (DWE) and random event engine(REE).
 
 ### Falklands AoO (within 300nm of the islands)
 * Carrier can now start strike missions against enemy ships and facilities.
@@ -55,6 +57,7 @@
 
 ### Endgame
 * After enough ground is captured and most of the Argentinian forces are eliminated or surrendering a new SITREP event is displayed to player.
+* Last remaining tasks is to ferry 6 Typhoon fighters to Mount Pleasant and have Globemasters ferry over new radar and SAM batteries.
 * A cool summary of your campaign over the Falklands War 2027 is generated for player which shows losses, kills and other interesting statistics about the campaign. This will be HTML bases interactive report. Draw inspiration from game "Sea Power" and its new dynamic campaign Pacific Strike 85.
 
 https://www.reddit.com/r/SeaPower_NCMA/comments/1whrriy/finished_pacific_strike_85_whats_the_next/

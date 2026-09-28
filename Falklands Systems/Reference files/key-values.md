@@ -18,9 +18,8 @@ These keys control developer mode, verbose diagnostic logging, and test harness 
 
 | Key | Type / Format | Default | Description & Usage |
 | :--- | :--- | :--- | :--- |
-| `FALKL_DEV_MODE` | `"true"` \| `"false"` | `"true"` (dev)<br>`"false"` (release) | **Master Developer Mode Flag.** When active:<br>• **CTFS:** Disables point cost limits, enables all force selection buttons, and un-redacts developer panels.<br>• **GCE:** Prints verbose telemetry dumps to console every cycle (morale, SA multipliers, zone power, and modifier shifts).<br>• **REE:** Enables the test runner and defaults to hourly event execution. |
-| `REE_DEV_FORCE_EVENT_HOURLY` | `"true"` \| `"false"` | `"true"` (when dev) | Forces the Random Event Engine to execute a random event on **every single 1-hour tick**, bypassing the standard 0–2 events/day schedule. |
-| `REE_DEV_HOURLY_OFF` | `"true"` \| `"false"` | `"false"` | Explicit override flag. Set to `"true"` to suppress the hourly event runner while keeping `FALKL_DEV_MODE = "true"` active for debugging. |
+| `FALKL_DEV_MODE` | `"true"` \| `"false"` | `"true"` (dev)<br>`"false"` (release) | **Master Developer Mode Flag.** When active:<br>• **CTFS:** Disables point cost limits, enables all force selection buttons, and un-redacts developer panels.<br>• **GCE:** Prints verbose telemetry dumps to console every cycle (morale, SA multipliers, zone power, and modifier shifts).<br>• **REE:** Prints eligible candidate pool breakdowns and unlocks the developer test runner.<br>• **DWE:** Logs atmospheric drift calculations. |
+| `REE_DEV_FORCE_EVENT_HOURLY` | `"true"` \| `"false"` | `"false"` | When `"true"`, forces the Random Event Engine to execute an event on **every single 1-hour tick**, bypassing the standard 0–2 events/day schedule. Set to `"false"` to restore normal 0–2 events/day pacing even with `FALKL_DEV_MODE = "true"`. |
 | `REE_DEV_FORCE_SEQUENTIAL` | `"true"` \| `"false"` | `"false"` | Forces the Random Event Engine to trigger events in strict sequential order (`EVT_01` &rarr; `EVT_29`) for comprehensive playtesting. |
 
 ---
@@ -52,6 +51,10 @@ Maintains scheduling, hour progression, and historical lockouts for all 29 dynam
 | `REE_SCHEDULED_HOURS` | Comma-delimited list (e.g. `"4,18"`) | `""` | Hours within the current day when an event is scheduled to trigger. Processed and cleared hour-by-hour. |
 | `REE_EXECUTED_EVENTS` | Comma-delimited list (e.g. `"EVT_01,EVT_08"`) | `""` | Historical list of all event IDs that have already occurred. Prevents non-repeatable events from triggering twice. |
 | `REE_EVENT_USED_<ID>` | `"true"` \| `"false"` | `"false"` | Per-event lockout flag (e.g. `REE_EVENT_USED_EVT_01 = "true"`). Fast-lookup key checked by `canTrigger` eligibility queries. |
+| `REE_TRIGGER_NAME` | Text string | `"REE-trigger"` | Name of the native CMO Time trigger used by the self-chaining architecture. |
+| `REE_EVENT_NAME` | Text string | `"REE master ticker"` | Name of the native CMO Event that fires `master-ticker.lua`. |
+| `REE_NEXT_EVENT_TIME` | UTC date string | `"<pending>"` | Human-readable Zulu timestamp of the next scheduled random event (e.g. `"2027-12-27 06:14:22"`). |
+| `REE_NEXT_EVENT_EPOCH` | Integer string (epoch seconds) | `""` | Epoch timestamp of the next scheduled random event. Used to decouple casualty repair wakeups from random event generation. |
 | `REE_LAST_TRIGGERED_EVENT` | Text string | `""` | Human-readable log string detailing the most recent event and hour (e.g. `"[Hour 4] EVT_01: Suspicious Trawler / Shadow Vessel"`). |
 
 ---
@@ -166,7 +169,36 @@ Maintains persistent meteorological state, storm lifecycle, and temporary flight
 
 ---
 
-## 10. Master Index & Cross-Reference Table
+## 10. NSAP: Neutral Sea and Air Provisioner Tracking & State
+
+Maintains dynamic population quotas, user-configurable ceilings, visual inspection progress, and grey-zone states across scenario saves/loads.
+
+| Key | Type / Format | Default | Description & Usage |
+| :--- | :--- | :--- | :--- |
+| `NSAP_INITIALIZED` | Boolean string | `"false"` | Set to `"true"` on scenario init. Signals baseline side options (`isblind = true`) and tables are ready. |
+| `NSAP_CONFIG_MAX_AIR` | Integer string | `"50"` | User-configurable ceiling override for active neutral aircraft. |
+| `NSAP_CONFIG_MAX_SHIPS` | Integer string | `"50"` | User-configurable ceiling override for active neutral surface vessels. |
+| `NSAP_CONFIG_MAX_BIO` | Integer string | `"25"` | User-configurable ceiling override for active nature biologics. |
+| `NSAP_CONFIG_TOTAL_LIMIT`| Integer string | `"125"` | User-configurable global hard cap override across all domains. |
+| `NSAP_CONFIG_TROJAN_ENABLED` | Boolean string | `"true"` | Master toggle: set `"false"` to disable all covert Trojan generation. |
+| `NSAP_CONFIG_TROJAN_PROB` | Float string | `"0.15"` | Override baseline Trojan generation probability (0.0 to 1.0). |
+| `NSAP_CONFIG_TROJAN_FALKL_PROB`| Float string | `"0.25"` | Override Falklands AO Trojan generation probability (0.0 to 1.0). |
+| `NSAP_CONFIG_TROJAN_TARGET_SIDE`| Text string | `"Suspect"` | Name of side to which discovered covert assets are transferred. |
+| `NSAP_CONFIG_INSPECT_DIST_NM` | Float string | `"2.0"` | Slant range limit (NM) for aircraft flyby or ship boarding inspection. |
+| `NSAP_CONFIG_INSPECT_TICKS_REQ` | Integer string | `"1"` | Required inspection passes to complete visual identification (default 1 for 15m ticker). |
+| `NSAP_CONFIG_ROE_PENALTY` | Integer string | `"35"` | UK Loss Tracker penalty score assessed for sinking unverified neutrals. |
+| `NSAP_AIR_COUNT` | Integer string | `"0"` | Current number of active neutral aircraft. |
+| `NSAP_SHIP_COUNT` | Integer string | `"0"` | Current number of active neutral surface vessels. |
+| `NSAP_BIO_COUNT` | Integer string | `"0"` | Current number of active nature biologics. |
+| `NSAP_TOTAL_SPAWNED` | Integer string | `"0"` | Cumulative counter of all units spawned across campaign. |
+| `NSAP_SUSPECT_DISCOVERED`| Integer string | `"0"` | Total count of covert Argentine assets uncovered. |
+| `NSAP_INSPECT_TICKS_<GUID>`| Integer string | `"0"` | Cumulative visual inspection ticks for specific vessel. |
+| `NSAP_RESOLVED_<GUID>` | Boolean string | `"false"` | Set to `"true"` once vessel has been resolved/classified. |
+| `NSAP_TROJAN_PROBABILITY`| Float string | `"0.15"` | Probability (0.0 to 1.0) that an eligible vessel is a covert asset. |
+
+---
+
+## 11. Master Index & Cross-Reference Table
 
 | Key Name | Subsystem | Value Format | Default Value | Mutated By |
 | :--- | :--- | :--- | :--- | :--- |
@@ -183,7 +215,9 @@ Maintains persistent meteorological state, storm lifecycle, and temporary flight
 | `REE_CONFIG_MAX_DAYS` | REE | Integer string | `"30"` | `ree-init-script.lua` |
 | `REE_SCENARIO_HOUR` | REE | Integer string | `"0"` | `master-ticker.lua` |
 | `REE_LAST_PLANNED_DAY` | REE | Integer string | `"0"` | `master-ticker.lua`, `ree-init-script.lua` |
-| `REE_SCHEDULED_HOURS` | REE | Comma-list | `""` | `master-ticker.lua`, `ree-init-script.lua` |
+| `REE_NEXT_EVENT_TIME` | REE | Date string | `"<pending>"` | `master-ticker.lua` |
+| `REE_TRIGGER_NAME` | REE | Trigger name string | `"T_REE_Master_Ticker"` | `ree-init-script.lua` |
+| `REE_EVENT_NAME` | REE | Event name string | `"A_REE_Master_Ticker"` | `ree-init-script.lua` |
 | `REE_EXECUTED_EVENTS` | REE | Comma-list | `""` | `master-ticker.lua` |
 | `REE_EVENT_USED_<ID>` | REE | Boolean string | `"false"` | `master-ticker.lua` |
 | `REE_LAST_TRIGGERED_EVENT` | REE | Text string | `""` | `master-ticker.lua` |
@@ -215,10 +249,30 @@ Maintains persistent meteorological state, storm lifecycle, and temporary flight
 | `ZCTRL_<ZONE>_NGFS_ACTIVE` | GCE | Boolean string | `"FALSE"` | `core-engine-loop.lua` |
 | `ZCTRL_<ZONE>_STATUS_TEXT` | GCE | Text string | `"ARG SECURED"` | `core-engine-loop.lua` |
 | `ZCTRL_<ZONE>_ACTIVE_MODS` | GCE | Text string | `""` | `core-engine-loop.lua` |
+| `NSAP_INITIALIZED` | NSAP | Boolean string | `"false"` | `nsap-init-script.lua` |
+| `NSAP_CONFIG_MAX_AIR` | NSAP | Integer string | `"50"` | Manual/scenario override |
+| `NSAP_CONFIG_MAX_SHIPS` | NSAP | Integer string | `"50"` | Manual/scenario override |
+| `NSAP_CONFIG_MAX_BIO` | NSAP | Integer string | `"25"` | Manual/scenario override |
+| `NSAP_CONFIG_TOTAL_LIMIT` | NSAP | Integer string | `"125"` | Manual/scenario override |
+| `NSAP_CONFIG_TROJAN_ENABLED` | NSAP | Boolean string | `"true"` | Manual/scenario override |
+| `NSAP_CONFIG_TROJAN_PROB` | NSAP | Float string | `"0.15"` | Manual/scenario override |
+| `NSAP_CONFIG_TROJAN_FALKL_PROB`| NSAP | Float string | `"0.25"` | Manual/scenario override |
+| `NSAP_CONFIG_TROJAN_TARGET_SIDE`| NSAP | Text string | `"Suspect"` | Manual/scenario override |
+| `NSAP_CONFIG_INSPECT_DIST_NM` | NSAP | Float string | `"2.0"` | Manual/scenario override |
+| `NSAP_CONFIG_INSPECT_TICKS_REQ` | NSAP | Integer string | `"1"` | Manual/scenario override |
+| `NSAP_CONFIG_ROE_PENALTY` | NSAP | Integer string | `"35"` | Manual/scenario override |
+| `NSAP_AIR_COUNT` | NSAP | Integer string | `"0"` | `core-engine.lua` |
+| `NSAP_SHIP_COUNT` | NSAP | Integer string | `"0"` | `core-engine.lua` |
+| `NSAP_BIO_COUNT` | NSAP | Integer string | `"0"` | `core-engine.lua` |
+| `NSAP_TOTAL_SPAWNED` | NSAP | Integer string | `"0"` | `core-engine.lua` |
+| `NSAP_SUSPECT_DISCOVERED` | NSAP | Integer string | `"0"` | `inspection-engine.lua` |
+| `NSAP_INSPECT_TICKS_<GUID>`| NSAP | Integer string | `"0"` | `inspection-engine.lua` |
+| `NSAP_RESOLVED_<GUID>` | NSAP | Boolean string | `"false"` | `inspection-engine.lua` |
+| `NSAP_TROJAN_PROBABILITY` | NSAP | Float string | `"0.15"` | `nsap-init-script.lua` |
 
 ---
 
-## 10. Pre-Release Scenario Deactivation Script
+## 12. Pre-Release Scenario Deactivation Script
 
 Prior to packaging and publishing `Falklands 27.scen`, run the following snippet in the CMO Lua Console to deactivate developer test mode and reset hourly overrides for public gameplay:
 

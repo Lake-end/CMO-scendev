@@ -1,6 +1,11 @@
 -- ==============================================================================
 -- FALKLANDS 2027: ABSTRACTED GROUND CONTROL ENGINE (GCE)
--- SCRIPT 3: CORE ENGINE LOOP (SELF-CONTAINED) v4
+-- SCRIPT 3: CORE ENGINE LOOP (SELF-CONTAINED) v5
+-- ==============================================================================
+-- USAGE AND BORROWING:
+-- If you utilize this engine or its core functions in your own public scenario,
+-- I would highly appreciate a small credit to the original author and scenario
+-- in your scenario description. Thank you and enjoy the game!
 -- ==============================================================================
 -- README & IMPLEMENTATION GUIDE
 --

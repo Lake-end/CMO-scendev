@@ -40,7 +40,9 @@
 * 10x A400M Atlas C.1
 * 1x Protector RG1
 
-
+### 1.5 Support/Transport Fleet (Transport Group)
+* MV Hurst Point (Ro-Ro Strategic Sealift, spawned at FLEET_SPAWN3)
+* MV Canberra (Chartered Troop Transport, spawned at FLEET_SPAWN3)
 ## 2. Available carrier airwing additions
 * 12x F-35B (limit one time buy) 20pts
 * 1x Wildcat HMA2 (limit 8 frames in total) 1pts
@@ -115,7 +117,6 @@
 * Fort Victoria (1x Merlin HM.2, 1x Merlin HC4, 1x Peregrine UAV)
 
 ## 11. Available MoD ships (worth checking if all are really available in 2027 Dec)
-* MV Hurst Point 1pt
 * MV Eddystone 1pt
 * MV Hartland Point 1pt
 * MV Anvil Point 1pt

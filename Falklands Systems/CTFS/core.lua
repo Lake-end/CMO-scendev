@@ -1,5 +1,10 @@
 -- =============================================================================
--- CTFS (Carrier Task Force Selector) - Master Backend Engine (Falklands 2027) v5
+-- CTFS (Carrier Task Force Selector) - Master Backend Engine (Falklands 2027) v12
+-- =============================================================================
+-- USAGE AND BORROWING:
+-- If you utilize this engine or its core functions in your own public scenario,
+-- I would highly appreciate a small credit to the original author and scenario
+-- in your scenario description. Thank you and enjoy the game!
 -- =============================================================================
 -- ARCHITECTURE:
 -- Implements the Command: Modern Operations (CMO) HTML UI Reference Architecture:
@@ -215,6 +220,8 @@ CTFS.MODEL = {
         { id = "LymeBay", type = "Ship", dbid = 1451, name = "RFA Lyme Bay", isDefault = true, pts = 0, qty = 1, spawnRP = "FLEET_SPAWN2", category = "default", group = "Task Force Warships & Surface Auxiliaries", role = "Bay-class Landing Ship — Cargo: Battalion Heavy Equipment & Stores (Embarked: 1x Chinook & 4x Puma UAV)" },
         { id = "Tideforce", type = "Ship", dbid = 2581, name = "RFA Tideforce", isDefault = true, pts = 0, qty = 1, spawnRP = "FLEET_SPAWN1", category = "default", group = "Task Force Warships & Surface Auxiliaries", role = "Tide-class Tanker — Embarked: 1x Wildcat & 2x Malloy T150" },
         { id = "Medway", type = "Ship", dbid = 2805, name = "HMS Medway", isDefault = true, pts = 0, qty = 1, spawnRP = "FLEET_FALKLANDS", category = "default", group = "Falklands Forward Patrol Asset", role = "River-class Batch 2 OPV (Falklands Forward Patrol) — Embarked: 2x Peregrine UAV" },
+        { id = "HurstPoint", type = "Ship", dbid = 2423, name = "MV Hurst Point", isDefault = true, pts = 0, qty = 1, spawnRP = "FLEET_SPAWN3", category = "default", group = "Task Force Warships & Surface Auxiliaries", role = "Point-Class Strategic Sealift Ro-Ro (Cargo: Heavy Armor & Vehicles)" },
+        { id = "Canberra", type = "Ship", dbid = 2024, name = "MV Canberra", isDefault = true, pts = 0, qty = 1, spawnRP = "FLEET_SPAWN3", category = "default", group = "Task Force Warships & Surface Auxiliaries", role = "Chartered Troop Transport — Cargo: 2,000 Troops & Embarked Stores" },
 
         -- Default Carrier Airwing (0 pts)
         { id = "F35B_def", type = "Aircraft", dbid = 1095, name = "F-35B Lightning II", shortName = "F-35B Lightning II", squadron = "617 Sqn", isDefault = true, pts = 0, qty = 12, spawnRP = "HMS Queen Elizabeth", category = "default", group = "Carrier Air Wing (Embarkation)", role = "Carrier Strike Fighter (1st Sq. - 12x Aircraft)", loadoutid = 25647 },
@@ -252,13 +259,11 @@ CTFS.MODEL = {
         { id = "FortVictoria", type = "Ship", dbid = 406, name = "RFA Fort Victoria", pts = 2, maxLimit = 1, spawnRP = "BASE_PORTLAND", category = "support", group = "Tide-Class & Fleet Replenishment (AOR)", role = "AOR Fleet Replenishment (1x Merlin, 1x HC.4 & 1x Peregrine)" },
         { id = "MountsBay", type = "Ship", dbid = 1451, name = "RFA Mounts Bay", pts = 3, maxLimit = 1, spawnRP = "BASE_DEVONPORT", category = "support", group = "Bay-Class Amphibious Landing Ships", role = "Bay-class Landing Ship — Cargo: Battalion Heavy Equipment & Stores (Embarked: 1x Chinook & 4x Puma UAV)" },
         { id = "CardiganBay", type = "Ship", dbid = 1451, name = "RFA Cardigan Bay", pts = 3, maxLimit = 1, spawnRP = "BASE_DEVONPORT", category = "support", group = "Bay-Class Amphibious Landing Ships", role = "Bay-class Landing Ship — Cargo: Battalion Heavy Equipment & Stores (Embarked: 1x Chinook & 4x Puma UAV)" },
-        { id = "HurstPoint", type = "Ship", dbid = 2423, name = "MV Hurst Point", pts = 1, maxLimit = 1, spawnRP = "BASE_MARCHWOOD", category = "support", group = "Point-Class Strategic Sealift (Ro-Ro)", role = "STUFT Strategic Ro-Ro Cargo" },
         { id = "Eddystone", type = "Ship", dbid = 2423, name = "MV Eddystone", pts = 1, maxLimit = 1, spawnRP = "BASE_MARCHWOOD", category = "support", group = "Point-Class Strategic Sealift (Ro-Ro)", role = "STUFT Strategic Ro-Ro Cargo" },
         { id = "HartlandPoint", type = "Ship", dbid = 2423, name = "MV Hartland Point", pts = 1, maxLimit = 1, spawnRP = "BASE_MARCHWOOD", category = "support", group = "Point-Class Strategic Sealift (Ro-Ro)", role = "STUFT Strategic Ro-Ro Cargo" },
         { id = "AnvilPoint", type = "Ship", dbid = 2423, name = "MV Anvil Point", pts = 1, maxLimit = 1, spawnRP = "BASE_MARCHWOOD", category = "support", group = "Point-Class Strategic Sealift (Ro-Ro)", role = "STUFT Strategic Ro-Ro Cargo" },
         { id = "WaveKnight", type = "Ship", dbid = 1406, name = "RFA Wave Knight", pts = 1, maxLimit = 1, spawnRP = "BASE_PORTLAND", category = "support", group = "Wave-Class Fast Fleet Tankers", role = "Wave-class Fast Fleet Tanker" },
         { id = "WaveRuler", type = "Ship", dbid = 1406, name = "RFA Wave Ruler", pts = 1, maxLimit = 1, spawnRP = "BASE_PORTLAND", category = "support", group = "Wave-Class Fast Fleet Tankers", role = "Wave-class Fast Fleet Tanker" },
-        { id = "Canberra", type = "Ship", dbid = 2024, name = "MV Canberra", pts = 1, maxLimit = 1, spawnRP = "BASE_MARCHWOOD", category = "support", group = "STUFT Transports & Commercial Charters", role = "Chartered Troop Transport — Cargo: 2,000 Troop Capacity" },
         { id = "QueenVictoria", type = "Ship", dbid = 2024, name = "MV Queen Victoria", pts = 1, maxLimit = 1, spawnRP = "BASE_MARCHWOOD", category = "support", group = "STUFT Transports & Commercial Charters", role = "Chartered Troop Transport — Cargo: 2,000 Troop Capacity" },
         { id = "LeanderFisher", type = "Ship", dbid = 144, name = "MV Leander Fisher", pts = 1, maxLimit = 1, spawnRP = "BASE_MARCHWOOD", category = "support", group = "STUFT Transports & Commercial Charters", role = "Chartered Coastal Tanker" },
         { id = "FureVanguard", type = "Ship", dbid = 144, name = "MV Fure Vanguard", pts = 1, maxLimit = 1, spawnRP = "BASE_MARCHWOOD", category = "support", group = "STUFT Transports & Commercial Charters", role = "Chartered Coastal Tanker" },
@@ -1122,6 +1127,7 @@ function CTFS.ProcessOrder(selections)
             -- Target Reference Point resolution:
             -- - HMS Medway spawns at FLEET_FALKLANDS (forward presence)
             -- - RFA Lyme Bay spawns at FLEET_SPAWN2 (Amphibious Assault Group)
+            -- - MV Hurst Point & MV Canberra spawn at FLEET_SPAWN3 (Transport Group)
             -- - Baseline CSG combatants & tankers spawn at FLEET_SPAWN1
             -- - Purchased ships spawn at their designated authentic naval base RP
             local targetRP = item.spawnRP or "FLEET_SPAWN1"
@@ -1130,11 +1136,13 @@ function CTFS.ProcessOrder(selections)
                     targetRP = "FLEET_FALKLANDS"
                 elseif item.name == "RFA Lyme Bay" then
                     targetRP = "FLEET_SPAWN2"
+                elseif item.name == "MV Hurst Point" or item.name == "MV Canberra" then
+                    targetRP = "FLEET_SPAWN3"
                 else
                     targetRP = "FLEET_SPAWN1"
                 end
             end
-            local fallbackRP = (targetRP == "FLEET_SPAWN2") and "FLEET_SPAWN2" or "FLEET_SPAWN1"
+            local fallbackRP = (targetRP == "FLEET_SPAWN2") and "FLEET_SPAWN2" or ((targetRP == "FLEET_SPAWN3") and "FLEET_SPAWN3" or "FLEET_SPAWN1")
             local lat, lon = ResolveSpawnCoords(targetRP, fallbackRP)
 
             local newUnit = ScenEdit_AddUnit({
@@ -1155,9 +1163,15 @@ function CTFS.ProcessOrder(selections)
 
                 -- 5a. Form Baseline Fleet Groups (excluding forward Falklands assets)
                 -- RFA Lyme Bay forms "Amphibious Assault Group" at FLEET_SPAWN2
+                -- MV Hurst Point & MV Canberra form "Transport Group" at FLEET_SPAWN3
                 -- CSG capital units form "Standing Task Force" at FLEET_SPAWN1
                 if item.isDefault and item.type == "Ship" and item.name ~= "HMS Medway" then
-                    local groupName = (item.name == "RFA Lyme Bay") and "Amphibious Assault Group" or "Standing Task Force"
+                    local groupName = "Standing Task Force"
+                    if item.name == "RFA Lyme Bay" then
+                        groupName = "Amphibious Assault Group"
+                    elseif item.name == "MV Hurst Point" or item.name == "MV Canberra" then
+                        groupName = "Transport Group"
+                    end
                     pcall(function()
                         ScenEdit_SetUnit({ guid = newUnit.guid, group = groupName })
                     end)
@@ -1328,6 +1342,39 @@ function CTFS.ProcessOrder(selections)
                 1)
         end)
     end
+
+    -- 7. Arm the Random Event Engine (REE) relative to actual post-jump departure time
+    pcall(function()
+        local departureEpoch = ScenEdit_CurrentTime()
+        local delaySeconds = math.random(10, 18) * 3600 + math.random(0, 59) * 60 + math.random(0, 59)
+        ---@type string
+        local firstEventTimeStr = tostring(os.date("!%Y-%m-%d %H:%M:%S", departureEpoch + delaySeconds))
+        local triggerName = ScenEdit_GetKeyValue("REE_TRIGGER_NAME")
+        if not triggerName or triggerName == "" then triggerName = "REE-trigger" end
+        local eventName = ScenEdit_GetKeyValue("REE_EVENT_NAME")
+        if not eventName or eventName == "" then eventName = "REE master ticker" end
+
+        ScenEdit_SetTrigger({
+            mode = "update",
+            type = "Time",
+            name = triggerName,
+            description = triggerName,
+            time = firstEventTimeStr
+        })
+        ScenEdit_SetEvent(eventName, {
+            mode = "update",
+            isActive = true,
+            isRepeatable = true
+        })
+        ScenEdit_SetKeyValue("REE_NEXT_EVENT_TIME", firstEventTimeStr)
+        ScenEdit_SetKeyValue("REE_NEXT_EVENT_EPOCH", tostring(departureEpoch + delaySeconds))
+        ScenEdit_SetKeyValue("REE_SCENARIO_START_EPOCH", tostring(departureEpoch))
+        if CTFS.DEBUG_MODE then
+            print(string.format("[CTFS] Armed initial REE event on '%s' for %s (in %.1f hours after departure).",
+                triggerName, firstEventTimeStr, delaySeconds / 3600))
+        end
+    end)
+
     return true
 end
 
@@ -2315,6 +2362,8 @@ CTFS.HTML_TEMPLATE = [==[
                     { id: "LymeBay", type: "Ship", dbid: 1451, name: "RFA Lyme Bay", isDefault: true, pts: 0, qty: 1, spawnRP: "FLEET_SPAWN2", category: "default", group: "Task Force Warships & Surface Auxiliaries", role: "Bay-class Landing Ship — Cargo: Battalion Heavy Equipment & Stores (Embarked: 1x Chinook & 4x Puma UAV)" },
                     { id: "Tideforce", type: "Ship", dbid: 2581, name: "RFA Tideforce", isDefault: true, pts: 0, qty: 1, spawnRP: "FLEET_SPAWN1", category: "default", group: "Task Force Warships & Surface Auxiliaries", role: "Tide-class Tanker — Embarked: 1x Wildcat & 2x Malloy T150" },
                     { id: "Medway", type: "Ship", dbid: 2805, name: "HMS Medway", isDefault: true, pts: 0, qty: 1, spawnRP: "FLEET_FALKLANDS", category: "default", group: "Falklands Forward Patrol Asset", role: "River-class Batch 2 OPV (Falklands Forward Patrol) — Embarked: 2x Peregrine UAV" },
+                    { id: "HurstPoint", type: "Ship", dbid: 2423, name: "MV Hurst Point", isDefault: true, pts: 0, qty: 1, spawnRP: "FLEET_SPAWN3", category: "default", group: "Task Force Warships & Surface Auxiliaries", role: "Point-Class Strategic Sealift Ro-Ro (Cargo: Heavy Armor & Vehicles)" },
+                    { id: "Canberra", type: "Ship", dbid: 2024, name: "MV Canberra", isDefault: true, pts: 0, qty: 1, spawnRP: "FLEET_SPAWN3", category: "default", group: "Task Force Warships & Surface Auxiliaries", role: "Chartered Troop Transport — Cargo: 2,000 Troops & Embarked Stores" },
 
                     // Default Carrier Airwing (0 pts)
                     { id: "F35B_def", type: "Aircraft", dbid: 1095, name: "F-35B Lightning II", isDefault: true, pts: 0, qty: 12, spawnRP: "HMS Queen Elizabeth", category: "default", group: "Carrier Air Wing (Embarkation)", role: "Carrier Strike Fighter (1st Sq. - 12x Aircraft)", loadoutid: 25647 },
@@ -2341,8 +2390,6 @@ CTFS.HTML_TEMPLATE = [==[
                     { id: "MountsBay", type: "Ship", dbid: 1451, name: "RFA Mounts Bay", pts: 3, maxLimit: 1, spawnRP: "BASE_DEVONPORT", category: "support", group: "Bay-Class Amphibious Landing Ships", role: "Bay-class Landing Ship — Cargo: Battalion Heavy Equipment & Stores (Embarked: 1x Chinook & 4x Puma UAV)" },
                     { id: "CardiganBay", type: "Ship", dbid: 1451, name: "RFA Cardigan Bay", pts: 3, maxLimit: 1, spawnRP: "BASE_DEVONPORT", category: "support", group: "Bay-Class Amphibious Landing Ships", role: "Bay-class Landing Ship — Cargo: Battalion Heavy Equipment & Stores (Embarked: 1x Chinook & 4x Puma UAV)" },
                     { id: "FortVictoria", type: "Ship", dbid: 406, name: "RFA Fort Victoria", pts: 2, maxLimit: 1, spawnRP: "BASE_PORTLAND", category: "support", group: "Tide-Class & Fleet Replenishment (AOR)", role: "AOR Fleet Replenishment (1x Merlin, 1x HC.4 & 1x Peregrine)" },
-                    { id: "HurstPoint", type: "Ship", dbid: 2423, name: "MV Hurst Point", pts: 1, maxLimit: 1, spawnRP: "BASE_MARCHWOOD", category: "support", group: "Point-Class Strategic Sealift (Ro-Ro)", role: "STUFT Strategic Ro-Ro Cargo" },
-                    { id: "Canberra", type: "Ship", dbid: 2024, name: "MV Canberra", pts: 1, maxLimit: 1, spawnRP: "BASE_MARCHWOOD", category: "support", group: "STUFT Transports & Commercial Charters", role: "Chartered Troop Transport — Cargo: 2,000 Troop Capacity" },
                     { id: "QueenVictoria", type: "Ship", dbid: 2024, name: "MV Queen Victoria", pts: 1, maxLimit: 1, spawnRP: "BASE_MARCHWOOD", category: "support", group: "STUFT Transports & Commercial Charters", role: "Chartered Troop Transport — Cargo: 2,000 Troop Capacity" },
 
                     { id: "F35B_add", type: "Aircraft", dbid: 1095, name: "F-35B Lightning II", pts: 20, maxLimit: 1, spawnQty: 12, spawnRP: "HMS Queen Elizabeth", category: "airwing", group: "Carrier Strike & Naval Air Wing", role: "Carrier Strike Fighter (2nd Squadron - 12x Aircraft)", loadoutid: 25647 },

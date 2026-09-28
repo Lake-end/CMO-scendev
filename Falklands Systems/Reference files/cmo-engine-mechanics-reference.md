@@ -1,4 +1,4 @@
-# Command: Modern Operations (CMO) Engine & Lua Scripting Reference Manual
+﻿# Command: Modern Operations (CMO) Engine & Lua Scripting Reference Manual
 **Authoritative Internal Mechanics, Database Structures, Mount/VLS Architecture, and Reverse-Engineered Findings**
 
 ---
@@ -379,12 +379,20 @@ CMO provides two distinct mechanisms for delivering messages to players during s
   ScenEdit_SpecialMessage(PlayerSide, '[LOADDOC]Briefing_Notes.html[/LOADDOC]')
   ```
   (See `iran strike 2030.lua` line 14141).
-- **Side Targeting & Fallbacks**: The `side` parameter must match the exact side name configured in the scenario (e.g., `"UK"`, `"NATO"`, or `"PlayerSide"`). If targeted to a non-existent side, it will raise a runtime Lua error. Always detect via `ScenEdit_PlayerSide()` with fallback wrappers:
+- **Return Value & Type Signature**: CMO's Lua interface declares `ScenEdit_SpecialMessage(side, message, locationPoint)` with return type `number` (`1` on success, or raises a runtime error if unsuccessful).
+- **LuaLS Typing Gotcha (`cast-local-type`)**: If an upvalue is initialized as a boolean (`local sent = false`), assigning `sent = ScenEdit_SpecialMessage(...)` triggers a Lua Language Server warning (`cast-local-type: This variable is defined as type boolean. Cannot convert its type to number`).
+- **Side Targeting & Fallbacks**: The `side` parameter must match the exact side name configured in the scenario (e.g., `"UK"`, `"NATO"`, or `"playerside"`). If targeted to a non-existent side, it raises a runtime Lua error. Always detect via `ScenEdit_PlayerSide()` with idiomatic `pcall` argument passing:
 ```lua
 local playerSide = ScenEdit_PlayerSide()
 if not playerSide or playerSide == "" then playerSide = "UK" end
-pcall(function() ScenEdit_SpecialMessage(playerSide, htmlContent) end)
+
+-- Direct pcall passes arguments without allocating closures and returns boolean status directly:
+local ok = pcall(ScenEdit_SpecialMessage, playerSide, htmlContent)
+if not ok then
+    pcall(ScenEdit_SpecialMessage, "playerside", htmlContent)
+end
 ```
+
 
 ### 11.2 `UI_CallAdvancedHTMLDialog(title, html, button_array)` (Guaranteed Modal Popup)
 - **Visual Presentation**: **Guaranteed modal popup window** rendered via Microsoft Edge WebView2 control in the center of the screen.
@@ -711,6 +719,92 @@ Lua script execution error: [string "CachedChunk"]: attempt to call a nil value 
 ```
 Always use standard Lua `print(...)` to log text to the scenario log and Lua console.
 
+### 17.4 Math Library Quirk: `math.atan2` Deprecation in Modern Lua (CMO Lua 5.3+)
+In Lua 5.3 and 5.4, `math.atan2(y, x)` was deprecated and removed from the global `math` table in favor of `math.atan(y, x)` (which accepts two arguments to compute the arc-tangent of $y/x$). Calling `math.atan2(...)` throws:
+```
+attempt to call a nil value (field 'atan2')
+```
+**Cross-Version Safe Pattern:**
+Always declare a fallback accessor at the head of navigation, geometry, or trigonometric utility modules, prepending the LuaLS diagnostic suppression comment so modern linters don't warn about the deprecated 5.1 symbol:
+```lua
+---@diagnostic disable-next-line: deprecated
+local atan2 = math.atan2 or math.atan
+-- Now use atan2(y, x) safely across both Lua 5.1/LuaJIT and Lua 5.3/5.4
+local bearing = (math.deg(atan2(y, x)) + 360) % 360
+```
+
+### 17.5 Aircraft RTB AI & Dynamic Traffic: Setting `homebase` to Destination vs. Origin
+In CMO, all spawned aircraft units evaluate fuel consumption against their assigned `homebase` air facility.
+- **The Origin Assignment Pitfall:** If a transit or civilian aircraft's `homebase` is set to its departure airport (hundreds of miles behind its flight path), the moment the aircraft crosses its internal bingo fuel threshold, CMO's native RTB AI triggers an immediate 180-degree turnaround, flying directly away from its destination back toward its departure point.
+- **The Destination Homebase Solution:** In dynamic traffic provisioners (such as NSAP) and long-range ferry scripts (such as Typhoon deployments to Ascension or Mount Pleasant), always assign the aircraft's **destination airport** as its `homebase`:
+  ```lua
+  local spawnParams = {
+      side = "Neutral",
+      type = "Aircraft",
+      dbid = 3971,
+      loadoutid = 19905,
+      name = "FLT-LE913",
+      latitude = lat,
+      longitude = lon,
+      altitude = 35000,
+      base = destinationAirfieldGuid,     -- Standard ScenEdit_AddUnit parameter
+      homebase = destinationAirfieldGuid  -- Alias / engine wrapper parameter
+  }
+  local u = ScenEdit_AddUnit(spawnParams)
+  if u and destinationAirfieldGuid then
+      -- Reinforce base assignment on spawned unit
+      pcall(function()
+          ScenEdit_SetUnit({ guid = u.guid, base = destinationAirfieldGuid })
+      end)
+  end
+  ```
+- **Dual API Keys (`base` vs. `homebase`):** Depending on the CMO build and whether parameters are evaluated by `ScenEdit_AddUnit` (which expects `base`) or the `CMO__Unit` wrapper object (which exposes `homebase`), passing both keys in `spawnParams` and confirming via `ScenEdit_SetUnit({ guid = ..., base = ... })` provides 100% engine compatibility.
+- **Dynamic Fallback Lookup:** If the destination facility GUID is not pre-cached in the scenario Key-Value store, always perform a fallback lookup by name before spawning:
+  ```lua
+  local destGuid = ScenEdit_GetKeyValue("NSAP_HUB_" .. icao)
+  if not destGuid or destGuid == "" then
+      local facility = ScenEdit_GetUnit({ side = "Neutral", name = airportName })
+      if facility then
+          destGuid = facility.guid
+          ScenEdit_SetKeyValue("NSAP_HUB_" .. icao, destGuid)
+      end
+  end
+  ```
+- **Operational Result:** While most civilian flights and ferry tracks are safely despawned or culled by the garbage collector long before reaching their destination runway, any unit that hits bingo fuel will execute an RTB profile directly *forward* along its intended flight route toward its destination, completely eliminating jarring mid-flight 180° turnarounds.
+
+### 17.6 Aircraft Airborne State Detection: `CMO__Unit.condition` vs. `airborne`
+In the CMO C# engine and Lua wrapper, aircraft status is tracked through several specific properties:
+* `u.condition`: String descriptor of air operations state (`"Airborne"`, `"Parked"`, `"Taxiing"`, `"Landing_Runway"`, etc.).
+* `u.altitude`: Unit altitude (meters or feet, strictly $> 0$ when aloft).
+* `u.airbornetime_v`: Number of seconds the unit has been aloft.
+- **The Pitfall:** In community intellisense stubs (`CMO_FuncAndClasses.lua`), `CMO__Unit` does **not** declare a boolean `.airborne` property. Referencing `u.airborne` triggers LuaLS `undefined-field` diagnostic:
+  ```text
+  Undefined field `airborne`. Lua Diagnostics.(undefined-field)
+  ```
+- **The Correct Pattern:** Check `u.condition == "Airborne"` and/or `(u.altitude and u.altitude > 50)`. To retain compatibility with test harnesses that use table mocks with `airborne = true`, dynamic bracket access `u["airborne"]` avoids triggering static field warnings:
+  ```lua
+  local isAirborne = (u.condition == "Airborne") or (u.altitude and u.altitude > 50) or u["airborne"]
+  ```
+
+### 17.7 LuaLS Type Matching on `ScenEdit_SetUnitSide`: `newside` String Constraint
+In `ScenEdit_SetUnitSide({ guid = "...", side = "...", newside = "..." })`, the `newside` parameter is strictly typed as `@param newside string`.
+- **The Pitfall:** When side names are retrieved dynamically through generic configuration helpers (e.g. `GetCfg(key, defaultVal)`) that can return numbers, booleans, or strings, LuaLS infers the return type as `boolean|string|number`. Passing this to `newside` flags:
+  ```text
+  Cannot assign `boolean|string|number` to `string`. Lua Diagnostics.(assign-type-mismatch)
+  ```
+- **The Solution:** Use EmmyLua `---@generic T` on the helper function and wrap the value in `tostring(...)` with an explicit `---@type string` annotation:
+  ```lua
+  ---@generic T
+  ---@param key string
+  ---@param defaultVal T
+  ---@return T
+  local function GetCfg(key, defaultVal) ... end
+
+  ---@type string
+  local targetSide = tostring(GetCfg("NSAP_CONFIG_TROJAN_TARGET_SIDE", "Suspect"))
+  ScenEdit_SetUnitSide({ guid = ship.guid, side = "Neutral", newside = targetSide })
+  ```
+
 ---
 
 ## 18. Global Developer Mode Architecture (`FALKL_DEV_MODE`)
@@ -746,6 +840,7 @@ end
 ### 18.3 REE Developer Testing Flags & Test Suite
 Scenario designers can manipulate REE behavior directly in the CMO Lua Console:
 * **Force Event Every Hour:** `ScenEdit_SetKeyValue("REE_DEV_FORCE_EVENT_HOURLY", "true")`
+* **Disable Hourly Forcing (Restore 0-2 events/day):** `ScenEdit_SetKeyValue("REE_DEV_FORCE_EVENT_HOURLY", "false")` (takes effect even if `FALKL_DEV_MODE` remains `"true"`)
 * **Cycle All Events Sequentially (EVT_01 -> EVT_29):** `ScenEdit_SetKeyValue("REE_DEV_FORCE_SEQUENTIAL", "true")`
 * **Clear Event Lockout History:** `ScenEdit_SetKeyValue("REE_EXECUTED_EVENTS", "")`
 * **Interactive Test Runner:** Run `ree-test-runner.lua` to dump telemetry and trigger specific events on demand.
@@ -998,4 +1093,209 @@ Extracted via runtime reflection from `Command_Core.Lua.LuaWrapper_ActiveUnit` i
 | `TF` / `TFType` | `Boolean` / `Int32` | Formation | Task Force flags |
 | `noiseLevel` / `signature` | `LuaTable` | Signatures | Radar cross-section and acoustic sonar signatures |
 
+---
 
+## 24. Scenario Zones & Custom Environment Zones: `ScenEdit_GetZone` vs `LuaWrapper_Side`
+
+### 24.1 The `ScenEdit_GetZone` Diagnostic & Runtime Trap
+In VS Code, typing `ScenEdit_GetZone` triggers:
+```
+Undefined global `ScenEdit_GetZone`.Lua Diagnostics.(undefined-global)
+```
+- **Why LuaLS Warns:** `ScenEdit_GetZone` was omitted from community intellisense stubs (`CMO_Intellisense-master/library/CMO_FuncAndClasses.lua`) and is not recognized as a global symbol by default.
+- **Engine Sandbox Reality:** In `Command_Core.Lua.LuaSandBox`, methods like `LUA_ScenEdit_GetZone`, `LUA_ScenEdit_AddZone`, `LUA_ScenEdit_SetZone`, and `LUA_ScenEdit_IsUnitInZone` exist in the reflection metadata, but direct global invocation in Lua can be erratic or return `nil`.
+
+### 24.2 The Canonical CMO Lua Zone Architecture: `LuaWrapper_Side`
+The native, officially supported mechanism to query scenario zones is through the `Side` wrapper object:
+```lua
+local side = VP_GetSide({ side = "NATO" })
+```
+`LuaWrapper_Side` exposes four dedicated zone collections (returning `LuaTable` arrays):
+1. **`side.customenvironmentzones`** &mdash; Custom Environment Zones (CEZs) containing thermal layers, landcover, and **`weatherprofile`**.
+2. **`side.standardzones`** &mdash; General scenario zones.
+3. **`side.exclusionzones`** &mdash; Exclusion zones triggering automatic stance escalations.
+4. **`side.nonavzones`** &mdash; Navigation-restricted hazard zones.
+
+### 24.3 Complete Schema of `LuaWrapper_Zone`
+Extracted via runtime reflection from `Command_Core.Lua.LuaWrapper_Zone`:
+
+| Property | Type | Access | Description |
+| :--- | :--- | :--- | :--- |
+| `name` | `String` | Read/Write | Display name of the zone (e.g. `"Falklands TEZ"`) |
+| `description` | `String` | Read/Write | Longer textual description |
+| `guid` / `objectid` | `String` | Read-only | Unique zone GUID |
+| `type` | `String` | Read-only | Zone type string (`"ExclusionZone"`, `"CustomEnvironmentZone"`, etc.) |
+| `area` | `LuaTable` | Read/Write | Array of reference point names or GUIDs defining the polygon boundary |
+| `isactive` | `Boolean` | Read/Write | Whether the zone is actively enforced |
+| `islocked` | `Boolean` | Read/Write | Whether the reference points are locked from editing |
+| `markas` | `Object` | Read/Write | Posture marker (`"Unfriendly"`, `"Hostile"`) for exclusion zones |
+| `affects` | `LuaTable` | Read/Write | Unit domains affected (e.g. `{"Aircraft", "Ship", "Submarine"}`) |
+| `weatherprofile` | `LuaTable` | Read/Write | **Local weather settings: `{ temp, rainfall, undercloud, seastate }`** |
+| `thermallayerceiling` / `floor` / `strength` | `Int32` / `Single` | Read/Write | Subsurface acoustic oceanography |
+| `convergencezoneinterval` | `Single` | Read/Write | Acoustic convergence zone intervals (NM) |
+| `landcovertype` / `landcoverheight` | `Int32` | Read/Write | Ground clutter & tree-canopy properties |
+
+### 24.4 Canonical Safe Zone Lookup Pattern
+In CMO's Lua API, the primary field specifying a zone's title is **`description`** (e.g. `ScenEdit_AddZone("blue", 0, { description = "myZone" })`). While the engine runtime exposes both `.description` and `.name` aliases, community intellisense stubs (`CMO_FuncAndClasses.lua`) historically only typed `@field description string` and `@field guid string`, causing LuaLS to flag `z.name` with `undefined-field`.
+
+Using `z.description`, `z.guid`, and `rawget(z, "name")` guarantees complete compatibility across both runtime engine variants and VS Code static analysis:
+```lua
+function GetCMOZone(sideName, zoneIdentifier)
+    if not sideName or not zoneIdentifier or zoneIdentifier == "" then return nil end
+    local side = VP_GetSide({ side = sideName })
+    if not side then return nil end
+
+    local zoneLists = {
+        side.customenvironmentzones,
+        side.standardzones,
+        side.exclusionzones,
+        side.nonavzones
+    }
+    for _, zList in ipairs(zoneLists) do
+        if zList then
+            for _, z in ipairs(zList) do
+                if z and (z.description == zoneIdentifier or z.guid == zoneIdentifier or rawget(z, "name") == zoneIdentifier) then
+                    return z
+                end
+            end
+        end
+    end
+
+    -- Fallback via rawget to suppress static undefined-global diagnostics
+    local getZoneFn = rawget(_G, "ScenEdit_GetZone")
+    if type(getZoneFn) == "function" then
+        local ok, z = pcall(getZoneFn, sideName, zoneIdentifier)
+        if ok and z then return z end
+    end
+
+    return nil
+end
+```
+
+### 24.5 Suppressing LuaLS Diagnostic in `.vscode/settings.json`
+To allow scenario scripts to reference `ScenEdit_GetZone`, `ScenEdit_IsUnitInZone`, or `ScenEdit_TransformZone` without VS Code diagnostics:
+```json
+"Lua.diagnostics.globals": [
+    "CMO__Constants",
+    "_scenariofolder_",
+    "_scriptfolder_",
+    "ScenEdit_GetZone",
+    "ScenEdit_IsUnitInZone",
+    "ScenEdit_TransformZone"
+]
+```
+
+### 24.6 Logic Sides for Hidden Zones vs. Player Sides (`ZoneSide` vs `PlayerSide`)
+When building complex scenario systems (such as DWE or GCE), reference points and zone polygons defined on the player's side (`UK`) clutter the tactical map and reveal boundaries to the player.
+- **The Hidden Logic Side Pattern:** Defining zones on a non-player dummy side (e.g. `GCE_logic` or `Nature`) completely hides the reference points and zone shading from the human player.
+- **Cross-Side Zone Synchronization:** In Lua, `VP_GetSide({ side = "GCE_logic" }).customenvironmentzones` can be read and modified by scripts regardless of which side the player is commanding.
+- **Separation of Responsibilities:**
+  - **`ZoneSide` (`"GCE_logic"`):** Contains scenario zones, custom environment profiles, and boundary polygons.
+  - **`PlayerSide` (`"UK"` / `ScenEdit_PlayerSide()` / `"playerside"`):** Receives `ScenEdit_SpecialMessage` HTML bulletins and is evaluated for player unit readiness / flight deck constraints.
+  - **Zone Lookup Across Sides:** A robust zone search should always scan `ZoneSide`, `PlayerSide`, and fall back to `VP_GetSides()` so designers can place zones on whichever side suits their scenario architecture without runtime errors.
+
+---
+
+## 25. High-Performance Event Architecture: Self-Chaining Native Time Triggers
+
+### 25.1 The Performance Problem with Sub-Hour Polling Tickers
+Running Lua regular-time triggers every 5, 10, or 15 minutes forces the CMO simulation loop to wake up the Lua interpreter continuously throughout a 30-day campaign. At high time acceleration (1800x, 5x flame), frequent polling introduces micro-stutters and wastes CPU cycles evaluating empty conditions.
+
+### 25.2 The Self-Chaining Time Trigger Pattern
+Instead of a periodic polling loop, an event can update its own native `Time` trigger to schedule its next invocation:
+1. In the CMO Event Manager, create a single Event (e.g., `A_REE_Master_Ticker`) set to **`IsRepeatable = true`**.
+2. Assign it a single **`Time` trigger** (e.g., `T_REE_Master_Ticker`) set to the first desired run time (e.g., `2027-12-26 17:54:00`).
+3. During execution, the Lua script computes the next random execution time (down to the exact second) and updates its own trigger:
+   ```lua
+   local nextEpoch = ScenEdit_CurrentTime() + math.random(10, 22) * 3600 + math.random(0, 3599)
+   local nextTimeStr = os.date("!%Y-%m-%d %H:%M:%S", nextEpoch)
+
+   -- Update the native Time trigger to the next target timestamp
+   ScenEdit_SetTrigger({
+       mode = "update",
+       type = "Time",
+       name = "T_REE_Master_Ticker",
+       time = nextTimeStr
+   })
+
+   -- Re-arm the event to ensure CMO registers the updated trigger time
+   ScenEdit_SetEvent("A_REE_Master_Ticker", {
+       mode = "update",
+       isActive = true,
+       isRepeatable = true
+   })
+   ```
+4. **Zero Overhead:** Between events, the engine's internal C# scheduler handles the countdown natively with zero Lua invocations.
+5. **Organic Immersion:** Events trigger at completely random, natural times (e.g. `17:54:12Z`, `08:31:47Z`, `21:14:03Z`), eliminating artificial "on-the-hour" predictability.
+
+### 25.3 Dynamic Re-Arming Across Scenario Time Jumps (CTFS / Mobilization Delays)
+When scenarios feature interactive setup phases that advance the scenario clock (e.g., CTFS mobilization delays where the clock jumps forward days or weeks via `ScenEdit_SetTime`), static pre-configured trigger timestamps will be obsolete:
+* **The Pitfall:** A trigger pre-set in the editor for `Dec 26` will already be in the past if the player incurs a 6-day departure delay jumping the clock to `Jan 01`.
+* **The Solution:** Whenever the scenario clock jumps or fleet staging completes, re-arm the trigger dynamically relative to the new `ScenEdit_CurrentTime()`:
+  ```lua
+  local departureEpoch = ScenEdit_CurrentTime()
+  local delaySeconds = math.random(10, 18) * 3600 + math.random(0, 59) * 60 + math.random(0, 59)
+  local firstEventTimeStr = os.date("!%Y-%m-%d %H:%M:%S", departureEpoch + delaySeconds)
+  ScenEdit_SetTrigger({ mode = "update", type = "Time", name = "REE-trigger", time = firstEventTimeStr })
+  ScenEdit_SetEvent("REE master ticker", { mode = "update", isActive = true, isRepeatable = true })
+  ```
+This guarantees that regardless of player preparation choices, events begin naturally after the fleet departs.
+
+### 25.4 LuaLS Type Diagnostic Trap: `os.date` returning `string|osdate` into `ScenEdit_SetKeyValue`
+When storing timestamps generated by `os.date(...)` into the CMO Key-Value Store via `ScenEdit_SetKeyValue`, the Lua Language Server (`sumneko.lua`) flags a warning:
+```
+Cannot assign `string|osdate` to parameter `string|number`.
+- `osdate` cannot match `string|number`
+- Type `osdate` cannot match `string`
+Lua Diagnostics.(param-type-mismatch)
+```
+* **Root Cause:** In standard Lua type definitions, `os.date` has an overloaded return type: when called with format `"*t"` it returns an `osdate` table; when called with a date format string like `"!%Y-%m-%d %H:%M:%S"` it returns a formatted `string`. The static analyzer evaluates the union `string|osdate`. Because `ScenEdit_SetKeyValue(key, value)` is annotated in `CMO_FuncAndClasses.lua` as accepting `@param value string|number`, the presence of `osdate` in the union violates the signature.
+* **Resolution:** Annotate the local assignment with EmmyLua `---@type string` and wrap in `tostring(...)`:
+  ```lua
+  ---@type string
+  local timeStr = tostring(os.date("!%Y-%m-%d %H:%M:%S", nextEpoch))
+  ScenEdit_SetKeyValue("REE_NEXT_EVENT_TIME", timeStr)
+  ```
+  This immediately clears the diagnostic in VS Code while preserving runtime execution in CMO's Lua 5.1/5.2 engine.
+
+### 25.5 Decoupling Ongoing Casualty/Repair Resolutions from Event Chains
+When implementing multi-stage events with timed resolutions (e.g., a propulsion casualty taking 4 hours to repair, or heavy-seas cargo shift taking 8 hours to re-stow):
+* **The Collision Trap:** In a Self-Chaining native `Time` trigger architecture, the master script only wakes up when the *next* random event is scheduled to fire (e.g. 10 to 20 hours later). If ongoing repairs are evaluated inside the same script without decoupling:
+  1. The 4-hour repair does not resolve until the 14-hour random event tick arrives.
+  2. When the ticker executes at hour 14, it resolves the repair (showing "Repairs Complete") and *in the exact same second* picks a new event from the catalog and executes it (showing a second popup immediately).
+* **The Architectural Solution:**
+  1. Store exact resolution timestamps as epoch seconds (`REE_Timer_EngineFixEpoch = curEpoch + 4 * 3600`).
+  2. Dynamically set the native `Time` trigger to the *earliest pending milestone*:
+     $$\text{TriggerEpoch} = \min(\text{NextEventEpoch}, \text{EarliestRepairEpoch})$$
+  3. When the script fires:
+     - Check deferred repair timers first. If any repair matured, restore the component, display the "Repairs Complete" notification, clear the timer keys, and flag `resolvedOngoing = true`.
+     - If `resolvedOngoing` is `true`:
+       - If `curEpoch < nextEventEpoch`: re-arm the trigger for `nextEventEpoch` and **exit immediately** without selecting or executing a candidate event!
+       - If `curEpoch >= nextEventEpoch` (coincidence or time-jump): postpone the next random event by 2–4 hours to provide breathing room and prevent message stacking, re-arm the trigger, and exit!
+     - If no repair resolved: this is a legitimate random event tick. Roll and execute the event as normal, and if that event creates a new repair timer that matures before `nextEventEpoch`, advance the trigger early.
+
+---
+
+## 26. Scenario Event Trigger Architecture & Periodic Cadence Constraints
+
+### 26.1 Native GUI Dropdown Presets vs. Arbitrary Intervals
+In the CMO Scenario Event Manager, the **Regular Time** trigger does not provide an arbitrary text entry field for minutes or seconds. Instead, the UI provides a fixed dropdown selector with predetermined intervals:
+
+| Unit Category | Available Native Dropdown Presets |
+| :--- | :--- |
+| **Seconds** | `1 Second`, `5 Seconds`, `15 Seconds`, `30 Seconds` |
+| **Minutes** | `1 Minute`, `5 Minutes`, `15 Minutes`, `30 Minutes` |
+| **Hours** | `1 Hour`, `2 Hours`, `6 Hours`, `12 Hours`, `24 Hours` |
+
+#### The Missing 10-Minute Preset & Design Implications
+- **Editor GUI Limitation:** There is **no 10-minute** preset in the native CMO Event Editor dropdown.
+- **The Standard 15-Minute Cadence:** For medium-cadence background systems (such as NSAP traffic provisioners, civilian shipping recyclers, and maritime biologics loops), **15 Minutes (900 seconds)** is the recommended standard. It directly aligns with the native dropdown preset (`15 Minutes`), runs seamlessly without requiring manual XML scenario file hacking or custom dynamic triggers, and reduces Lua engine wake-ups by 33% compared to a 10-minute loop.
+
+### 26.2 Periodic Ticker Calibration & Inspection Dwell Dynamics
+When migrating an engine loop from high-frequency or theoretical intervals (e.g. 10m or sub-minute polling) to a 15-minute cadence:
+1. **Dwell Tick Counter Scaling:**
+   - If an asymmetric warfare or boarding mechanic requires multi-tick proximity (e.g., `InspectRequiredTicks = 6`), under a 15-minute ticker this would demand a **90-minute sustained dwell** (6 * 15 min = 90 min).
+   - For airborne platforms (maritime patrol aircraft, helicopters) cruising at 150-350 knots, remaining within 2.0 NM of a moving suspect vessel for 90 minutes is operationally impossible without explicit manual loiter orders.
+   - **Resolution:** Calibrate `InspectRequiredTicks = 1`. When the 15-minute ticker evaluates proximity, any friendly unit (aircraft or surface combatant) closing within the inspection perimeter (e.g. 2.0 NM) successfully resolves visual identification or boarding on that tick.
+2. **Dual-Domain Proximity Scans (Air & Sea):**
+   - Inspection logic must not be limited strictly to airborne aircraft (`fleetState.air`). Surface warships (e.g. River-class OPV *HMS Medway*, frigates, RHIB boarding teams) frequently intercept and board suspicious merchant vessels. Proximity sweeps should test both airborne assets and surface vessels (`fleetState.ships`).

@@ -1,19 +1,25 @@
 ---@diagnostic disable: undefined-global
 -- ==============================================================================
 -- FALKLANDS 2027: RANDOM EVENT ENGINE (REE)
--- SCRIPT 2: MASTER TICKER & EVENT EXECUTION ENGINE v8
+-- SCRIPT 2: MASTER TICKER & EVENT EXECUTION ENGINE v15
+-- ==============================================================================
+-- USAGE AND BORROWING:
+-- If you utilize this engine or its core functions in your own public scenario,
+-- I would highly appreciate a small credit to the original author and scenario
+-- in your scenario description. Thank you and enjoy the game!
 -- ==============================================================================
 -- PURPOSE:
 -- Dynamic, zero-dependency, month-long random event engine for the Falklands 2027
--- scenario. Evaluates in-game time, schedules 0-2 non-repeating events per day
--- across two 12-hour slots, checks campaign milestone KeyValues to progressively
--- unlock event tiers, executes tactical and narrative events, and displays
--- responsive modal dialogs to the player with accompanying image/video media.
+-- scenario. Uses a hardened Self-Chaining Native 'Time' Trigger architecture to
+-- achieve natural, organic minute-level variance with 0.00% background polling overhead.
+-- Evaluates scenario milestones to unlock event tiers, executes tactical/narrative
+-- events, and automatically schedules and re-arms its own next execution timestamp.
 --
 -- CMO EVENT ENGINE INTEGRATION:
--- 1. Trigger: 'Regular Time' trigger set to exactly 1 in-game hour.
--- 2. Action: Lua Script Action (paste this entire file).
--- 3. Condition: None required.
+-- 1. Trigger: Single 'Time' trigger (default: 'REE-trigger') set to the
+--    first desired event timestamp (e.g. Dec 26, 2027 17:54:00Z).
+-- 2. Event: 'REE master ticker' set to IsRepeatable = true.
+-- 3. Action: Lua Script Action (runs this file).
 -- ==============================================================================
 
 local function REE_RunMasterTicker()
@@ -23,15 +29,28 @@ local function REE_RunMasterTicker()
     local devVal = ScenEdit_GetKeyValue("FALKL_DEV_MODE")
     local isDevMode = (devVal ~= "false" and devVal ~= "0" and devVal ~= "FALSE")
 
-    -- Developer Mode: Hourly execution is active by default when FALKL_DEV_MODE is true.
-    -- To disable hourly runs while keeping Dev Mode active, set 'REE_DEV_HOURLY_OFF'='true'.
+    -- Developer Mode: Hourly execution control.
+    -- Directly respects 'REE_DEV_FORCE_EVENT_HOURLY'. When set to 'false' (or REE_DEV_HOURLY_OFF='true'),
+    -- hourly forcing is completely disabled even when FALKL_DEV_MODE is active.
+    local forceHourlyVal = ScenEdit_GetKeyValue("REE_DEV_FORCE_EVENT_HOURLY")
     local devHourlyOff = (ScenEdit_GetKeyValue("REE_DEV_HOURLY_OFF") == "true")
-    local devForceHourly = (isDevMode and not devHourlyOff) or (ScenEdit_GetKeyValue("REE_DEV_FORCE_EVENT_HOURLY") == "true")
+
+    local devForceHourly = false
+    if forceHourlyVal == "true" or forceHourlyVal == "1" then
+        devForceHourly = true
+    elseif forceHourlyVal == "false" or forceHourlyVal == "0" or devHourlyOff then
+        devForceHourly = false
+    else
+        -- When unconfigured, default to false so natural 0-2 events/day pacing runs even in Dev Mode
+        devForceHourly = false
+    end
 
     local CONFIG = {
+        EVENT_NAME           = (ScenEdit_GetKeyValue("REE_EVENT_NAME") ~= "" and ScenEdit_GetKeyValue("REE_EVENT_NAME")) or "REE master ticker",
+        TRIGGER_NAME         = (ScenEdit_GetKeyValue("REE_TRIGGER_NAME") ~= "" and ScenEdit_GetKeyValue("REE_TRIGGER_NAME")) or "REE-trigger",
+        MIN_HOURS_BETWEEN    = 10,   -- Minimum duration until next event (hours)
+        MAX_HOURS_BETWEEN    = 20,   -- Maximum duration until next event (hours)
         SCENARIO_MAX_DAYS    = tonumber(ScenEdit_GetKeyValue("REE_CONFIG_MAX_DAYS")) or 30,
-        SLOT1_PROBABILITY    = 0.50, -- 50% chance for Slot 1 (00:00 - 12:00)
-        SLOT2_PROBABILITY    = 0.50, -- 50% chance for Slot 2 (12:00 - 24:00)
         PLAYER_SIDE          = "UK",
         OPPOSING_SIDE        = "Argentina",
         NEUTRAL_SIDE         = "Neutral",
@@ -74,12 +93,23 @@ local function REE_RunMasterTicker()
         end
     end
 
-    -- Update scenario hour counter
-    local currentHour = (tonumber(ScenEdit_GetKeyValue("REE_SCENARIO_HOUR")) or 0) + 1
-    ScenEdit_SetKeyValue("REE_SCENARIO_HOUR", tostring(currentHour))
-    local currentDay = math.floor((currentHour - 1) / 24) + 1
+    -- Determine current scenario time and elapsed progression
+    local curEpoch = 0
+    pcall(function() curEpoch = ScenEdit_CurrentTime() end)
+    local startEpoch = tonumber(ScenEdit_GetKeyValue("REE_SCENARIO_START_EPOCH")) or 0
+    if startEpoch <= 0 and curEpoch > 0 then
+        startEpoch = curEpoch
+        ScenEdit_SetKeyValue("REE_SCENARIO_START_EPOCH", tostring(startEpoch))
+    end
 
-    LogREE(string.format("--- Clock Tick: Hour %d (Day %d of %d) ---", currentHour, currentDay, CONFIG.SCENARIO_MAX_DAYS))
+    local elapsedSec = (curEpoch > startEpoch and startEpoch > 0) and (curEpoch - startEpoch) or 0
+    local currentHour = math.floor(elapsedSec / 3600) + 1
+    local currentDay = math.floor(elapsedSec / 86400) + 1
+    ScenEdit_SetKeyValue("REE_SCENARIO_HOUR", tostring(currentHour))
+
+    local zuluTimeStr = (curEpoch > 0) and os.date("!%d/%m %H:%MZ", curEpoch) or string.format("Hour %d", currentHour)
+    LogREE(string.format("--- Execution Trigger: %s (Scenario Day %d, Hour %d of %d) ---",
+        zuluTimeStr, currentDay, currentHour, CONFIG.SCENARIO_MAX_DAYS))
 
     -- ==========================================================================
     -- 2. MODAL DIALOG PRESENTER & TEMPLATE BUILDER
@@ -556,67 +586,67 @@ end)
     end
 
     -- ==========================================================================
-    -- 5. DAILY TWO-SLOT SCHEDULER
+    -- 5. TRIGGER ARMER & DEFERRED REPAIR HELPER UTILITIES
     -- ==========================================================================
-    local lastPlannedDay = tonumber(ScenEdit_GetKeyValue("REE_LAST_PLANNED_DAY")) or 0
-
-    if currentDay > lastPlannedDay and currentDay <= CONFIG.SCENARIO_MAX_DAYS then
-        LogREE(string.format("Generating new event schedule for Day %d...", currentDay))
-        local baseHour = (currentDay - 1) * 24
-        local scheduledList = {}
-
-        -- Slot 1 (00:00 - 12:00)
-        if math.random() <= CONFIG.SLOT1_PROBABILITY then
-            local h1 = baseHour + math.random(1, 12)
-            table.insert(scheduledList, h1)
-            LogREE(string.format("Day %d Slot 1: Event planned at Hour %d", currentDay, h1))
-        else
-            LogREE(string.format("Day %d Slot 1: No event rolled", currentDay))
-        end
-
-        -- Slot 2 (12:00 - 24:00)
-        if math.random() <= CONFIG.SLOT2_PROBABILITY then
-            local h2 = baseHour + math.random(13, 24)
-            table.insert(scheduledList, h2)
-            LogREE(string.format("Day %d Slot 2: Event planned at Hour %d", currentDay, h2))
-        else
-            LogREE(string.format("Day %d Slot 2: No event rolled", currentDay))
-        end
-
-        table.sort(scheduledList)
-        local schedStr = table.concat(scheduledList, ",")
-        ScenEdit_SetKeyValue("REE_SCHEDULED_HOURS", schedStr)
-        ScenEdit_SetKeyValue("REE_LAST_PLANNED_DAY", tostring(currentDay))
-        LogREE(string.format("Day %d Scheduled Hours: [%s]", currentDay, schedStr))
+    local function ArmTrigger(targetEpoch)
+        ---@type string
+        local targetTimeStr = tostring(os.date("!%Y-%m-%d %H:%M:%S", targetEpoch))
+        pcall(function()
+            ScenEdit_SetTrigger({
+                mode = "update",
+                type = "Time",
+                name = CONFIG.TRIGGER_NAME,
+                description = CONFIG.TRIGGER_NAME,
+                time = targetTimeStr
+            })
+            ScenEdit_SetEvent(CONFIG.EVENT_NAME, {
+                mode = "update",
+                isActive = true,
+                isRepeatable = true
+            })
+        end)
+        return targetTimeStr
     end
 
-    -- Check if an event is scheduled for the current hour
-    local scheduledHoursStr = ScenEdit_GetKeyValue("REE_SCHEDULED_HOURS") or ""
-    local isEventScheduledNow = false
-    local remainingHours = {}
-
-    for hourStr in string.gmatch(scheduledHoursStr, "([^,]+)") do
-        local h = tonumber(hourStr)
-        if h == currentHour then
-            isEventScheduledNow = true
-        elseif h and h > currentHour then
-            table.insert(remainingHours, h)
+    local function GetEarliestPendingRepairEpoch(cEpoch)
+        local minEpoch = nil
+        local e1 = tonumber(ScenEdit_GetKeyValue("REE_Timer_StormEndEpoch")) or 0
+        if e1 <= 0 then
+            local h1 = tonumber(ScenEdit_GetKeyValue("REE_Timer_StormEndHour")) or -1
+            if h1 > 0 then e1 = cEpoch + (h1 - currentHour) * 3600 end
         end
-    end
-    ScenEdit_SetKeyValue("REE_SCHEDULED_HOURS", table.concat(remainingHours, ","))
+        if e1 > cEpoch then minEpoch = e1 end
 
-    -- Developer Mode: Force Hourly Execution
-    if CONFIG.DEV_MODE and CONFIG.DEV_FORCE_HOURLY then
-        isEventScheduledNow = true
-        DevLog("DEV MODE HOURLY RUNNER ACTIVE: Forcing random event execution for Hour " .. currentHour)
+        local e2 = tonumber(ScenEdit_GetKeyValue("REE_Timer_EngineFixEpoch")) or 0
+        if e2 <= 0 then
+            local h2 = tonumber(ScenEdit_GetKeyValue("REE_Timer_EngineFixHour")) or -1
+            if h2 > 0 then e2 = cEpoch + (h2 - currentHour) * 3600 end
+        end
+        if e2 > cEpoch then
+            if not minEpoch or e2 < minEpoch then minEpoch = e2 end
+        end
+
+        local e3 = tonumber(ScenEdit_GetKeyValue("REE_Timer_MountRepairEpoch")) or 0
+        if e3 <= 0 then
+            local h3 = tonumber(ScenEdit_GetKeyValue("REE_Timer_MountRepairHour")) or -1
+            if h3 > 0 then e3 = cEpoch + (h3 - currentHour) * 3600 end
+        end
+        if e3 > cEpoch then
+            if not minEpoch or e3 < minEpoch then minEpoch = e3 end
+        end
+
+        return minEpoch
     end
 
     -- ==========================================================================
-    -- 6. DEFERRED / ONGOING TIMERS HANDLER
+    -- 6. DEFERRED / ONGOING TIMERS HANDLER (DECOUPLED FROM EVENT GENERATION)
     -- ==========================================================================
+    local resolvedOngoing = false
+
     -- 6.1 Cargo Storm Speed Restriction & Engine Casualty
     local stormEndHour = tonumber(ScenEdit_GetKeyValue("REE_Timer_StormEndHour")) or -1
-    if stormEndHour > 0 and currentHour >= stormEndHour then
+    local stormEndEpoch = tonumber(ScenEdit_GetKeyValue("REE_Timer_StormEndEpoch")) or 0
+    if (stormEndEpoch > 0 and curEpoch >= stormEndEpoch) or (stormEndHour > 0 and currentHour >= stormEndHour) then
         local shipGuid = ScenEdit_GetKeyValue("REE_Timer_StormShipGUID")
         local compGuid = ScenEdit_GetKeyValue("REE_Timer_StormCompGUID")
         if shipGuid and shipGuid ~= "" then
@@ -633,12 +663,15 @@ end)
             ScenEdit_SetKeyValue("REE_Timer_StormShipGUID", "")
             ScenEdit_SetKeyValue("REE_Timer_StormCompGUID", "")
             ScenEdit_SetKeyValue("REE_Timer_StormEndHour", "-1")
+            ScenEdit_SetKeyValue("REE_Timer_StormEndEpoch", "-1")
+            resolvedOngoing = true
         end
     end
 
     -- 6.2 Engine/Rudder Mechanical Repair
     local engineFixHour = tonumber(ScenEdit_GetKeyValue("REE_Timer_EngineFixHour")) or -1
-    if engineFixHour > 0 and currentHour >= engineFixHour then
+    local engineFixEpoch = tonumber(ScenEdit_GetKeyValue("REE_Timer_EngineFixEpoch")) or 0
+    if (engineFixEpoch > 0 and curEpoch >= engineFixEpoch) or (engineFixHour > 0 and currentHour >= engineFixHour) then
         local shipGuid = ScenEdit_GetKeyValue("REE_Timer_EngineFixShipGUID")
         if shipGuid and shipGuid ~= "" then
             local u = ScenEdit_GetUnit({ guid = shipGuid })
@@ -651,15 +684,18 @@ end)
                         "<p>Chief Engineer aboard <strong>%s</strong> reports replacement hydraulic valves and coupling linkages have been fitted. Propulsion and steering gear have tested fully operational.</p>",
                         u.name),
                     "Understood", "FLEET NOTICE: " .. u.name .. " mechanical casualties resolved.")
+                resolvedOngoing = true
             end
             ScenEdit_SetKeyValue("REE_Timer_EngineFixShipGUID", "")
             ScenEdit_SetKeyValue("REE_Timer_EngineFixHour", "-1")
+            ScenEdit_SetKeyValue("REE_Timer_EngineFixEpoch", "-1")
         end
     end
 
     -- 6.3 Weapon Mount Repair
     local mountRepairHour = tonumber(ScenEdit_GetKeyValue("REE_Timer_MountRepairHour")) or -1
-    if mountRepairHour > 0 and currentHour >= mountRepairHour then
+    local mountRepairEpoch = tonumber(ScenEdit_GetKeyValue("REE_Timer_MountRepairEpoch")) or 0
+    if (mountRepairEpoch > 0 and curEpoch >= mountRepairEpoch) or (mountRepairHour > 0 and currentHour >= mountRepairHour) then
         local shipGuid = ScenEdit_GetKeyValue("REE_Timer_MountRepairGUID")
         local mountGuid = ScenEdit_GetKeyValue("REE_Timer_MountRepairMountGUID")
         if shipGuid and shipGuid ~= "" then
@@ -672,12 +708,81 @@ end)
                         "<p>Weapons engineering teams on <strong>%s</strong> have completed electronic diagnostic rebuilds. The affected weapon mount is once again green across all fire-control boards.</p>",
                         u.name),
                     "Understood", "FLEET NOTICE: " .. u.name .. " weapon systems returned to service.")
+                resolvedOngoing = true
             end
             ScenEdit_SetKeyValue("REE_Timer_MountRepairGUID", "")
             ScenEdit_SetKeyValue("REE_Timer_MountRepairMountGUID", "")
             ScenEdit_SetKeyValue("REE_Timer_MountRepairHour", "-1")
+            ScenEdit_SetKeyValue("REE_Timer_MountRepairEpoch", "-1")
         end
     end
+
+    -- ==========================================================================
+    -- 6.4 COLLISION AVOIDANCE & RESOLUTION ROUTING
+    -- ==========================================================================
+    local scheduledEventEpoch = tonumber(ScenEdit_GetKeyValue("REE_NEXT_EVENT_EPOCH")) or 0
+
+    if resolvedOngoing then
+        -- An ongoing casualty was resolved in this tick.
+        -- Under NO circumstances do we roll or trigger a new random event in the same tick!
+        local nextRepair = GetEarliestPendingRepairEpoch(curEpoch)
+        if curEpoch < scheduledEventEpoch then
+            -- The scheduled random event is still in the future:
+            local nextWakeup = nextRepair and math.min(scheduledEventEpoch, nextRepair) or scheduledEventEpoch
+            local wakeupStr = ArmTrigger(nextWakeup)
+            LogREE(string.format("Ongoing resolution processed. Next trigger armed for %s Zulu (in %.1f hrs). Next random event remains scheduled for %s Zulu.",
+                wakeupStr, (nextWakeup - curEpoch) / 3600, tostring(ScenEdit_GetKeyValue("REE_NEXT_EVENT_TIME"))))
+            return
+        else
+            -- The resolution and event coincided or time jumped.
+            -- Postpone the new event by 2-4 hours to prevent dialog stacking!
+            scheduledEventEpoch = curEpoch + math.random(2, 4) * 3600 + math.random(0, 59) * 60
+            ---@type string
+            local newEventTimeStr = tostring(os.date("!%Y-%m-%d %H:%M:%S", scheduledEventEpoch))
+            ScenEdit_SetKeyValue("REE_NEXT_EVENT_EPOCH", tostring(scheduledEventEpoch))
+            ScenEdit_SetKeyValue("REE_NEXT_EVENT_TIME", newEventTimeStr)
+
+            local nextWakeup = nextRepair and math.min(scheduledEventEpoch, nextRepair) or scheduledEventEpoch
+            ArmTrigger(nextWakeup)
+            LogREE(string.format("Ongoing resolution coincided with event window. Postponed next random event to %s Zulu to prevent dialog stacking.",
+                newEventTimeStr))
+            return
+        end
+    end
+
+    -- If no resolution occurred, check if it is actually time for a random event.
+    -- If this was a premature trigger wakeup, re-arm and exit.
+    if scheduledEventEpoch > 0 and curEpoch < scheduledEventEpoch then
+        local nextRepair = GetEarliestPendingRepairEpoch(curEpoch)
+        local nextWakeup = nextRepair and math.min(scheduledEventEpoch, nextRepair) or scheduledEventEpoch
+        local wakeupStr = ArmTrigger(nextWakeup)
+        LogREE(string.format("Trigger tick before scheduled event epoch. Re-armed trigger for %s Zulu.", wakeupStr))
+        return
+    end
+
+    -- ==========================================================================
+    -- 6.5 SCHEDULE NEXT RANDOM EVENT
+    -- ==========================================================================
+    local delaySeconds = 0
+    if CONFIG.DEV_FORCE_HOURLY then
+        -- Developer Mode: 1 hour + small variance (50 to 70 mins)
+        delaySeconds = math.random(50, 70) * 60
+    else
+        -- Natural Campaign Pacing: 10 to 20 hours + random minutes + seconds
+        local h = math.random(CONFIG.MIN_HOURS_BETWEEN, CONFIG.MAX_HOURS_BETWEEN)
+        local m = math.random(0, 59)
+        local s = math.random(0, 59)
+        delaySeconds = (h * 3600) + (m * 60) + s
+    end
+
+    local nextEventEpoch = (curEpoch > 0) and (curEpoch + delaySeconds) or (os.time() + delaySeconds)
+    ---@type string
+    local nextEventTimeStr = tostring(os.date("!%Y-%m-%d %H:%M:%S", nextEventEpoch))
+
+    ScenEdit_SetKeyValue("REE_NEXT_EVENT_EPOCH", tostring(nextEventEpoch))
+    ScenEdit_SetKeyValue("REE_NEXT_EVENT_TIME", nextEventTimeStr)
+    ArmTrigger(nextEventEpoch)
+    LogREE(string.format("Next random event scheduled for: %s Zulu (in %.1f hours)", nextEventTimeStr, delaySeconds / 3600))
 
     -- Note: Active interactive tasks (Comms, Aux Power, SAR, Intercept, Boarding)
     -- are dynamically managed via CMO Event Triggers (UnitEntersArea) and relative RPs.
@@ -860,6 +965,7 @@ end)
                 ScenEdit_SetUnit({ guid = cargoShip.guid, manualSpeed = "6" })
                 ScenEdit_SetKeyValue("REE_Timer_StormShipGUID", cargoShip.guid)
                 ScenEdit_SetKeyValue("REE_Timer_StormEndHour", tostring(currentHour + 8))
+                ScenEdit_SetKeyValue("REE_Timer_StormEndEpoch", tostring(curEpoch + 8 * 3600))
                 ShowModalDialog("WARNING", "Severe Atlantic Swell: Cargo Shift on " .. cargoShip.name,
                     string.format(
                         "<p>Heavy South Atlantic swells exceeding Sea State 6 have caused container lashings on the forward deck of <strong>%s</strong> to part. Shifted cargo threatens hull stability.</p><p>Propulsion has been reduced to minimum steerageway while damage-control parties re-stow and weld security stays. Estimated repair time: <strong>8 hours</strong>.</p>",
@@ -882,6 +988,7 @@ end)
                 ScenEdit_SetUnit({ guid = ship.guid, manualSpeed = "8" })
                 ScenEdit_SetKeyValue("REE_Timer_EngineFixShipGUID", ship.guid)
                 ScenEdit_SetKeyValue("REE_Timer_EngineFixHour", tostring(currentHour + 4))
+                ScenEdit_SetKeyValue("REE_Timer_EngineFixEpoch", tostring(curEpoch + 4 * 3600))
                 ShowModalDialog("FLEET", "Engineering Casualty: " .. ship.name,
                     string.format(
                         "<p>Casualty report from <strong>%s</strong>: A ruptured high-pressure hydraulic steering actuator has degraded rudder authority. Speed restricted to 8 knots.</p><p>Chief Engineer predicts repairs will take approximately <strong>4 hours</strong> using onboard spare components.</p>",
@@ -1588,6 +1695,7 @@ end)
                 ScenEdit_SetKeyValue("REE_Timer_MountRepairGUID", ship.guid)
                 ScenEdit_SetKeyValue("REE_Timer_MountRepairMountGUID", mountGuid)
                 ScenEdit_SetKeyValue("REE_Timer_MountRepairHour", tostring(currentHour + repairHours))
+                ScenEdit_SetKeyValue("REE_Timer_MountRepairEpoch", tostring(curEpoch + repairHours * 3600))
 
                 ShowModalDialog("FLEET", "Fire Control Failure: " .. ship.name,
                     string.format(
@@ -1680,6 +1788,15 @@ end)
                 ScenEdit_SetKeyValue("REE_LAST_TRIGGERED_EVENT",
                     string.format("[%s] %s (Hour %d)", selected.id, selected.name, currentHour))
                 LogREE(string.format("Event %s successfully executed and locked against repeating.", selected.id))
+
+                -- If the event initiated an ongoing casualty repair that matures before nextEventEpoch,
+                -- advance the trigger so the repair resolves at its exact time.
+                local earlyRepairEpoch = GetEarliestPendingRepairEpoch(curEpoch)
+                if earlyRepairEpoch and earlyRepairEpoch < nextEventEpoch then
+                    local repTimeStr = ArmTrigger(earlyRepairEpoch)
+                    LogREE(string.format("Ongoing casualty active: Trigger advanced early to %s Zulu (in %.1f hrs) for resolution.",
+                        repTimeStr, (earlyRepairEpoch - curEpoch) / 3600))
+                end
             else
                 LogREE(string.format("ERROR executing Event %s: %s", selected.id, tostring(execErr)))
             end
@@ -1688,7 +1805,7 @@ end)
         end
     else
         if CONFIG.DEV_MODE then
-            DevLog(string.format("No event scheduled for Hour %d. (Dev Mode hourly runner can be toggled via 'REE_DEV_HOURLY_OFF'='true')", currentHour))
+            DevLog(string.format("No event scheduled for Hour %d. (Hourly runner can be toggled via 'REE_DEV_FORCE_EVENT_HOURLY'='true'|'false')", currentHour))
         end
     end
 
