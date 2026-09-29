@@ -67,7 +67,7 @@ Progressive milestone keys set by scenario triggers when the UK Task Force reach
 | :--- | :--- | :--- | :--- |
 | *(None / Baseline)* | **Tier 0** | Atlantic Transit | Available immediately from scenario start (`EVT_01` – `EVT_12`). |
 | `UK_CARRIER_ARRIVES_ASCENSION` | **Tier 1** | Ascension Island | Set to `"true"` when UK flagship enters the Ascension Island operating box (`EVT_13` – `EVT_18`). |
-| `UK_CARRIER_ARRIVES_FALKLAND_APPROACHES`<br>*(also handles `UK_CARRIER_ARRIVES_FALKLAND_APPROACES`)* | **Tier 2** | Falkland Approaches | Set to `"true"` when UK task forces cross 45°S latitude into the combat theatre (`EVT_19` – `EVT_23`). |
+| `UK_CARRIER_ARRIVES_FALKLAND_APPROACHES`<br>*(also handles `UK_CARRIER_ARRIVES_FALKLAND_APPROACES`)* | **Tier 2** + **GCE Activation** | Falkland Approaches (~600 NM) | Set to `"true"` when UK flagship crosses 45°S latitude (~600 NM out). Unlocks REE Tier 2 (`EVT_19` – `EVT_23`) and satisfies CMO Condition `COND_Carrier_Approaches` to activate the Ground Control Engine (`consumption`, `core loop`, `ai director`, `counter-offensive`). |
 | `UK_UNITS_SPOTTED_GREATER_FALKLANDS_ZONE` | **Tier 3** | Greater Zone Contact | Set to `"true"` when Argentine long-range radar or MPA detects UK naval units in the outer theatre (`EVT_24` – `EVT_26`). |
 | `UK_UNITS_SPOTTED_VICINITY_FALKLANDS` | **Tier 4** | Falklands Vicinity / Littoral | Set to `"true"` when UK combatants enter littoral waters within 100 NM of the islands (`EVT_27` – `EVT_29`). |
 

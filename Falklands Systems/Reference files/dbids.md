@@ -53,27 +53,84 @@
 * MDM-5 mine #3406
 
 ## 6. Commercial Airlines (Aviation DBID / Loadout ID)
-* Airbus A320-200 #3971 #19905
-* Boeing 737-800 #2549 #9952
-* Airbus A330-200 #3977 #19922
-* Boeing 777-300ER #3974 #19913
-* ATR-72-600 #2428 #9926
+* Airbus A.320-200: Aircraft #2548, Loadout #9954 (Passengers, 164x, 16.4 tons)
+* Boeing 737-800: Aircraft #3970, Loadout #19902 (Passengers, 162x, 15.7 tons)
+* Airbus A.330-200: Aircraft #2428, Loadout #9926 (Passengers, 293x, 29.3 tons)
+* Boeing 777-300ER: Aircraft #3981, Loadout #19933 (Passenger, 386x, 37.4 tons)
+* ATR-72-600: Aircraft #5499, Loadout #30083 (Passengers, 78x, 6.8 tons)
 
-## 7. Commercial & Civilian Shipping (Ship Class / DBID)
-* Feeder Container #488
-* Feedermax Container #489
-* Panamax Container #490
-* Bulk Carrier #491
-* Crude Oil Tanker #492
-* Chemical Tanker #493
-* Ocean Fishing Trawler #494
-* Research / Survey Vessel #495
-* Ro-Ro Vehicle Carrier #496
+## 7. Commercial & Civilian Shipping (DB3000 v519 Ship DBID)
+*Note: Low DBIDs under 500 in the Ship category correspond to military combatants (e.g., #488 is M 340 Oksøy minehunter, #490 is AOE 6 Supply, #496 is RKR Admiral Nakhimov). Genuine civilian hulls use the verified DBIDs below:*
 
-## 8. Nature & Subsurface Biologics (Nature Submarine DBID)
-* Blue Whale #354
-* Sperm Whale Pod #92
-* Humpback Whale #688
-* Fin Whale Pod #687
-* False Biological Contact #355
+### Container Carriers
+* Commercial Container Vessel - Small Feeder [100 TEU, 5,750t DWT] #774
+* Commercial Container Vessel - Feeder [1,600 TEU, 20,000t DWT] #775
+* Commercial Container Vessel - Feedermax [3,000 TEU, 30,000t DWT] #2027
+* Commercial Container Vessel - Panamax [4,500 TEU, 65,000t DWT] #2028
+* Commercial Container Vessel - New Panamax [13,500 TEU, 155,000t DWT] #2029
+* Commercial Container Vessel - Post Panamax [9,500 TEU, 105,000t DWT] #2030
+
+### Dry Bulk Carriers
+* Commercial Dry-Bulk Carrier - Handysize [35,000t DWT] #773
+* Commercial Dry-Bulk Carrier - Small Handysize [25,000t DWT] #1374
+* Commercial Dry-Bulk Carrier - Handymax Size [45,000t DWT] #2023
+* Commercial Dry-Bulk Carrier - Supramax Size [55,000t DWT] #2773
+* Commercial Dry-Bulk Carrier - Panamax Size [75,000t DWT] #2774
+* Commercial Dry-Bulk Carrier - Capesize Size [150,000t DWT] #2775
+
+### Tankers (Crude, Product, LNG/LPG)
+* Commercial Tanker - General Purpose [20,000t DWT] #144
+* Commercial Tanker - Medium Range [40,000t DWT] #145
+* Commercial LNG/LPG Tanker [18,000t DWT] #222
+* Commercial Tanker - Large Range 1 [75,000t DWT] #339
+* Commercial Tanker - Large Range 2 [150,000t DWT] #275
+* Commercial Tanker - Very Large Crude Carrier [300,000t DWT] #259
+* Commercial Tanker - Ultra Large Crude Carrier [420,000t DWT] #2022
+
+### Ro-Ro Vehicle Carriers & Ferries
+* Commercial RO/RO Vessel [11,500t DWT] #1599
+* Commercial RO/RO Vessel [18,000t DWT] #2034
+* Commercial Atlantic Conveyor [RO/RO] #1055
+* Commercial Ferry [1,900t DWT] #2025
+
+### Fishing Vessels & Ocean Trawlers
+* Commercial Fishing Boat [23m] #16
+* Commercial Fishing Boat [35m] #328
+* Commercial Trawler [800t DWT] #2357
+* Commercial Large Trawler [1,250t DWT] #2359
+* Commercial Factory Trawler [2,500t DWT] #2358
+
+### Research, Polar & Commercial Supply
+* RRS Sir David Attenborough (Polar Research Vessel) #3736
+* Commercial Supply Vessel [2,900t DWT] #1002
+* Commercial Supply Vessel [6,000t DWT] #1317
+* Commercial Tugboat #2033
+* Saildrone Surveyor USV #4994
+
+## 8. Nature & Subsurface Biologics (DB3000 v519 Submarine DBID)
+* Biologic Baleen Whale #92
+* Biologic Carnivorous Whale #355
+* Biologic Fish School #354
+* Biologic Shrimp Swarm (Medium) #687
+* Biologic Shrimp Swarm (Large) #688
+* False Contact (Small) #93
+* False Contact (Medium) #94
+* False Contact (Large) #95
+* False Contact (Magnetic) #653
+* False Contact (Wreck) #654
+
+## 9. Gateway Airfield Facilities (DB3000 v519 Facility DBID)
+* Single-Unit Airfield (2x 3201-4000m Runways) #430 (EGLL, LEMD, SAEZ, SCEL, SBGL)
+* Single-Unit Airfield (1x 3201-4000m Runway) #1592 (LPPT, GOOY, GVAC, SBRF, SUMU)
+
+## 10. Argentine Threat Assets & Event Injectors (DB3000 v519 Verified)
+* A-4AR Fightinghawk: Aircraft #73, Loadout #117 (Mk82 LDGP, Long-Range, 4x 500lb Bombs)
+* TC-12B Huron [B-200 Cormoran] (Argentine Navy Maritime Surveillance): Aircraft #7260, Loadout #33878 (Maritime Surveillance)
+* P-3B Orion TAC/NAV MOD (Argentine Navy Long-Range MPA): Aircraft #4357, Loadout #15287 (Maritime Surveillance)
+* SAM Plt (RBS 70 NG MANPADS x 3): Facility #3913
+* SSM Bty (MM.40 Blk II Exocet Coastal Battery): Facility #1677
+* SSM Trailer (MM.38 Exocet ITB Coastal Launcher): Facility #1901
+* 061 Chang Bogo [Type 209-1200 Submarine / ARA Salta stand-in]: Submarine #671
+
+
 

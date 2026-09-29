@@ -1,6 +1,6 @@
 -- ==============================================================================
 -- FALKLANDS 2027: ABSTRACTED GROUND CONTROL ENGINE (GCE)
--- SCRIPT 5: ARG AI COUNTER-OFFENSIVE DIRECTOR (PHYSICAL SPAWNS) v3
+-- SCRIPT 5: ARG AI COUNTER-OFFENSIVE DIRECTOR (PHYSICAL SPAWNS) v4
 -- ==============================================================================
 -- USAGE AND BORROWING:
 -- If you utilize this engine or its core functions in your own public scenario,
@@ -27,12 +27,12 @@ local Coastal_Zones    = {
 }
 
 -- ==============================================================================
--- DATABASE IDs
+-- DATABASE IDs (DB3000 v519 Verified)
 -- ==============================================================================
-local DBID_ARG_MANPADS = 3913 -- e.g., RBS-70 or Igla Platoon
-local DBID_ARG_SSM     = 3913 -- e.g., Exocet Coastal Battery
-local DBID_ARG_STRIKE  = 73   -- e.g., A-4AR Fightinghawk or Su-24
-local DBID_ARG_LOADOUT = 390  -- e.g., Iron Bombs or Stand-off Munitions
+local DBID_ARG_MANPADS = 3913 -- SAM Plt (RBS 70 NG MANPADS x 3)
+local DBID_ARG_SSM     = 1677 -- SSM Bty (MM.40 Blk II Exocet)
+local DBID_ARG_STRIKE  = 73   -- A-4AR Fightinghawk
+local DBID_ARG_LOADOUT = 117  -- Mk82 LDGP, Long-Range (4x 500lb Bombs)
 
 local function IsDevMode()
     local val = ScenEdit_GetKeyValue("FALKL_DEV_MODE")

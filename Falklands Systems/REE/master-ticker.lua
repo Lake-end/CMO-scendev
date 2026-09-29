@@ -1,7 +1,7 @@
 ---@diagnostic disable: undefined-global
 -- ==============================================================================
 -- FALKLANDS 2027: RANDOM EVENT ENGINE (REE)
--- SCRIPT 2: MASTER TICKER & EVENT EXECUTION ENGINE v15
+-- SCRIPT 2: MASTER TICKER & EVENT EXECUTION ENGINE v16
 -- ==============================================================================
 -- USAGE AND BORROWING:
 -- If you utilize this engine or its core functions in your own public scenario,
@@ -1220,7 +1220,7 @@ end)
                 local distressed = ScenEdit_AddUnit({
                     type = "Ship",
                     name = "Distressed Vessel MV Nordik",
-                    dbid = 1474,
+                    dbid = 1374, -- Commercial Dry-Bulk Carrier - Small Handysize [25,000t DWT]
                     side = CONFIG.NEUTRAL_SIDE,
                     latitude = vLat,
                     longitude = vLon
@@ -1495,8 +1495,8 @@ end)
                 local drone = ScenEdit_AddUnit({
                     type = "Aircraft",
                     name = "Unidentified Air Contact",
-                    dbid = 4724,
-                    loadoutid = 13989,
+                    dbid = 7260, -- TC-12B Huron [B-200 Cormoran] (Argentine Maritime Surveillance)
+                    loadoutid = 33878, -- Maritime Surveillance
                     side = CONFIG.OPPOSING_SIDE,
                     latitude = dLat,
                     longitude = dLon,
@@ -1633,7 +1633,7 @@ end)
                     local sub = ScenEdit_AddUnit({
                         type = "Submarine",
                         name = "Unidentified Submerged Contact",
-                        dbid = 837,
+                        dbid = 94, -- False Contact (Medium)
                         side = CONFIG.NEUTRAL_SIDE,
                         latitude = sLat,
                         longitude = sLon,

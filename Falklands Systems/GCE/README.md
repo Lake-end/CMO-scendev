@@ -8,18 +8,18 @@ The GCE replaces micromanagement of ground sub-units with a strategic tug-of-war
 
 ## 1. Directory & File Structure
 
-All GCE files are organized into two primary folders within your scenario project structure:
+All GCE files are organized within your scenario project structure as follows:
 
 ```text
 Falklands Systems/
-├── GCE/
-│   ├── Script1_Master_Init.lua               -- Key-Value store baseline initialization
-│   ├── Script2_Consumption_Infiltration.lua   -- Ground unit ingestion and CP conversion
-│   ├── Script3_Core_Engine_Loop.lua          -- Hourly combat math, tether checks & base handovers
-│   ├── Script4_HTML_SITREP.lua               -- On-demand HTML theater overview window
-│   └── Script5_ARG_AI_CounterOffensive.lua   -- AI pushback, strategic shifts & physical threat spawns
-└── Generic/
-    └── Script6_UK_Loss_Tracker.lua           -- Global political loss score & defeat fail-state
+└── GCE/
+    ├── gce-init-script.lua            -- Script 1: Key-Value store baseline initialization
+    ├── consumption.lua                -- Script 2: Ground unit ingestion and CP conversion
+    ├── core-engine-loop.lua           -- Script 3: Hourly combat math, tether checks & base handovers
+    ├── sitrep-generator.lua           -- Script 4: On-demand HTML theater overview window
+    ├── ai-director.lua                -- Script 5A: Argentine AI Director (mainland supply & reserves)
+    ├── counter-offensive.lua          -- Script 5B: Argentine AI Counter-Offensive (physical threat spawns)
+    └── uk-loss-tracker.lua            -- Script 6: Global political loss score & defeat fail-state
 ```
 
 > **Design Principle:** Every script is **self-contained** with zero external file dependencies or global variable requirements outside CMO's persistent Key-Value (`ScenEdit_SetKeyValue` / `ScenEdit_GetKeyValue`) store. This ensures 100% immunity to save/load memory wipes.
@@ -105,14 +105,15 @@ The GCE relies on strict Reference Point (RP) naming conventions to detect bound
 
 Configure the following triggers, actions, and frequencies inside the CMO Event Editor UI:
 
-| Script Name | Location | Event Trigger Type | Frequency / Condition | Target Side |
-| :--- | :--- | :--- | :--- | :--- |
-| **Script 1: Master Init** | `GCE/` | Time Trigger | `00:00:01` (Scenario Start) | Global |
-| **Script 2: Consumption** | `GCE/` | Regular Time Trigger | Every **15 - 30 Minutes** | `UK` |
-| **Script 3: Core Engine Loop** | `GCE/` | Regular Time Trigger | Every **1 Hour** | `UK` / `Argentina` |
-| **Script 4: HTML SITREP** | `GCE/` | Special Action / Time | On-Demand (Menu) / Every **6 Hours** | `UK` |
-| **Script 5: AI Counter-Attack**| `GCE/` | Regular Time Trigger | Every **12 - 24 Hours** | `Argentina` |
-| **Script 6: UK Loss Tracker** | `Generic/` | Unit Destroyed Trigger | Target Filter: Side = `UK` | `UK` |
+| Script Name | Filename | Location | Event Trigger Type | Frequency / Condition | Target Side |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Script 1: Master Init** | `gce-init-script.lua` | `GCE/` | Time Trigger | `00:00:01` (Scenario Start) | Global |
+| **Script 2: Consumption** | `consumption.lua` | `GCE/` | Regular Time Trigger | Every **15 - 30 Minutes**<br>Condition: `COND_Carrier_Approaches` | `UK` |
+| **Script 3: Core Engine Loop** | `core-engine-loop.lua` | `GCE/` | Regular Time Trigger | Every **1 Hour**<br>Condition: `COND_Carrier_Approaches` | `UK` / `Argentina` |
+| **Script 4: HTML SITREP** | `sitrep-generator.lua` | `GCE/` | Special Action / Time | On-Demand (Menu) / Every **6 Hours** | `UK` |
+| **Script 5A: AI Director** | `ai-director.lua` | `GCE/` | Regular Time Trigger | Every **6 - 12 Hours**<br>Condition: `COND_Carrier_Approaches` | `Argentina` |
+| **Script 5B: AI Counter-Attack**| `counter-offensive.lua`| `GCE/` | Regular Time Trigger | Every **12 - 24 Hours**<br>Condition: `COND_Carrier_Approaches` | `Argentina` |
+| **Script 6: UK Loss Tracker** | `uk-loss-tracker.lua` | `GCE/` | Unit Destroyed Trigger | Target Filter: Side = `UK` | `UK` |
 
 ### Setting Up the On-Demand SITREP Special Action
 To allow the player to open the HTML SITREP via the top menu at any time, execute this line once in the Scenario Editor Lua Console:
@@ -121,7 +122,10 @@ To allow the player to open the HTML SITREP via the top menu at any time, execut
 ScenEdit_SetSpecialAction({
     ActionName = "GCE_ViewSITREP",
     text = "GCE: View Strategic SITREP",
-    location = "Falklands Systems\\GCE\\Script4_HTML_SITREP.lua",
+    ScriptText = [[
+        ScenEdit_RunScript("Development\\Global\\Falklands Systems\\GCE\\sitrep-generator.lua")
+        if GCE_GenerateSITREP then GCE_GenerateSITREP() end
+    ]],
     isRepeatable = true,
     isContainer = false
 })
@@ -131,18 +135,18 @@ ScenEdit_SetSpecialAction({
 
 ## 5. Script Breakdown & Database ID Configuration
 
-### Database ID Configuration (`Script 5`)
-Before running a scenario with physical threat spawns, open `Script5_ARG_AI_CounterOffensive.lua` and verify that the database IDs match your active DB3000 version:
+### Database ID Configuration (`Script 5B: counter-offensive.lua`)
+Threat spawns use verified DB3000 v519 database IDs:
 
 ```lua
-local DBID_ARG_MANPADS = 3913 -- RBS-70 / Igla Platoon
-local DBID_ARG_SSM     = 3913 -- Exocet Coastal Battery
-local DBID_ARG_STRIKE  = 73   -- A-4AR Fightinghawk / Su-24
-local DBID_ARG_LOADOUT = 390  -- Strike Loadout ID
+local DBID_ARG_MANPADS = 3913 -- SAM Plt (RBS 70 NG MANPADS x 3)
+local DBID_ARG_SSM     = 1677 -- SSM Bty (MM.40 Blk II Exocet)
+local DBID_ARG_STRIKE  = 73   -- A-4AR Fightinghawk
+local DBID_ARG_LOADOUT = 117  -- Mk82 LDGP, Long-Range (4x 500lb Bombs)
 ```
 
-### Fail-State Thresholds (`Script 6`)
-Located in `Falklands Systems/Generic/Script6_UK_Loss_Tracker.lua`. The UK political collapse threshold is set to **250 points**:
+### Fail-State Thresholds (`Script 6: uk-loss-tracker.lua`)
+Located in `Falklands Systems/GCE/uk-loss-tracker.lua`. The UK political collapse threshold is set to **250 points**:
 * **Aircraft Carrier (CV/CVN):** +150 pts
 * **Amphibious Assault (LHD/LPD):** +100 pts
 * **Submarine (SSN):** +75 pts

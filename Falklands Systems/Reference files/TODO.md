@@ -10,10 +10,11 @@ This document translates the player experience vision outlined in [Scenario-game
 | :--- | :--- | :--- | :--- |
 | **CTFS** | `Falklands Systems/CTFS/` | **Complete (v12)** | Task Force Selector modal UI, point economy (1 pt = 5h), fleet spawning at `FLEET_SPAWN1-5`, escalation matrix. |
 | **DWE** | `Falklands Systems/DWE/` | **Complete (v13)** | Dynamic weather zones, sea state deck limits (SS $\ge$ 6), native engine sync, HTML METOC SITREPs. |
-| **REE** | `Falklands Systems/REE/` | **Complete (v15)** | 30-event randomized narrative and operational engine, decoupled casualty resolution, media embeds. |
-| **GCE** | `Falklands Systems/GCE/` | **Complete (v5)** | 11 ground zones, hourly math loop, supply tether, combat multipliers (CAS/NGFS/ISR), AI counter-offensive. |
-| **Loss Tracker** | `Falklands Systems/Generic/` | **Complete (v4)** | Tracks UK asset loss score against the 250-point political withdrawal fail-state threshold. |
-| **NSAP** | `Falklands Systems/NSAP/` | **Complete (v7)** | Neutral Sea & Air Provisioner: dual-ring sensor buffer, configurable quotas (50/50/25), civil gateway airfields, biologics, grey-zone trojans. |
+| **REE** | `Falklands Systems/REE/` | **Complete (v16)** | 30-event randomized narrative and operational engine, verified DB3000 v519 threat/distress/false-contact DBIDs, decoupled casualty resolution, media embeds. |
+| **GCE** | `Falklands Systems/GCE/` | **Complete (v7 / v4)** | 11 ground zones, NLua 3-arg `unitsBy` pre-filter (<0.05 ms when 0 troops deployed), hourly math loop, supply tether, combat multipliers (CAS/NGFS/ISR), AI counter-offensive with authentic Exocet coastal battery (DBID 1677) and A-4AR bomb strikes. |
+| **Loss Tracker** | `Falklands Systems/GCE/` | **Complete (v5)** | Tracks UK asset loss score against the 250-point political withdrawal fail-state threshold. |
+| **NSAP** | `Falklands Systems/NSAP/` | **Complete (v28)** | Neutral Sea & Air Provisioner: verified DB3000 v519 civilian shipping hulls (container/bulker/tanker/RoRo/trawlers/research), commercial airliners & passenger loadouts, marine biologics, native RTB autopilot (no waypoint circling), confirmed scenario gateway GUIDs, pure geographic distance-based fleet clustering (name/disband agnostic), forward MPA reconnaissance shipping, concurrent domain quota spawning (30/30/15, total 75). |
+| **Event Wiring Guide** | `Reference files/` | **Complete** | Master wiring guide for all 10 scenario events, triggers, milestone unlocks, and special actions in [cmo-event-wiring-guide.md](file:///d:/SteamLibrary/steamapps/common/Command%20-%20Modern%20Operations/Lua/Development/Global/Falklands%20Systems/Reference%20files/cmo-event-wiring-guide.md). |
 | **Briefings & Intel** | `Reference files/` | **Pending** | Opening OPORD, Intel Briefing, Post-CTFS Orders, Ascension Orders, 600 NM Approach Update. |
 | **Logistics & Airbridge**| New subsystem | **Pending** | UK-to-Ascension strategic airbridge (C-17/A400M), ferry flights, cargo depot, UNREP fuel alerts. |
 | **Ascension Staging** | New events/logic | **Pending** | Proximity triggers, 2–4 day hasty refit/restow, garrison surrender announcement, local defense. |

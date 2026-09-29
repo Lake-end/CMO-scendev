@@ -16,8 +16,8 @@ Global/Falklands Systems/
     ├── README.md                      -- System overview, architectural guide & deployment reference
     ├── design-document.md             -- Deep technical specification, radar formulas & grey-zone matrix
     ├── spawn-civil-airfields.lua       -- One-shot civil airport gateway provisioner (10 regional hubs) (v2)
-    ├── nsap-init-script.lua           -- Scenario initialization script (side config, blind side, KVS seeding) (v3)
-    └── nsap-engine.lua                -- Consolidated master simulation engine (v7)
+    ├── nsap-init-script.lua           -- Scenario initialization script (side config, blind side, KVS seeding) (v7)
+    └── nsap-engine.lua                -- Consolidated master simulation engine (v27)
 ```
 
 > **Design Principle:** NSAP enforces zero "thin-air" spawning. Every aircraft and vessel enters the simulation in an unobservable buffer ring outside radar/sonar detection horizons. Furthermore, side `Neutral` is configured with `isblind = true` and `IsCommunicating = false`, eliminating sensor LOS polling overhead from civilian hulls and preserving ultra-fast simulation time compression (15x / 1-minute time jumps).
@@ -104,11 +104,11 @@ Spawned once via [`spawn-civil-airfields.lua`](file:///d:/SteamLibrary/steamapps
 | `AIR_SCEL` | Santiago Arturo Merino Benítez | `SCEL` | 33.39° S, 70.79° W | Pacific/Trans-Andean Trunk Hub |
 
 ### 3.2 Commercial Aircraft Catalog
-* **Airbus A320-200** (DBID 3971, Loadout 19905) — Short/Medium Haul, FL300–FL380, 450 kts.
-* **Boeing 737-800** (DBID 2549, Loadout 9952) — Short/Medium Haul, FL310–FL390, 455 kts.
-* **Airbus A330-200** (DBID 3977, Loadout 19922) — Transoceanic Widebody, FL340–FL410, 475 kts.
-* **Boeing 777-300ER** (DBID 3974, Loadout 19913) — Transoceanic Heavy, FL330–FL410, 485 kts.
-* **ATR-72-600** (DBID 2428, Loadout 9926) — Regional Turboprop, FL160–FL220, 270 kts.
+* **Airbus A.320-200** (DBID 2548, Loadout 9954) — Short/Medium Haul, FL300–FL380, 450 kts.
+* **Boeing 737-800** (DBID 3970, Loadout 19902) — Short/Medium Haul, FL310–FL390, 455 kts.
+* **Airbus A.330-200** (DBID 2428, Loadout 9926) — Transoceanic Widebody, FL340–FL410, 475 kts.
+* **Boeing 777-300ER** (DBID 3981, Loadout 19933) — Transoceanic Heavy, FL330–FL410, 485 kts.
+* **ATR-72-600** (DBID 5499, Loadout 30083) — Regional Turboprop, FL160–FL220, 270 kts.
 
 ### 3.3 Maritime Shipping Corridors & Biologics Catalog
 * **Shipping Corridors:**
@@ -118,8 +118,15 @@ Spawned once via [`spawn-civil-airfields.lua`](file:///d:/SteamLibrary/steamapps
   * *Falklands-ShelfBreak:* 48°S 58°W $\rightarrow$ 53.5°S 56.5°W (9 kts, heavy fishing trawlers).
   * *Burdwood-SouthOcean:* 54°S 60°W $\rightarrow$ 51°S 54°W (8 kts, squid jiggers/research).
   * *Plate-Patagonia:* 36°S 55°W $\rightarrow$ 49°S 63°W (13 kts, coastal cargo).
+* **Civilian Maritime Vessels (DB3000 v519):**
+  * *Container Vessels:* Small Feeder (DBID 774), Feeder (DBID 775), Feedermax (DBID 2027), Panamax (DBID 2028), New Panamax (DBID 2029).
+  * *Dry Bulk Carriers:* Handysize (DBID 773), Handymax (DBID 2023), Panamax (DBID 2774), Capesize (DBID 2775).
+  * *Tankers:* GP Tanker (DBID 144), MR Tanker (DBID 145), LR1 (DBID 339), LR2 (DBID 275), VLCC Crude (DBID 259), LNG/LPG (DBID 222).
+  * *Ro-Ro & Ferries:* RO/RO 11.5kt (DBID 1599), RO/RO 18kt (DBID 2034).
+  * *Fishing & Trawlers:* Fishing Boat 23m (DBID 16), Fishing Boat 35m (DBID 328), Trawler 800t (DBID 2357), Factory Trawler 2500t (DBID 2358), Large Trawler 1250t (DBID 2359).
+  * *Research & Supply:* RRS Sir David Attenborough (DBID 3736), Supply Vessel 2900t (DBID 1002), Supply Vessel 6000t (DBID 1317).
 * **Marine Biologics (Side: `Nature`):**
-  * Blue Whale (DBID 354, depth -120 ft), Sperm Whale Pod (DBID 92, depth -250 ft), Humpback Whale (DBID 688, depth -80 ft), Fin Whale Pod (DBID 687, depth -150 ft), False Biological Contact (DBID 355, depth -60 ft).
+  * Baleen Whale (DBID 92, depth -120 ft), Carnivorous Whale (DBID 355, depth -250 ft), Fish School (DBID 354, depth -60 ft), Shrimp Swarm Medium (DBID 687, depth -150 ft), Shrimp Swarm Large (DBID 688, depth -180 ft), False Contact Small (DBID 93, depth -80 ft), False Contact Medium (DBID 94, depth -120 ft).
 
 ---
 
@@ -169,24 +176,31 @@ NSAP is designed for zero-friction integration into Command: Modern Operations:
 ### Step 3: Schedule Master Simulation Engine (Periodic Ticker)
 1. In the **Event Manager**, create an Event named `A_NSAP_Master_Ticker`.
 2. Set **`IsRepeatable = true`**.
-3. Assign a **Regular Time Trigger** with an interval of **15 Minutes (900 seconds)** *(note: CMO's GUI dropdown presets jump from 5m directly to 15m; 10m is not a native option)*.
+3. Assign a **Regular Time Trigger** with an interval of **15 Minutes (900 seconds)** or **30 Minutes (1800 seconds)** *(note: CMO's GUI dropdown presets jump from 5m directly to 15m; 30m is also ideal for slow merchant traffic)*.
 4. Set Action: Lua Script executing:
 ```lua
-local candidates = {
-    "Development\\Global\\Falklands Systems\\NSAP\\nsap-engine.lua",
-    "Global\\Falklands Systems\\NSAP\\nsap-engine.lua",
-    "Falklands Systems\\NSAP\\nsap-engine.lua",
-    "NSAP\\nsap-engine.lua"
-}
-local loaded = false
-for _, path in ipairs(candidates) do
-    if ScenEdit_RunScript(path) then
-        loaded = true
-        break
+-- High-Performance In-Memory Execution:
+-- Executes pre-compiled NSAP.Run() directly from memory without reading from disk
+-- or re-compiling 900+ lines of Lua every tick, reducing tick execution to <0.1 ms.
+if NSAP and NSAP.Run then
+    NSAP.Run()
+else
+    local candidates = {
+        "Development\\Global\\Falklands Systems\\NSAP\\nsap-engine.lua",
+        "Global\\Falklands Systems\\NSAP\\nsap-engine.lua",
+        "Falklands Systems\\NSAP\\nsap-engine.lua",
+        "NSAP\\nsap-engine.lua"
+    }
+    local loaded = false
+    for _, path in ipairs(candidates) do
+        if ScenEdit_RunScript(path) then
+            loaded = true
+            break
+        end
     end
-end
-if not loaded and ScenEdit_UseAttachment then
-    pcall(ScenEdit_UseAttachment, "nsap-engine.lua")
+    if not loaded and ScenEdit_UseAttachment then
+        pcall(ScenEdit_UseAttachment, "nsap-engine.lua")
+    end
 end
 ```
 
@@ -200,10 +214,10 @@ All population caps, sensor buffers, and Trojan probabilities can be overridden 
 
 | KeyValue | Default | Description |
 | :--- | :--- | :--- |
-| `NSAP_CONFIG_MAX_AIR` | `50` | Maximum simultaneous neutral aircraft in theater |
-| `NSAP_CONFIG_MAX_SHIPS` | `50` | Maximum simultaneous neutral/merchant ships |
-| `NSAP_CONFIG_MAX_BIO` | `25` | Maximum simultaneous subsurface biologics |
-| `NSAP_CONFIG_TOTAL_LIMIT` | `125` | Hard global ceiling across all neutral units |
+| `NSAP_CONFIG_MAX_AIR` | `30` | Maximum simultaneous neutral aircraft in theater |
+| `NSAP_CONFIG_MAX_SHIPS` | `30` | Maximum simultaneous neutral/merchant ships |
+| `NSAP_CONFIG_MAX_BIO` | `3` | Maximum simultaneous subsurface biologics (prevents sonar choking) |
+| `NSAP_CONFIG_TOTAL_LIMIT` | `63` | Hard global ceiling across all neutral units |
 | `NSAP_CONFIG_AIR_CULL` | `420` | Despawn distance (NM) for aircraft from fleet centroid |
 | `NSAP_CONFIG_BIO_CULL` | `45` | Despawn distance (NM) for marine biologics from fleet |
 

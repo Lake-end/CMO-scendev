@@ -15,7 +15,7 @@ The strategic backdrop features accelerated global rearmament, meaning late-2020
 ---
 
 ## 2. COMPLETED SYSTEM: THE GROUND CONTROL ENGINE (GCE)
-The GCE is a fully automated, background Lua engine handling the operational ground war. It is feature-complete and housed within the `Falklands Systems\GCE` and `Falklands Systems\Generic` folders.
+The GCE is a fully automated, background Lua engine handling the operational ground war. It is feature-complete and housed within the `Falklands Systems\GCE` folder.
 
 ### 2.1 Zone Architecture
 The map is divided into 11 strategic ground zones and 1 global ISR zone. Each zone is defined by a polygon of Reference Points (RPs) and features a central dynamic UI label.
@@ -135,7 +135,7 @@ To accelerate balancing and verification without leaking classified mechanics or
 *   **GCE (Ground Control Engine):** Emits an exhaustive tabular diagnostics report to the console every hour tick: all 11 zones, base power, multipliers (CAS, NGFS, ISR, Morale, Tether), effective power deltas, shift percentages, unit counts, and strategic victory progress.
 *   **GCE Consumption:** Logs unit-by-unit infiltration events with matched power points and physical map deletions.
 *   **GCE AI Director:** Logs mainland reinforcement flights to West Falkland and strategic power diversions from Stanley.
-*   **Generic UK Loss Tracker:** Logs casualty category, penalty points assessed, and threshold progress percentage.
+*   **GCE UK Loss Tracker:** Logs casualty category, penalty points assessed, and threshold progress percentage.
 *   **REE (Random Event Engine):** Exposes candidate pool analytics and unlocks the hourly sequential test runner (`REE_DEV_FORCE_EVENT_HOURLY` and `REE_DEV_FORCE_SEQUENTIAL`), managed via `ree-test-runner.lua`.
 
 ---
@@ -179,13 +179,19 @@ Before distributing the scenario to players:
 
 ### 8.3 In-Game Event Action to Script Mapping Reference
 
-| In-Game Event Action Name | Source Script on Disk | Release Inline Mode |
-| :--- | :--- | :--- |
-| **A_Init_Scenario_KVS** | `REE\ree-init-script.lua` | Paste inline |
-| **A_Open_CTFS_Dialog** | `CTFS\core.lua` (calls `CTFS.OpenDialog()`) | Paste inline |
-| **A_GCE_Master_Loop** | `GCE\core-engine-loop.lua` | Paste inline |
-| **A_GCE_Unit_Consumption** | `GCE\consumption.lua` | Paste inline |
-| **A_GCE_Counter_Offensive** | `GCE\counter-offensive.lua` | Paste inline |
-| **A_REE_Master_Ticker** | `REE\master-ticker.lua` | Paste inline |
-| **A_UK_Loss_Tracker** | `Generic\uk-loss-tracker.lua` | Paste inline |
+For the comprehensive, step-by-step trigger settings, frequencies, milestone conditions, and Lua code snippets, consult [cmo-event-wiring-guide.md](file:///d:/SteamLibrary/steamapps/common/Command%20-%20Modern%20Operations/Lua/Development/Global/Falklands%20Systems/Reference%20files/cmo-event-wiring-guide.md).
+
+| In-Game Event Action Name | Subsystem | Source Script on Disk | Release Inline Mode |
+| :--- | :--- | :--- | :--- |
+| **EVT_INIT_Scenario** | Global / Multi | `GCE\gce-init-script.lua`, `REE\ree-init-script.lua`, `NSAP\nsap-init-script.lua` | Paste inline |
+| **EVT_CTFS_Open_Dialog** | CTFS | `CTFS\core.lua` (calls `CTFS.OpenDialog()`) | Paste inline |
+| **EVT_NSAP_Master_Ticker** | NSAP | `NSAP\nsap-engine.lua` (calls `NSAP.Run()`) | Paste inline |
+| **EVT_DWE_Master_Ticker** | DWE | `DWE\weather-engine2.lua` | Paste inline |
+| **EVT_GCE_Unit_Consumption** | GCE | `GCE\consumption.lua` | Paste inline |
+| **EVT_GCE_Core_Loop** | GCE | `GCE\core-engine-loop.lua` | Paste inline |
+| **EVT_GCE_AI_Director** | GCE | `GCE\ai-director.lua` | Paste inline |
+| **EVT_GCE_Counter_Offensive** | GCE | `GCE\counter-offensive.lua` | Paste inline |
+| **EVT_REE_Master_Ticker** | REE | `REE\master-ticker.lua` (Self-chaining) | Paste inline |
+| **EVT_UK_Loss_Tracker** | GCE | `GCE\uk-loss-tracker.lua` | Paste inline |
+
 

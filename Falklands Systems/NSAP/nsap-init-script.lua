@@ -1,6 +1,6 @@
 -- ==============================================================================
 -- FALKLANDS 2027: NEUTRAL SEA & AIR PROVISIONER (NSAP)
--- SCRIPT 1: MASTER INITIALIZATION & KVS SEEDING v3
+-- SCRIPT 1: MASTER INITIALIZATION & KVS SEEDING v7
 -- ==============================================================================
 -- USAGE AND BORROWING:
 -- If you utilize this engine or its core functions in your own public scenario,
@@ -69,11 +69,21 @@ EnsureSide("Neutral", true)
 EnsureSide("Nature", true)
 EnsureSide("Suspect", false)
 
--- 3. Initialize User-Configurable Quota Limits
-SafeInitKey("NSAP_CONFIG_MAX_AIR", "50")
-SafeInitKey("NSAP_CONFIG_MAX_SHIPS", "50")
-SafeInitKey("NSAP_CONFIG_MAX_BIO", "25")
-SafeInitKey("NSAP_CONFIG_TOTAL_LIMIT", "125")
+-- 3. Initialize User-Configurable Quota Limits (30 Air, 30 Ships, 15 Biologics, Total 75)
+SafeInitKey("NSAP_CONFIG_MAX_AIR", "30")
+SafeInitKey("NSAP_CONFIG_MAX_SHIPS", "30")
+SafeInitKey("NSAP_CONFIG_MAX_BIO", "15")
+SafeInitKey("NSAP_CONFIG_TOTAL_LIMIT", "75")
+
+-- Auto-upgrade legacy KVS values if running inside an existing scenario save
+local curBio = tonumber(ScenEdit_GetKeyValue("NSAP_CONFIG_MAX_BIO")) or 0
+if curBio < 15 then
+    ScenEdit_SetKeyValue("NSAP_CONFIG_MAX_BIO", "15")
+end
+local curTotal = tonumber(ScenEdit_GetKeyValue("NSAP_CONFIG_TOTAL_LIMIT")) or 0
+if curTotal < 75 then
+    ScenEdit_SetKeyValue("NSAP_CONFIG_TOTAL_LIMIT", "75")
+end
 
 -- 4. Initialize User-Configurable Trojan & Asymmetric Warfare Parameters
 SafeInitKey("NSAP_CONFIG_TROJAN_ENABLED", "true")

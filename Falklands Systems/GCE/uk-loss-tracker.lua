@@ -1,7 +1,7 @@
 
 -- ==============================================================================
--- FALKLANDS 2027: GENERAL SCRIPT
--- SCRIPT 6: UK LOSS TRACKER & FAIL STATE v4
+-- FALKLANDS 2027: ABSTRACTED GROUND CONTROL ENGINE (GCE)
+-- SCRIPT 6: UK LOSS TRACKER & FAIL STATE v5
 -- ==============================================================================
 -- USAGE AND BORROWING:
 -- If you utilize this engine or its core functions in your own public scenario,
@@ -17,7 +17,7 @@
 --
 -- CMO EVENT ENGINE INTEGRATION:
 -- 1. Trigger: 'Unit is Destroyed' trigger, set to Target Filter: Side = "UK".
--- 2. Action: Lua Script Action (paste this entire block).
+-- 2. Action: Lua Script Action (paste this entire block or run from GCE folder).
 -- ==============================================================================
 
 local function IsDevMode()

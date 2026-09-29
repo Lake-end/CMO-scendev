@@ -249,11 +249,11 @@ NSAP resolves this by anchoring all neutral flights between predefined real-worl
 
 ```lua
 NSAP_AIRCRAFT_CATALOG = {
-    { dbid = 3971, loadoutid = 19905, name = "Airbus A320-200",  type = "Airliner", minAlt = 30000, maxAlt = 38000, speed = 450 },
-    { dbid = 2549, loadoutid = 9952,  name = "Boeing 737-800",    type = "Airliner", minAlt = 31000, maxAlt = 39000, speed = 455 },
-    { dbid = 3977, loadoutid = 19922, name = "Airbus A330-200",  type = "LongHaul", minAlt = 34000, maxAlt = 41000, speed = 475 },
-    { dbid = 3974, loadoutid = 19913, name = "Boeing 777-300ER", type = "LongHaul", minAlt = 33000, maxAlt = 41000, speed = 485 },
-    { dbid = 2428, loadoutid = 9926,  name = "ATR-72-600",       type = "Regional", minAlt = 16000, maxAlt = 22000, speed = 270 }
+    { dbid = 2548, loadoutid = 9954,  name = "Airbus A.320-200",  type = "Airliner", minAlt = 30000, maxAlt = 38000, speed = 450 },
+    { dbid = 3970, loadoutid = 19902, name = "Boeing 737-800",    type = "Airliner", minAlt = 31000, maxAlt = 39000, speed = 455 },
+    { dbid = 2428, loadoutid = 9926,  name = "Airbus A.330-200",  type = "LongHaul", minAlt = 34000, maxAlt = 41000, speed = 475 },
+    { dbid = 3981, loadoutid = 19933, name = "Boeing 777-300ER", type = "LongHaul", minAlt = 33000, maxAlt = 41000, speed = 485 },
+    { dbid = 5499, loadoutid = 30083, name = "ATR-72-600",       type = "Regional", minAlt = 16000, maxAlt = 22000, speed = 270 }
 }
 ```
 
@@ -267,22 +267,46 @@ Every spawned flight is provisioned with:
 ## 6. Commercial Maritime Traffic & Subsurface Biologics
 
 ### 6.1 Commercial Shipping Catalog
-To reflect actual Atlantic maritime commerce, shipping is divided into functional categories:
+To reflect actual Atlantic maritime commerce, shipping is divided into functional categories using authentic DB3000 v519 civilian hulls:
 
 ```lua
 NSAP_SHIPPING_CATALOG = {
-    -- Merchant Cargo & Tanker Fleet
-    { dbid = 488, name = "Feeder Container",       speed = 14, category = "Cargo" },
-    { dbid = 489, name = "Feedermax Container",    speed = 16, category = "Cargo" },
-    { dbid = 490, name = "Panamax Container",      speed = 18, category = "Cargo" },
-    { dbid = 491, name = "Bulk Carrier",           speed = 12, category = "Bulker" },
-    { dbid = 492, name = "Crude Oil Tanker",       speed = 13, category = "Tanker" },
-    { dbid = 493, name = "Chemical Tanker",        speed = 14, category = "Tanker" },
-    { dbid = 496, name = "Ro-Ro Vehicle Carrier",  speed = 17, category = "RoRo" },
-    
-    -- South Atlantic Fishing Fleet
-    { dbid = 494, name = "Ocean Trawler",          speed = 9,  category = "Fishing" },
-    { dbid = 495, name = "Research / Survey Ship", speed = 11, category = "Research" }
+    -- Container Carriers
+    { dbid = 774,  name = "Commercial Small Feeder Container [100 TEU]", speed = 14, category = "Cargo" },
+    { dbid = 775,  name = "Commercial Feeder Container [1600 TEU]",       speed = 16, category = "Cargo" },
+    { dbid = 2027, name = "Commercial Feedermax Container [3000 TEU]",    speed = 17, category = "Cargo" },
+    { dbid = 2028, name = "Commercial Panamax Container [4500 TEU]",      speed = 19, category = "Cargo" },
+    { dbid = 2029, name = "Commercial New Panamax Container [13500 TEU]", speed = 21, category = "Cargo" },
+
+    -- Dry Bulk Carriers
+    { dbid = 773,  name = "Commercial Handysize Bulker [35k DWT]",        speed = 13, category = "Bulker" },
+    { dbid = 2023, name = "Commercial Handymax Bulker [45k DWT]",        speed = 14, category = "Bulker" },
+    { dbid = 2774, name = "Commercial Panamax Bulker [75k DWT]",         speed = 14, category = "Bulker" },
+    { dbid = 2775, name = "Commercial Capesize Bulker [150k DWT]",       speed = 13, category = "Bulker" },
+
+    -- Commercial Tankers
+    { dbid = 144,  name = "Commercial General Purpose Tanker [20k DWT]",  speed = 13, category = "Tanker" },
+    { dbid = 145,  name = "Commercial Medium Range Tanker [40k DWT]",     speed = 14, category = "Tanker" },
+    { dbid = 339,  name = "Commercial Large Range 1 Tanker [75k DWT]",    speed = 15, category = "Tanker" },
+    { dbid = 275,  name = "Commercial Large Range 2 Tanker [150k DWT]",   speed = 15, category = "Tanker" },
+    { dbid = 259,  name = "Commercial VLCC Crude Tanker [300k DWT]",      speed = 15, category = "Tanker" },
+    { dbid = 222,  name = "Commercial LNG/LPG Tanker [18k DWT]",          speed = 16, category = "Tanker" },
+
+    -- Ro-Ro Vehicle Carriers
+    { dbid = 1599, name = "Commercial RO/RO Vessel [11.5k DWT]",          speed = 17, category = "RoRo" },
+    { dbid = 2034, name = "Commercial RO/RO Vessel [18k DWT]",            speed = 18, category = "RoRo" },
+
+    -- Commercial Fishing & Ocean Trawlers
+    { dbid = 16,   name = "Commercial Fishing Boat [23m]",                speed = 9,  category = "Fishing" },
+    { dbid = 328,  name = "Commercial Fishing Boat [35m]",                speed = 10, category = "Fishing" },
+    { dbid = 2357, name = "Commercial Trawler [800t DWT]",                speed = 10, category = "Fishing" },
+    { dbid = 2358, name = "Commercial Factory Trawler [2500t DWT]",       speed = 12, category = "Fishing" },
+    { dbid = 2359, name = "Commercial Large Trawler [1250t DWT]",         speed = 11, category = "Fishing" },
+
+    -- Research, Polar & Commercial Supply
+    { dbid = 3736, name = "RRS Sir David Attenborough (Polar Research)",  speed = 13, category = "Research" },
+    { dbid = 1002, name = "Commercial Supply Vessel [2900t DWT]",         speed = 12, category = "Research" },
+    { dbid = 1317, name = "Commercial Supply Vessel [6000t DWT]",         speed = 13, category = "Research" }
 }
 ```
 
@@ -291,11 +315,13 @@ Deep-ocean biological contacts are hosted on side `Nature` and deployed directly
 
 ```lua
 NSAP_BIOLOGICS_CATALOG = {
-    { dbid = 354, name = "Blue Whale",          depth = -120, speed = 4 },
-    { dbid = 92,  name = "Sperm Whale Pod",     depth = -250, speed = 3 },
-    { dbid = 688, name = "Humpback Whale",      depth = -80,  speed = 5 },
-    { dbid = 687, name = "Fin Whale Pod",       depth = -150, speed = 4 },
-    { dbid = 355, name = "False Contact / Biol",depth = -60,  speed = 2 }
+    { dbid = 92,  name = "Biologic Baleen Whale",          depth = -120, speed = 4 },
+    { dbid = 355, name = "Biologic Carnivorous Whale",     depth = -250, speed = 4 },
+    { dbid = 354, name = "Biologic Fish School",           depth = -60,  speed = 2 },
+    { dbid = 687, name = "Biologic Shrimp Swarm (Med)",    depth = -150, speed = 1 },
+    { dbid = 688, name = "Biologic Shrimp Swarm (Lrg)",    depth = -180, speed = 1 },
+    { dbid = 93,  name = "False Contact (Small)",          depth = -80,  speed = 2 },
+    { dbid = 94,  name = "False Contact (Medium)",         depth = -120, speed = 2 }
 }
 ```
 

@@ -1,4 +1,4 @@
-﻿# Command: Modern Operations (CMO) Engine & Lua Scripting Reference Manual
+# Command: Modern Operations (CMO) Engine & Lua Scripting Reference Manual
 **Authoritative Internal Mechanics, Database Structures, Mount/VLS Architecture, and Reverse-Engineered Findings**
 
 ---
@@ -747,18 +747,16 @@ In CMO, all spawned aircraft units evaluate fuel consumption against their assig
       latitude = lat,
       longitude = lon,
       altitude = 35000,
-      base = destinationAirfieldGuid,     -- Standard ScenEdit_AddUnit parameter
-      homebase = destinationAirfieldGuid  -- Alias / engine wrapper parameter
+      heading = destBrg,
+      speed = 450,
+      homebase = destinationAirfieldGuid  -- Safe RTB recovery field assignment
+      -- DO NOT set 'base = destinationAirfieldGuid' for airborne aircraft!
   }
   local u = ScenEdit_AddUnit(spawnParams)
-  if u and destinationAirfieldGuid then
-      -- Reinforce base assignment on spawned unit
-      pcall(function()
-          ScenEdit_SetUnit({ guid = u.guid, base = destinationAirfieldGuid })
-      end)
-  end
   ```
-- **Dual API Keys (`base` vs. `homebase`):** Depending on the CMO build and whether parameters are evaluated by `ScenEdit_AddUnit` (which expects `base`) or the `CMO__Unit` wrapper object (which exposes `homebase`), passing both keys in `spawnParams` and confirming via `ScenEdit_SetUnit({ guid = ..., base = ... })` provides 100% engine compatibility.
+- **Crucial Distinction (`base` vs. `homebase`):** 
+  - `base`: In CMO, `base` is the **physical hosting container** (the hangar, runway, or ship deck where a unit is stationed). Setting `base` on an airborne aircraft stages it *inside* the facility at ground level (altitude 0), triggers ~200 ms of hangar slotting and magazine indexing lag, and causes spatial distance / altitude checks to immediately fail.
+  - `homebase`: Sets the recovery base where an aircraft will RTB when reaching bingo fuel, without assigning physical containment.
 - **Dynamic Fallback Lookup:** If the destination facility GUID is not pre-cached in the scenario Key-Value store, always perform a fallback lookup by name before spawning:
   ```lua
   local destGuid = ScenEdit_GetKeyValue("NSAP_HUB_" .. icao)
@@ -804,6 +802,67 @@ In `ScenEdit_SetUnitSide({ guid = "...", side = "...", newside = "..." })`, the 
   local targetSide = tostring(GetCfg("NSAP_CONFIG_TROJAN_TARGET_SIDE", "Suspect"))
   ScenEdit_SetUnitSide({ guid = ship.guid, side = "Neutral", newside = targetSide })
   ```
+
+### 17.8 LuaLS Type Mutation Diagnostic: Cannot Convert 'string' to 'nil' (`cast-local-type`)
+In Lua Language Server (LuaLS), variables initialized from API functions annotated with return types (such as `ScenEdit_GetKeyValue(key)` which returns `string`) are strictly inferred as that non-nullable type for the remainder of their local scope.
+- **The Pitfall:** If code subsequently attempts to clear or reset the variable to `nil` (for example, when a sentinel value like `"NONE"` or an empty string is detected):
+  ```lua
+  local destGuid = ScenEdit_GetKeyValue("NSAP_HUB_" .. hub2.icao)
+  if destGuid == "NONE" then
+      destGuid = nil  -- Triggers cast-local-type!
+  ...
+  ```
+  LuaLS raises:
+  ```text
+  destGuid = nil
+  This variable is defined as type `string`. Cannot convert its type to `nil`.
+  - `nil` cannot match `string`
+  - Type `nil` cannot match `string` Lua Diagnostics.(cast-local-type)
+  ```
+- **The Solution:** 
+  1. Explicitly type the destination variable as a nullable string (`---@type string?`) initialized to `nil`.
+  2. Read the Key-Value store into an intermediate temporary variable (e.g. `cachedHub`).
+  3. Only assign to `destGuid` when valid data is retrieved, or fallback to dynamic lookup if missing:
+  ```lua
+  ---@type string?
+  local destGuid = nil
+  local cachedHub = ScenEdit_GetKeyValue("NSAP_HUB_" .. hub2.icao)
+  if cachedHub and cachedHub ~= "" and cachedHub ~= "NONE" then
+      destGuid = cachedHub
+  elseif not cachedHub or cachedHub == "" then
+      -- Fallback: attempt lookup by airfield facility name if KVS key was unseeded
+      local f = ScenEdit_GetUnit({ side = "Neutral", name = hub2.name })
+      if f then
+          destGuid = f.guid
+          ScenEdit_SetKeyValue("NSAP_HUB_" .. hub2.icao, destGuid)
+      else
+          ScenEdit_SetKeyValue("NSAP_HUB_" .. hub2.icao, "NONE")
+      end
+  end
+  ```
+  This pattern maintains static type purity (`string?` accepts either `string` or `nil`), eliminates language server warnings without brute-force comment suppresses (`---@diagnostic disable`), and preserves sentinel caching (`"NONE"`) against expensive linear searches.
+
+### 17.9 Clearing Scenario Key-Values: Empty String `""` vs. `nil` (`param-type-mismatch`)
+In the CMO EmmyLua definitions, the API function `ScenEdit_SetKeyValue(key, value)` is annotated as:
+```lua
+---@param key string
+---@param value string|number
+function ScenEdit_SetKeyValue(key, value) end
+```
+- **The Pitfall:** Passing `nil` to delete or clear a key:
+  ```lua
+  ScenEdit_SetKeyValue("MY_KEY", nil)
+  ```
+  Triggers a LuaLS diagnostic:
+  ```text
+  Cannot assign `nil` to parameter `string|number`.
+  - `nil` cannot match `string|number` Lua Diagnostics.(param-type-mismatch)
+  ```
+- **The Native Engine Standard:** In CMO, the Key-Value Store stores values internally as string representations. Setting a key to an empty string (`""`) unsets the key and causes subsequent `ScenEdit_GetKeyValue(key)` calls to return `""`:
+  ```lua
+  ScenEdit_SetKeyValue("MY_KEY", "")
+  ```
+- **Numeric Fallback Compatibility:** When reading numeric keys via `tonumber(ScenEdit_GetKeyValue("MY_KEY")) or 0`, `tonumber("")` evaluates cleanly to `nil`, allowing the fallback default (e.g. `0`) to take effect identically. Setting `""` satisfies static typing without error suppresses while cleanly resetting engine state.
 
 ---
 
@@ -1299,3 +1358,457 @@ When migrating an engine loop from high-frequency or theoretical intervals (e.g.
    - **Resolution:** Calibrate `InspectRequiredTicks = 1`. When the 15-minute ticker evaluates proximity, any friendly unit (aircraft or surface combatant) closing within the inspection perimeter (e.g. 2.0 NM) successfully resolves visual identification or boarding on that tick.
 2. **Dual-Domain Proximity Scans (Air & Sea):**
    - Inspection logic must not be limited strictly to airborne aircraft (`fleetState.air`). Surface warships (e.g. River-class OPV *HMS Medway*, frigates, RHIB boarding teams) frequently intercept and board suspicious merchant vessels. Proximity sweeps should test both airborne assets and surface vessels (`fleetState.ships`).
+
+---
+
+## 27. High-Performance Side Scanning: Eliminating Periodic Simulation Freezes
+
+### 27.1 The Mechanism Behind Periodic "Tick Stutters"
+When running periodic background simulation loops (such as ambient traffic provisioners, dynamic civilian shipping, or surveillance checks every 10-15 minutes), scenarios often experience noticeable multi-second freezes or framerate drops.
+The root cause is almost always **full-side unit iteration paired with CLR wrapper creation**:
+1. **The Trap:** Calling `VP_GetSide({ side = playerSide }).units` returns a table containing every single unit on that side. On large scenarios or player factions (e.g. `UK`), this array contains not just ships and aircraft, but **hundreds to thousands of static facility components**â€”runways, taxiways, revetments, hangars, fuel bunkers, ammo storage points, radar heads, comms links, and SAM battery elements across all mainland bases and forward islands.
+2. **CLR Interop Penalty:** When a script loops through `side.units` and calls `ScenEdit_GetUnit({ guid = desc.guid })` on every descriptor, CMO's C# engine must allocate and instantiate a full `LuaWrapper_ActiveUnit_SE` instance for each entity (including all components, damage tables, mount records, and sensors). Doing this across 1,000+ units in a single simulation frame creates a massive GC spike and a 1-to-3 second freeze.
+
+### 27.2 The Native Engine Solution: `side:unitsBy(domain)`
+Instead of fetching all side units into Lua and manually filtering on `u.type`:
+```lua
+-- SLOW (Scans 1,500+ facilities, creates 1,500+ CLR wrappers, freezes game):
+local sideObj = VP_GetSide({ side = "UK" })
+for _, desc in ipairs(sideObj.units) do
+    local u = ScenEdit_GetUnit({ guid = desc.guid })
+    if u.type == "Ship" then ... end
+end
+
+-- ULTRA-FAST (Native C# pre-filtering, touches only ~15-20 units):
+local ships = sideObj:unitsBy("Ship")        -- Only surface vessels
+local subs  = sideObj:unitsBy("Submarine")   -- Only submarines
+local air   = sideObj:unitsBy("Aircraft")    -- Only aircraft
+```
+`side:unitsBy(domain)` is a native method on `Command_Core.Lua.LuaWrapper_Side` that filters units in engine memory before returning a lightweight table `{ { name = "...", guid = "..." }, ... }` to Lua.
+
+### 27.3 Fast Bounding-Box Pre-Filtering Before Spherical Trigonometry
+When evaluating proximity between units (such as visual inspection sweeps, boarding ranges, or collision checks):
+- Calculating full spherical haversine distance (`math.sin`, `math.cos`, `math.atan2`) across all pairwise combinations of friendly aircraft and neutral ships creates an O(N * M) trigonometric CPU bottleneck.
+- **The Bounding-Box Filter:** In latitude/longitude space, 1 nautical mile of latitude is approx 0.0167 deg. A 2.0 NM inspection radius is approx 0.033 deg latitude and <= 0.06 deg longitude.
+```lua
+-- Eliminate 99.9% of distant units without trigonometry
+if math.abs(ac.latitude - ship.latitude) <= 0.04 and math.abs(ac.longitude - ship.longitude) <= 0.06 then
+    local d = DistNM(ac.latitude, ac.longitude, ship.latitude, ship.longitude)
+    if d <= maxDistNM then
+        -- In inspection range
+    end
+end
+```
+
+### 27.4 Inter-Stage Unit Reference Caching (`loadedUnitsMap`)
+In multi-phase engines (e.g. Garbage Collection / Culling followed immediately by Inspection Sweep):
+- If Phase 1 (`CullStaleUnits`) already called `ScenEdit_GetUnit` for each tracked entity to test despawn boundaries, caching those references in a temporary Lua map `loadedUnitsMap[guid] = u` allows Phase 2 (`RunVisualInspectionSweep`) to reuse them directly.
+- This eliminates 100% of duplicate `ScenEdit_GetUnit` calls for ambient units during that cycle.
+
+### 27.5 Preventing Whole-Database Scans on Missing Facility Lookups
+When searching for static hubs or airbases by name (`ScenEdit_GetUnit({ side = "Neutral", name = hubName })`):
+- If the facility does not exist, CMO executes a linear search across the entire scenario database.
+- If repeated every ticker execution, this generates ongoing CPU lag.
+- **Sentinel Caching:** When a lookup fails, store `"NONE"` in the Key-Value Store (`ScenEdit_SetKeyValue("HUB_" .. icao, "NONE")`) so future cycles skip the database scan immediately.
+
+### 27.6 The Empty-Collection `#list > 0` Fallthrough Pitfall in `unitsBy`
+When wrapping native `sideObj:unitsBy(domain)` in Lua helper functions:
+```lua
+-- BUGGY IMPLEMENTATION:
+local function GetSideUnitsBy(sideObj, unitType)
+    if sideObj and sideObj.unitsBy then
+        local ok, list = pcall(function() return sideObj:unitsBy(unitType) end)
+        if ok and list and type(list) == "table" and #list > 0 then return list end
+    end
+    -- Fallback: filter sideObj.units
+    local res = {}
+    if sideObj and sideObj.units then
+        for _, desc in ipairs(sideObj.units) do
+            if desc.type == unitType or not desc.type then table.insert(res, desc) end
+        end
+    end
+    return res
+end
+```
+- **The Failure Mode:** If a side currently has **0 units** of that domain (e.g. 0 submarines deployed, or 0 aircraft aloft), `sideObj:unitsBy(...)` legitimately returns an empty table `{}`. Because `#list > 0` is false, the helper erroneously discards the valid empty list and falls through to `sideObj.units`.
+- **The Catastrophe:** In CMO, `sideObj.units` descriptors do NOT possess a `.type` property (it is `nil`). Thus, `not desc.type` evaluates to `true` for **every single unit in the side's inventory** (over 1,000+ facilities, airbases, SAM batteries, and buildings).
+- **The Consequence:** The calling code then loops over 1,000+ descriptors executing `ScenEdit_GetUnit({ guid = desc.guid })`, causing 1,000+ heavy C# wrapper allocations and freezing the simulation for 1.5 to 3.0 seconds every tick.
+- **The Fix:** Treat an empty table from `unitsBy` as a valid return:
+```lua
+if ok and list and type(list) == "table" then return list end
+```
+And in fallback filtering, strictly match `desc.type == unitType` (never `not desc.type`).
+
+### 27.7 Marine Biologics: Anti-Clumping, Spatial Density & Sounding TTL
+In naval warfare simulation, marine biologics (whales, dolphin schools, false biological transients) represent acoustic clutter for ASW sonars.
+- **The Stationary Ship Ring Pitfall:** If biologics are spawned at a radius $R_\text{spawn}$ (25–35 NM) with random bearing $0–359^\circ$ around a stationary fleet, and culled only by distance ($R_\text{cull} = 45$ NM):
+  1. Marine biologics travel at only 2 to 5 knots.
+  2. To travel 20 NM outward to reach $R_\text{cull}$, a 3-knot whale requires over **6.7 hours** of simulation time.
+  3. If heading inward or tangentially, it may remain inside the detection circle indefinitely.
+  4. Every 15 minutes, a new biologic is spawned on another radial vector. Within 2–3 hours, the stationary ship becomes surrounded by a static "aquarium ring" of 10–25 permanent underwater contacts, choking player immersion and heavily taxing CMO's acoustic ray-tracing.
+- **The Comprehensive Three-Part Solution:**
+  1. **Tight Realistic Population Cap:** Clamp maximum biologics to **3–4 units** across the theater (rather than 25+).
+  2. **Spatial Anti-Clumping Pre-Check:** Before spawning a biologic, check if any active biologic is already within 35 NM of the fleet centroid. If so, skip spawning. A stationary ship will never accumulate more than a single ambient biologic at a time.
+  3. **Sounding / Time-To-Live (TTL) Age-Out:** Track biologic age in scenario KVS (`NSAP_BIO_AGE_<guid>`). After 3 ticks (45 minutes) or if the biologic wanders within 12 NM of the fleet, delete the unit. This accurately models marine biology (whales "sounding" into the deep bathypelagic layers below sonar convergence zones).
+  4. **Side Nature Auto-Cull:** On garbage collection sweeps, query `VP_GetSide({ side = "Nature" }):unitsBy("Submarine")` and automatically cull any excess units exceeding `maxBio`, immediately clearing legacy contact clutter.
+
+### 27.8 In-Memory Event Ticker Execution (`if MODULE and MODULE.Run`)
+In CMO, periodic background engines (e.g. ambient traffic provisioners, dynamic weather engines, turn managers) are scheduled via regular time triggers.
+- **The File I/O & Re-compilation Pitfall:** A common practice is setting the Event Action Lua script to:
+  ```lua
+  ScenEdit_RunScript("Global\\Falklands Systems\\NSAP\\nsap-engine.lua")
+  ```
+  While functional, executing this every 15 minutes forces the CMO core engine thread to:
+  1. Halt simulation time advancement.
+  2. Perform Windows filesystem I/O to open, seek, and read a 40+ KB text file.
+  3. Re-tokenize, re-parse, and re-compile 900+ lines of Lua script into bytecode from scratch.
+  4. Re-instantiate all static lookup tables and function closures in memory.
+  Depending on disk speed and system load, this causes a 50–150ms periodic hitch in the game engine.
+- **The In-Memory Execution Solution:**
+  Because CMO's Lua runtime persists global variables in memory across Event trigger firings:
+  ```lua
+  -- HIGH-PERFORMANCE EVENT ACTION PATTERN
+  if NSAP and NSAP.Run then
+      NSAP.Run()
+  else
+      -- Fallback on tick 1 to bootstrap script into memory
+      local paths = {
+          "Development\\Global\\Falklands Systems\\NSAP\\nsap-engine.lua",
+          "Global\\Falklands Systems\\NSAP\\nsap-engine.lua",
+          "NSAP\\nsap-engine.lua"
+      }
+      for _, p in ipairs(paths) do
+          if ScenEdit_RunScript(p) then break end
+      end
+  end
+  ```
+  On tick 1, `ScenEdit_RunScript` compiles the engine and registers `NSAP.Run` in global scope.
+  On ticks 2 through 1,000+, `NSAP and NSAP.Run` evaluates to `true` instantly. The engine directly invokes the pre-compiled bytecode in RAM in **0.07 milliseconds**, bypassing 100% of disk I/O and Lua compiler overhead.
+
+### 27.9 Fast Flagship Centroid Acquisition & Interleaved Culling
+1. **Fast Flagship Centroid Tracking:**
+   - **The Problem:** A player side may have 40–50 naval units across the globe, but 30+ are berthed in home ports (e.g. Portsmouth, Plymouth, Faslane) while the expeditionary fleet is in the South Atlantic. Fetching all 40+ ships via `ScenEdit_GetUnit` every tick just to filter out units with `latitude >= 45.0` wastes 40 heavy C# object instantiations.
+   - **The Optimization:** A carrier strike group or amphibious task group operates tightly formed around its capital ship flagship (`HMS Queen Elizabeth`, `HMS Prince of Wales`, `HMS Albion`). Looking up the flagship directly or caching `NSAP_FLEET_LEAD_GUID` in scenario KVS drops ship centroid queries from 41 down to **1 single query**, tracking the fleet centroid within 2–5 NM accuracy.
+2. **Interleaved Ship Culling:**
+   - **The Problem:** Merchant ships steam at 12–16 knots. Traveling across the spawn/cull buffer (from 75 NM to 140 NM) takes **4.6 hours** (~18 15-minute simulation ticks). Testing every single merchant vessel against despawn boundaries every 15 minutes is computationally redundant.
+   - **The Optimization:** Modulo-interleaving ship culling (testing half the active ships on even ticks, and half on odd ticks: `(shipIndex % 2 == 0) == (tickCount % 2 == 0)`) cuts surface ship `ScenEdit_GetUnit` queries by **50%** while maintaining instant culling for fast aircraft (450 kts) on every single tick.
+
+### 27.10 Radar Horizons, Earth Curvature & Naval Pathfinding Latency
+1. **Radar Horizon & Curvature of the Earth:**
+   - Ground-based coastal radars and warship surface search radars cannot detect surface vessels beyond the physical radar horizon:
+     $$d_\text{radar} \approx 1.23 \times (\sqrt{h_\text{sensor}} + \sqrt{h_\text{target}})$$
+   - Even a coastal cliff radar mounted at an elevation of 820 ft detecting a large cargo ship (50 ft mast) has a horizon limit of $\approx 1.23 \times (28.6 + 7.1) \approx 44$ NM.
+   - Surface ships (mast height $\sim$65 ft) have a mutual radar horizon of only $\approx 20$ NM.
+   - Setting ambient surface ship cull distances to 340 NM or spawn ranges to 280 NM was keeping units alive across hundreds of miles of unobservable ocean.
+   - **Realistic Buffer Limits:**
+     - Standard surface combatants: Detect horizon = 40 NM, Spawn = 60–85 NM, Cull = 100 NM.
+     - Airborne MPA (Poseidon / Wedgetail at 30,000 ft): Detect horizon = 140 NM, Spawn = 160–190 NM, Cull = 210 NM (down from 340 NM).
+2. **Naval Pathfinding Latency on Waypoint Routes:**
+   - Calling `ScenEdit_SetUnit({ guid = ..., course = { { lat=..., lon=... } } })` on newly spawned ships forces CMO to invoke its internal naval navigation mesh pathfinder.
+   - In open ocean, pathfinding is rapid; however, in coastal waters (e.g. British Isles, Scottish Hebrides, Irish Sea), calculating avoidance paths around islands, shallows, and peninsulas freezes CMO's simulation thread for 200–300 ms.
+   - **The Fix:** Ambient traffic does not require complex waypoint routes. Assigning `newheading` and `newspeed` directly allows vessels to steam on straight-line oceanic vectors without triggering the pathfinding solver.
+3. **Theater Boundary & Home-Waters Exclusion:**
+   - In expeditionary campaign scenarios (e.g. UK to Falklands), home waters contain numerous domestic installations, berthed ships, and shallow channels.
+   - Generating ambient merchant traffic around home ports (e.g. above 45°N) causes ships to spawn near coasts, run aground, and create visual contact clutter.
+   - Restricting surface ship generation to the open ocean (`latitude <= 45.0` N) ensures traffic only appears once the task force enters its oceanic transit corridor.
+
+### 27.11 Side `unitsInArea` Ray-Casting & Static Facility Inundation in Periodic Triggers
+1. **The 15-Minute Event Action Collision:**
+   - When diagnosing periodic stutter (e.g. every 15 minutes), do not assume only one script is running. In CMO scenarios, multiple distinct Event Actions frequently share the same standard `*/15mins` or `Regular Time` triggers.
+   - For example, an Abstracted Ground Control Engine (`consumption.lua`) running on `*/15mins` executes simultaneously with NSAP on the exact same simulation second.
+2. **`unitsInArea` Point-in-Polygon Ray-Casting Overhead:**
+   - The CMO Lua API method `Side:unitsInArea({ Area = zonePolygon })` tests **every single unit and facility on that side** against the boundary polygon using a 2D ray-casting algorithm.
+   - If a side possesses 1,000 units (e.g. domestic bases, radars, hangars across the UK and Atlantic) and the script evaluates 11 tactical zones:
+     $$1{,}000 \text{ units} \times 11 \text{ zones} = 11{,}000 \text{ polygon raycasts per tick}$$
+3. **Static Facility Inundation & Redundant `ScenEdit_GetUnit` Queries:**
+   - When boundary zones encompass permanent airbases or coastal cities (e.g. `ZONE_PLEASANT` at Mount Pleasant Airport and `ZONE_STANLEY` at Port Stanley), `unitsInArea` returns all static buildings, hangars, control towers, and runways in that zone (typically 20–40 facilities per base).
+   - If a consumption script blindly iterates over all returned descriptors and executes `ScenEdit_GetUnit({ guid = desc.guid })` to check whether the unit is an infantry company:
+     $$30 \text{ static facilities} \times 11 \text{ zones} = 330 \text{ heavy interop calls per tick}$$
+   - Across CMO's C# to Lua interop boundary, 330 `ScenEdit_GetUnit` queries consume **300–350 ms**, producing a perceptible hitch in the simulation even when **zero ground combat troops have landed**.
+4. **The Fast In-Memory Descriptor Pre-Filter Pattern:**
+   - Units destined for ground consumption follow distinct naming conventions (e.g. `"SAS Troop"`, `"Royal Marine Commando Coy"`). Permanent base infrastructure is named `"Hangar"`, `"Runway"`, `"Control Tower"`, `"Fuel Tank"`.
+   - By querying lightweight descriptors via `sideObj:unitsBy("Facility")` (which returns only `{ guid = ..., name = ... }` in memory without instantiating C# unit wrappers) and filtering against combat troop keywords, the script detects if any consumable units are on the map in **0.05 ms**:
+     ```lua
+     -- FAST DESCRIPTOR PRE-FILTER (0.05 ms exit when no troops deployed)
+     local facDescs = ukSide.unitsBy and ukSide:unitsBy("Facility") or ukSide.units or {}
+     local candidateUnits = {}
+     for _, desc in ipairs(facDescs) do
+         local dName = desc.name or ""
+         for mapName, pointValue in pairs(GCE_UnitPowerMapping) do
+             if string.find(dName, mapName, 1, true) then
+                 table.insert(candidateUnits, { guid = desc.guid, name = dName, power = pointValue })
+                 break
+             end
+         end
+     end
+
+     -- If no consumable ground troops exist anywhere on the map, EXIT IMMEDIATELY:
+     if #candidateUnits == 0 then return end
+     ```
+   - When troops DO land, `ScenEdit_GetUnit` is invoked ONLY for the 1–3 candidate troops, completely shielding the 30+ static airport buildings from query overhead.
+5. **Whole-Database Scan Penalty of `ScenEdit_GetUnit({ name = ... })`:**
+   - Calling `ScenEdit_GetUnit` with `{ guid = ... }` performs an $O(1)$ dictionary lookup in CMO's internal entity registry.
+   - Calling `ScenEdit_GetUnit` with `{ name = ... }` forces the CMO engine to execute a linear search across **every active unit, submarine, aircraft, facility, weapon, and contact across ALL sides in the scenario**.
+   - If searching for capital ships or airfield hubs by name when the entity does not exist on that side, CMO scans thousands of scenario objects sequentially.
+   - **Fix:** Always inspect lightweight descriptors (`shipDescs = sideObj:unitsBy("Ship", nil, nil)`) in memory using standard Lua string matching, and pass `{ guid = targetGuid }` to `ScenEdit_GetUnit`.
+
+### 27.12 NLua Optional Parameters & the `side:unitsBy(type, nil, nil)` Method Signature Trap
+1. **The Reverse-Engineered C# Method Signature:**
+   - In `Command_Core.Lua.LuaWrapper_Side`, the native `unitsBy` method signature is:
+     ```csharp
+     public LuaTable unitsBy(string theUnitType, int? theCategory = 0, int? theSubType = 0)
+     ```
+   - In C#, `theCategory` and `theSubType` are `Nullable<int>` with default values.
+2. **The NLua Reflection Resolution Trap:**
+   - NLua bridges Lua calls to .NET reflection. When Lua calls `sideObj:unitsBy("Aircraft")` with only **1 argument**, NLua fails to match the 3-parameter overload and throws an internal exception:
+     ```text
+     Invalid arguments to method: Command_Core.Lua.LuaWrapper_Side.unitsBy
+     ```
+   - If wrapped in `pcall(function() return sideObj:unitsBy(unitType) end)`, `pcall` catches the exception and returns `ok = false`.
+3. **The Catastrophic Global Fallback:**
+   - Scripts that attempt graceful degradation (e.g. `if not ok then fallback to sideObj.units`) inadvertently trigger the worst possible performance cliff in CMO.
+   - Accessing `sideObj.units` invokes `LuaWrapper_Side.get_units()`, serializing all 1,000+ units on the side into Lua tables.
+   - Because `unitsBy` failed every time, every periodic cycle was executing two full side-wide unit scans (`"Ship"` and `"Aircraft"`), generating 2,000+ table allocations and creating a 200–300 ms freeze.
+4. **The Authoritative Fix:**
+   - Always supply all 3 parameters explicitly from Lua using `nil`:
+     ```lua
+     local ok, list = pcall(function() return sideObj:unitsBy(unitType, nil, nil) end)
+     ```
+   - Passing `nil, nil` allows NLua to match the 3-argument signature and pass `null` for the optional integers, executing CMO's native C# in-memory filtering in **0.05 milliseconds**.
+   - **Never fall back to `sideObj.units` if `sideObj.unitsBy` exists!** If `unitsBy` returns an empty list, it means there are legitimately 0 units of that type. Falling back to `sideObj.units` serializes the whole side again.
+
+### 27.13 Spawning Deficit Surges & `ScenEdit_AddUnit` Database Overhead
+1. **The Paradox of 0 Spawned Ambient Units:**
+   - When a player observes zero ambient or civilian units on the map, intuition suggests the background engine should have zero workload.
+   - In dynamic provisioning systems, the inverse is true: **having zero units creates the maximum possible quota deficit** (`curAir = 0 < 30`, `curShips = 0 < 30`, `curBio = 0 < 3`).
+   - If the engine attempts to fill all deficits in a single tick by spawning an airliner, a cargo ship, and a biologic submarine simultaneously, it executes multiple `ScenEdit_AddUnit` calls back-to-back.
+2. **The Synchronous SQLite & Component Instantiation Cost:**
+   - In CMO, `ScenEdit_AddUnit` is not a simple coordinate stamp. It synchronously executes:
+     - SQLite database queries against `DB3000.db3` to load hulls, airframes, sensors, mounts, magazines, engines, and loadout definitions.
+     - Construction of the full C# unit object graph with physics models, flight corridors, and radar cross-section profiles.
+     - Integration into the spatial quadtree and sensor horizon tables.
+   - Each `ScenEdit_AddUnit` requires **50 to 80 ms** of synchronous main-thread execution.
+   - Calling `ScenEdit_AddUnit` 3 times in a single frame induces a **150–240 ms simulation freeze**.
+3. **The Solution: Single-Unit Deficit Smoothing:**
+   - Throttle dynamic spawning to **at most 1 unit per periodic tick** (evaluating proportional deficits across categories).
+   - In a multi-day scenario with 96 ticks per day, spawning 1 unit every 15 minutes populates 30 ships and 30 airliners in under 15 hours of simulated time with zero frame hitches (<40 ms).
+
+### 27.14 In-Memory Runner vs 42 KB Event Action Re-compilation
+1. **Event Action ScriptText Re-compilation Cliff:**
+   - CMO stores Lua actions as raw string properties (`EventAction.ScriptText`).
+   - Every time a timed event triggers, CMO calls `lua.DoString(action.ScriptText)`:
+     - The NLua lexer and parser must tokenize, parse, and compile the entire text string into Lua bytecode.
+     - For a 42 KB monolithic script (950 lines), this generates ~15–30 ms of syntax parsing, table instantiation (`NSAP_CONFIG`, `NSAP_AIRPORTS`, `NSAP_SHIPPING_MODELS`), and garbage collection allocations on every trigger.
+2. **The 3-Line In-Memory Runner Pattern:**
+   - Load the heavy monolithic script once at scenario initialization (or via `ScenEdit_RunScript`).
+   - In the periodic Event Action text box, paste only the lightweight runner:
+     ```lua
+     if NSAP and NSAP.Run then
+         NSAP.Run()
+     else
+         ScenEdit_RunScript("Development\\Global\\Falklands Systems\\NSAP\\nsap-engine.lua")
+     end
+     ```
+   - Because the bytecode, functions, and configuration tables remain resident in Lua's global state, triggering the event simply invokes the pre-compiled function pointer, reducing event invocation overhead from 25 ms down to **0.02 ms**.
+
+### 27.15 The `base = airbaseGuid` Spawning Container Trap & Outbound Cull Churn Loop
+1. **The 500ms Freeze with 0/0/0 Units Symptom:**
+   - Telemetry reports: `[NSAP Perf] Cycle #4 executed in 497.00 ms | Air: 0/50, Ships: 0/50, Bio: 0/4`.
+   - The user observes zero active ambient units on the map, yet every 15-minute tick incurs ~500 ms of CPU stall.
+2. **Root Cause 1: The Airbase Container Trap (`base` vs `homebase`):**
+   - Passing `spawnParams.base = destGuid` (where `destGuid` is an airbase facility) instructs CMO that the unit is physically *hosted* inside that airbase facility.
+   - CMO stages the unit inside the airport at ground altitude (0 ft), overriding coordinates and triggering ~200 ms of C# hangar slot allocation, runway validation, and magazine checks.
+   - On the very next tick, `CullStaleUnits` inspects the unit:
+     - Distance `d` to fleet centroid (e.g. from Scotland to Buenos Aires) is >6,000 NM.
+     - `u.altitude` is 0 ft (< 1,000 ft ground threshold).
+     - Both cull conditions are met: `ScenEdit_DeleteUnit` runs immediately, incurring another ~180 ms to un-index the facility.
+3. **Root Cause 2: Outbound Air Speed vs Cull Range Math Trap:**
+   - Commercial airliners cruise at 450–485 knots (~120 NM every 15 minutes).
+   - If an airliner spawns at 260–350 NM on an outbound heading with `AirCullRange = 420 NM`:
+     - After 15 minutes (1 tick), its distance reaches $300 + 120 = \mathbf{420\text{--}470\text{ NM}} > 420\text{ NM}$.
+     - It is instantly culled on the very next tick.
+   - Result: 100% churn loop where 1 airliner is spawned, culled 15 minutes later, population never exceeds 0, and the engine executes heavy database Add + Delete every tick.
+4. **The Complete Engine Architecture Fix:**
+   - **Never pass `base = facilityGuid` for airborne flights:** Airborne flights must spawn as clean, free-flying contacts. Only set `homebase = facilityGuid` if RTB routing is required.
+   - **Expand `AirCullRange` to 800 NM:** Airliners spawned at 240–320 NM require 1.0–3.0 hours (4–12 ticks) to traverse the area, allowing the air population to accumulate naturally to quota without premature culling.
+   - **Direct Parameter Passing:** Include `heading = destBrg, speed = model.speed` directly in `ScenEdit_AddUnit`, eliminating separate `ScenEdit_SetUnit` calls and expensive `course` waypoint recalculations.
+   - **Result:** Cycle execution time drops from **497 ms down to <15 ms**, and ambient air traffic populates smoothly across the sky.
+
+### 27.16 Quota-Triggered (Lazy) Culling & Complete Hosted Aircraft Bypass
+1. **The Fallacy of Eager Culling Below Quota Caps:**
+   - Standard simulation designs often evaluate distance culling unconditionally every tick.
+   - If quota is 50 airliners and current population is 2, there is zero memory, CPU, or gameplay penalty to having units fly at 500–800 NM. Deleting them when the theater is virtually empty is completely wasteful and triggers continuous `ScenEdit_DeleteUnit` API overhead.
+   - **The Lazy Culling Solution:**
+     - While `curCategory < maxCategory`, **do not cull units just because they crossed the standard buffer ring**. Let them continue flying/sailing across the theater.
+     - Only cull when `curCategory >= maxCategory` (to recycle a slot for a new inbound spawn), or if a unit crashed/landed (`u.altitude < 1000 ft`), or drifted beyond extreme theater limits (>1,200 NM).
+     - **Performance Gain:** Reduces culling checks and unit deletions to **0.0 ms** during the population growth phase.
+2. **Complete Bypass of Hosted/Parked Aircraft in Sensor Scans:**
+   - In naval scenarios with carrier air wings, 80+ aircraft are typically staged onto ships and land bases.
+   - Querying these aircraft to check if long-range maritime radars or ASW dipping sonars are aloft wastes CPU if none have launched.
+   - **The Bypass Rules:**
+     - While the fleet is in home waters (`lat > 45N`), skip querying aircraft entirely: no ambient shipping or ASW contacts spawn in coastal home waters.
+     - Strictly ignore any aircraft where `u.condition ~= "Airborne"` or `u.altitude <= 50` or `u.hostFacility ~= nil`.
+
+### 27.17 Waypoint Plotted Course vs Circling Behavior, Ocean Retention & Deficit Starvation
+
+1. **CMO Waypoint Navigation vs Unit Circling Behavior:**
+   - In Command: Modern Operations, spawned airborne aircraft, surface vessels, and subsurface submarines that are assigned only an initial heading/speed (`heading = ...`, `newheading = ...`, `speed = ...`) without an assigned `course` waypoint table frequently enter a default loiter/holding pattern or tight circular orbit in place.
+   - Without an active waypoint or mission plan, CMO's internal navigation AI assumes the unit has no programmed flight plan and circles its current coordinates.
+   - **The Waypoint Table Solution:**
+     - In CMO Lua, assigning a waypoint table:
+       ```lua
+       ScenEdit_SetUnit({
+           guid = u.guid,
+           course = { { latitude = wLat, longitude = wLon, lat = wLat, lon = wLon } }
+       })
+       ```
+     - For aircraft: Projecting a course point **1,000–1,500 NM** along `destBrg` towards the destination gateway ensures clean, high-altitude straight-line transit without circling. At 450 kts, it takes >2.5 hours before reaching the point, well beyond sensor horizons.
+     - For surface vessels: Projecting a course point **250–350 NM** along the shipping corridor vector keeps ships sailing on realistic oceanic transit tracks.
+     - For biologics (whales/pods): Projecting a course point **25–35 NM** ahead in deep water keeps the pod cruising at 3–5 kts, creating a realistic drifting subsurface contact for passive sonobuoys and dipping sonars.
+
+2. **The "Same Ocean" Principle & Naval Pathfinding Mesh Avoidance:**
+   - If a ship's course waypoint is projected across a continent (e.g. from the South Atlantic into the Pacific across Patagonia/Chile, or from Biscay into continental Europe), CMO's navmesh pathfinder triggers a massive pathing search attempting to navigate around Cape Horn or through the Panama Canal. This freezes the simulation thread for 200–400 ms and confuses ship AI.
+   - **Open Ocean Waypoint Verification Pattern:**
+     - Test the target coordinate `(wLat, wLon)`, midpoint, and quarter point with `World_GetElevation` (`IsWaterLocation(..., -25)`).
+     - Verify geographic boundaries (e.g. longitude `wLon >= -65.0` in the South Atlantic to prevent encroaching into Chilean fjords/Pacific).
+     - If the initial heading points towards land, test reciprocal headings (`(hdg + 180) % 360`) or oceanward angles until an unobstructed open-water track in the same ocean is found.
+     - Because all intermediate points are verified deep water with zero obstacles, CMO's pathfinding solver executes in **<0.1 ms** with zero stutter.
+
+3. **Greedy Deficit Ladder Starvation vs Interleaved Round-Robin Dispatching:**
+   - When a periodic event spawns at most 1 unit per tick to eliminate simulation hitches, using a rigid greedy priority ladder:
+     ```lua
+     if airDeficit >= bioDeficit and airDeficit > 0 then
+         SpawnCommercialAirliner(...)
+     elseif bioDeficit > 0 then
+         SpawnBiologicsPod(...)
+     end
+     ```
+     creates complete starvation for lower-capacity domains.
+   - If `MaxAir = 30` and `MaxBio = 15`, `airDeficit >= bioDeficit` remains permanently true for 30 consecutive ticks (7.5 hours of scenario time), during which **zero biologics or ships can spawn**.
+   - **The Interleaved Round-Robin Deficit Pool:**
+     - Build a dynamic candidate pool of domains with non-zero deficits:
+       ```lua
+       local candidates = {}
+       if airDeficit > 0 then table.insert(candidates, "Air") end
+       if shipDeficit > 0 and canShip then table.insert(candidates, "Ship") end
+       if bioDeficit > 0 then table.insert(candidates, "Bio") end
+       ```
+     - Cycle through candidates using tick modulo: `pickIndex = ((tickCount - 1) % #candidates) + 1`.
+     - **Result:** Ticks rotate smoothly: `Air -> Ship -> Bio -> Air -> Ship -> Bio`. All three domains populate concurrently from scenario minute 0!
+
+4. **Biologics Spatial Clumping vs Population Capping:**
+   - Restricting biologic spawning with a fleet-wide proximity gate (`if DistNM(existing, fleetCentroid) <= 35 then return false`) artificially limits total biologics to 1–2 units across the entire theater because all biologics live within the 45–70 NM cull ring.
+   - **Inter-Pod Proximity Solution:** Check proximity only between the candidate biologic and existing biologic pods (`DistNM(existing, candidate) < 8 NM`). This prevents pods from spawning on top of each other while allowing up to 15 pods to be distributed across the Task Force's operational sector.
+   - Increase biologic lifespan from 3 ticks (45 min) to 12 ticks (3 hours) to match realistic cetacean dive and migration cycles.
+
+5. **Home Waters vs North Atlantic Transit Shipping:**
+   - A blanket latitude gate (`if fleetState.centroid.lat > 45.0 then return false end`) blocks all surface shipping when scenarios start in Scotland (~55°N).
+   - The North Atlantic is a heavily trafficked commercial sea route. Shipping should only be suppressed when the fleet is physically inside shallow, enclosed Scottish inner lochs (`lat > 54.0 and lon > -5.0`). Once the fleet sorties into the open Atlantic west of the Hebrides (`lon <= -5.0`), ambient shipping and fishing traffic can safely spawn in deep water (`depth <= -25m`).
+
+### 27.18 Multi-Cluster Task Group Architecture, Forward MPA Reconnaissance & Radar-Agnostic Horizons
+
+1. **The Single-Flagship Centroid Trap:**
+   - In complex expeditionary naval campaigns (e.g. Falklands 2027), the player rarely sails as a monolithic formation. Forces typically divide into:
+     - **Carrier Strike Group (CSG):** High-speed carrier screen conducting air superiority and strike operations.
+     - **Amphibious Task Group (ATG):** Slower assault ships (LPD/LSD) and auxiliaries with dedicated frigate escorts.
+     - **Detached Offshore Units:** Forward picket or offshore patrol vessels (e.g. `HMS Medway` off Falkland Sound).
+   - If an ambient simulation engine anchors all spawning and culling to a single cached flagship GUID (`HMS Queen Elizabeth`), detached task groups operating 100–300 NM away receive zero traffic, zero false alarms, and zero biologics.
+   - Even worse: any units spawned near detached groups are immediately culled on the next tick because their distance `d` to the carrier exceeds the cull threshold.
+   - **The Multi-Cluster Solution:**
+     - Scan in-memory descriptors to register distinct capital flagships (CSG and ATG) and any detached combatants separated by >40 NM.
+     - Spawning engines randomly alternate between surface clusters, provisioning traffic and biologics around both CSG and ATG.
+     - The culler evaluates distance via `MinDistToClusters(uLat, uLon, clusters)`: an ambient contact is preserved as long as it is near *any* player surface group or patrol aircraft.
+
+2. **Forward Maritime Patrol Aircraft (MPA) Reconnaissance Spawning:**
+   - When long-range maritime patrol aircraft (P-8A Poseidon, Protector UAV, Wedgetail) fly reconnaissance missions across the Atlantic, they operate hundreds of miles ahead of surface fleets.
+   - If surface traffic is only spawned in a ring around surface ships, patrol aircraft fly over completely empty, artificial ocean.
+   - **The Forward Cone Projection Pattern:**
+     - Airborne MPAs (`condition == "Airborne"` and `altitude > 200 ft`) are registered as active operational focal points in `state.clusters`.
+     - When an MPA is selected as the focal point, surface ships are spawned **45–70 NM ahead along its heading cone** ($\pm 60^\circ$).
+     - As the aircraft flies forward at 350–450 kts, its maritime search radar sweeps naturally encounter merchant vessels and fishing trawlers along the ocean corridor.
+
+3. **Radar-Agnostic vs Sensor-Adaptive Spawn Horizons:**
+   - Attempting to widen surface ship spawn buffers from 60–85 NM out to 160–190 NM when long-range airborne radars are aloft creates unintended gameplay stalls:
+     - At a standard cruising speed of 14 knots, a merchant ship spawned 180 NM away requires **~13 hours** to enter visual or shipboard radar horizons.
+     - Ships spawned so far away are virtually never encountered by surface combatants (radar horizon 20–35 NM).
+   - Ambient civilian maritime traffic exists on international shipping lanes independent of whether naval warships or aircraft are radiating or operating in EMCON (radar silent).
+   - Standardizing spawn buffers to a fixed, radar-agnostic **45–75 NM** ensures consistent contact generation across both radar-active and radar-silent operational phases.
+
+4. **Biologics Spatial Clumping (Inter-Pod Separation):**
+   - Setting the anti-clumping exclusion radius between biologics pods to **16 NM** prevents false contacts from bunching up while allowing up to 15 pods to disperse naturally across active ASW screening sectors.
+
+### 27.19 Native RTB Autopilot vs Waypoint Circling, Concurrent Domain Quota Spawning & Archipelagic Bathymetry
+
+1. **The Aircraft Holding Pattern / Circling Failure Mode:**
+   - In CMO, unassigned aircraft given manual plotted course waypoints (`course = { ... }`) enter holding patterns (circling in place at cruising altitude) once they reach the terminus of the plotted vector or if course recalculation stalls.
+   - Assigning manual course waypoints conflicts with CMO's native recovery autopilot.
+   - **The Native RTB Autopilot Solution:** Designate a physical recovery airfield as `homebase` (via `spawnParams.homebase = destGuid` and `ScenEdit_SetUnit({ guid = u.guid, homebase = destGuid, rtb = true })`, followed by `u:RTB(true)`), and do NOT pass any `course` waypoints table. CMO's native RTB autopilot takes complete command of the flight profile, establishing a direct great-circle transit to the recovery runway at cruise speed without loitering or circling.
+   - **Gateway Airfield Non-Destructive Discovery:** Rather than creating new units, the engine performs non-destructive discovery across scenario sides (`Neutral`, `Civilian`, etc.) using exact names, ICAOs, and keywords, caching their GUIDs in memory and KVS (`NSAP_HUB_<icao>`). Airliners dynamically select only from confirmed existing scenario airfields.
+
+2. **The 1-Unit-Per-Tick Cap Starvation Bottleneck:**
+   - Throttling ambient spawners to 1 unit per 15-minute tick rotated across 3 categories (Air, Ship, Bio) yields only 1.33 units/hour per domain (32 units/day).
+   - Because high-speed airliners travel 450 kts (reaching cull boundaries in 2–2.5 hours) and biologics have a finite dive lifespan (3 hours), despawns quickly equal spawns at ~3 Air, ~6 Ships, and ~4 Biologics (total ~13 units out of 75).
+   - **Concurrent Domain Deficit Spawning:** Evaluating each domain independently each tick (`if airDeficit > 0 then SpawnAir() end`, `if shipDeficit > 0 then SpawnShip() end`, `if bioDeficit > 0 then SpawnBio() end`) up to `TotalLimit` allows up to 3 units per tick (~3.0 ms total execution). Populations reach full capacity (30 Air, 30 Ships, 15 Bio) within ~7.5 hours and automatically sustain their caps.
+   - Increase biologic lifespan from 12 ticks (3 hours) to 24 ticks (6 hours) to prevent artificial population suppression before the 15-pod cap is achieved.
+
+3. **Archipelagic Bathymetry & Regional Multi-Theater Anchoring (Falklands / HMS Medway):**
+   - **The Depth Threshold Trap:** Testing candidate surface coordinates with `IsWaterLocation(lat, lon, -25)` rejects large swaths of navigable continental shelf waters (e.g., Falkland Sound, Berkeley Sound, Burdwood Bank) where water depth is -10m to -24m. Commercial trawlers and cargo ships have drafts of only 4–8m; checking `-10m` depth avoids false positive land rejections.
+   - **Regional Cluster Detection:** Instead of relying strictly on case-sensitive name matches (e.g. `n:find("Medway", 1, true)`), scan for any player vessel with `u.latitude <= -40.0` or `n:lower():find("medway")`, registering it as a dedicated operational cluster (`group = "Falklands"`).
+   - **Round-Robin Cluster Dispatch:** Rotating surface spawns round-robin across `fleetState.surfaceClusters` ensures that forward-deployed pickets (HMS Medway in the Falklands) and main strike groups (CSG in the North Atlantic) receive balanced, guaranteed traffic independent of fleet size or MPA patrols.
+
+### 27.20 Name-Agnostic Geographic Distance-Based Fleet Clustering
+
+1. **The Fragility of Name-Pattern Matching for Player Formations:**
+   - In dynamic scenarios, relying on hardcoded name matches (e.g., looking for `"Queen Elizabeth"`, `"Lyme Bay"`, or `"Albion"`) to discover fleet formations fails under common player actions:
+     - Players frequently rename ships or task groups (e.g., `"Amphibious Assault Group"`, `"Task Group 317.1"`, `"40 Commando Group"`).
+     - When units are grouped in CMO, unit descriptors returned by `unitsBy("Ship")` or parent wrappers may return group titles rather than individual ship hull names.
+     - Players can disband groups into individual unassigned hulls or merge multiple task forces.
+     - Hardcoded name lists fail to detect custom task group configurations, causing entire fleets (such as the Amphibious Assault Group) to be completely ignored by ambient simulation engines.
+
+2. **The Pure Distance-Partitioning Solution:**
+   - Instead of checking names, cluster player ships purely by physical geographic proximity:
+     - Establish a tactical formation radius (e.g., $D_\text{cluster} = 35\text{ NM}$).
+     - Iterate through active player surface ships. If a ship is within $35\text{ NM}$ of an existing cluster, it is part of that same screen/formation.
+     - If a ship is $> 35\text{ NM}$ away from all existing clusters, it dynamically instantiates a new operational cluster (up to a ceiling of $N=4$ clusters).
+   - **Performance & Robustness:** In a scenario with 10–20 player ships, this requires fewer than 40 spherical distance calculations ($<0.05\text{ ms}$). It is 100% immune to ship renaming, fleet renaming, grouping, and disbanding.
+
+### 27.21 DB3000 Database ID (DBID) Schema: Military vs. Civilian Ship Hulls
+
+1. **The Sequential Low-ID Trap in DB3000 Ship Database:**
+   - In CMO's DB3000 database (DB3K v519), low database IDs ($< 500$) in the `Ship` table do **not** represent generic civilian or merchant vessels.
+   - Low IDs correspond to legacy military warships, combatants, and naval auxiliaries:
+     - `Ship #488`: `M 340 Oksøy` (Norwegian Minehunter / MCMV)
+     - `Ship #490`: `AOE 6 Supply` (US Navy Fast Combat Support Ship)
+     - `Ship #491`: `M 350 Alta` (Norwegian Minesweeper)
+     - `Ship #492`: `P 986 Hauk` (Missile Fast Attack Craft)
+     - `Ship #493`: `DDG 168 Tachikaze` (Japanese Guided Missile Destroyer)
+     - `Ship #496`: `RKR Admiral Nakhimov [Pr.1144.2 Orlan]` (Russian Nuclear-Powered Guided Missile Heavy Battlecruiser)
+   - **The Failure Mode:** If scenario or script authors invent sequential placeholder IDs (e.g. `488..496`) expecting generic cargo/tanker ships, `ScenEdit_AddUnit` will spawn heavily armed naval combatants, missile destroyers, replenishment oilers, and nuclear battlecruisers under side `Neutral`. While the Lua script might assign them friendly display names (e.g., `"Ro-Ro Vehicle Carrier 423"`), CMO's tactical engine mounts their full military radar arrays, sonar suites, SAM launchers, and heavy cruise missiles.
+
+2. **Authentic DB3000 Civilian & Merchant Ship DBIDs:**
+   - Authentic civilian merchant hulls are distributed across higher DBID ranges:
+     - **Container Carriers:** `#774` (Small Feeder 100 TEU), `#775` (Feeder 1,600 TEU), `#2027` (Feedermax 3,000 TEU), `#2028` (Panamax 4,500 TEU), `#2029` (New Panamax 13,500 TEU), `#2030` (Post Panamax 9,500 TEU).
+     - **Dry Bulk Carriers:** `#773` (Handysize 35kt), `#1374` (Small Handysize 25kt), `#2023` (Handymax 45kt), `#2773` (Supramax 55kt), `#2774` (Panamax 75kt), `#2775` (Capesize 150kt).
+     - **Tankers:** `#144` (General Purpose 20kt), `#145` (Medium Range 40kt), `#222` (LNG/LPG 18kt), `#339` (Large Range 1 75kt), `#275` (Large Range 2 150kt), `#259` (VLCC Crude 300kt), `#2022` (ULCC Crude 420kt).
+     - **Ro-Ro & Ferries:** `#1599` (RO/RO 11.5kt), `#2034` (RO/RO 18kt), `#1055` (Atlantic Conveyor RO/RO), `#2025` (Ferry 1,900t).
+     - **Fishing & Trawlers:** `#16` (Fishing Boat 23m), `#328` (Fishing Boat 35m), `#2357` (Trawler 800t), `#2358` (Factory Trawler 2,500t), `#2359` (Large Trawler 1,250t).
+     - **Research & Offshore Supply:** `#3736` (`RRS Sir David Attenborough` Polar Research Vessel), `#1002` (Supply Vessel 2,900t), `#1317` (Supply Vessel 6,000t), `#2033` (Commercial Tugboat), `#4994` (`Saildrone Surveyor USV`).
+
+3. **Subsurface Biologics & False Contacts:**
+   - Marine biologics and false acoustic contacts reside in the `Submarine` database table:
+     - Biologics: `#92` (`Biologic Baleen Whale`), `#355` (`Biologic Carnivorous Whale`), `#354` (`Biologic Fish School`), `#687` (`Biologic Shrimp Swarm - Med`), `#688` (`Biologic Shrimp Swarm - Lrg`).
+     - False Contacts: `#93` (`False Contact - Small`), `#94` (`False Contact - Medium`), `#95` (`False Contact - Large`), `#653` (`False Contact - Magnetic`), `#654` (`False Contact - Wreck`).
+
+4. **Commercial Airliners & Loadout Pairings:**
+   - Civilian airliners in DB3K v519 must be paired with valid passenger transport loadouts to prevent weapons/sensors from being mounted:
+     - `Airbus A.320-200`: Aircraft `#2548`, Loadout `#9954` (Passengers, 164x)
+     - `Boeing 737-800`: Aircraft `#3970`, Loadout `#19902` (Passengers, 162x)
+     - `Airbus A.330-200`: Aircraft `#2428`, Loadout `#9926` (Passengers, 293x)
+     - `Boeing 777-300ER`: Aircraft `#3981`, Loadout `#19933` (Passenger, 386x)
+     - `ATR-72-600`: Aircraft `#5499`, Loadout `#30083` (Passengers, 78x)
+
+
+
+
+
+
