@@ -1807,8 +1807,71 @@ In CMO, periodic background engines (e.g. ambient traffic provisioners, dynamic 
      - `Boeing 777-300ER`: Aircraft `#3981`, Loadout `#19933` (Passenger, 386x)
      - `ATR-72-600`: Aircraft `#5499`, Loadout `#30083` (Passengers, 78x)
 
+---
 
+## 28. Campaign Statistics (`side.losses`, `side.expenditures`), Scenario Metadata & Endgame Sequencing
 
+When building After-Action Reports (AARs) and end-of-campaign debrief dashboards (such as EGS), CMO exposes aggregate combat ledgers directly on `LuaWrapper_Side` and `LuaWrapper_Scenario` with zero mid-game polling cost.
 
+### 28.1 `side.losses` and `side.expenditures` Read-Only Tables
+
+Querying `local s = VP_GetSide({ side = "UK" })` exposes two read-only array tables maintained natively by the engine:
+
+| Property | Return Schema | Description |
+| :--- | :--- | :--- |
+| `s.losses` | `{ { type, dbid, name, number }, ... }` | Cumulative losses incurred by the side to date, grouped by DB3000 class. |
+| `s.expenditures` | `{ { type, dbid, name, number }, ... }` | Cumulative weapons, countermeasures, and expendable stores (e.g., missiles, bombs, chaff, sonobuoys) used by the side to date. |
+
+Companion scenario/custom helpers:
+- `ScenEdit_AddCustomLoss(side, table)` — Injects a custom loss record into the side's native loss ledger.
+- `VP_GetScenario():ResetLossExp()` — Clears all recorded losses and expenditures (useful during editor test resets; see `reset-score-and-losses.lua`).
+- `VP_GetScenario():ResetScore()` — Resets scenario side scores and scoring logs.
+
+#### Defensive Type Normalization & Diagnostic Probe
+Across different CMO patch branches and wrapper builds, `entry.type` in `losses` / `expenditures` may be serialized either as a descriptive string (`"Aircraft"`, `"Ship"`, `"Submarine"`, `"Facility"`, `"Weapon"`) or as a numeric engine enum, and empty ledgers may return `{}` or `nil`. Always read defensively via `pcall` and normalize `entry.type`, and verify on the target CMO build using this console diagnostic snippet:
+
+```lua
+-- Console Probe: Verify live side.losses / side.expenditures & unit.damage schema
+local function NormalizeEntryType(t)
+    if type(t) == "string" then return t end
+    local enumMap = { [0] = "Aircraft", [1] = "Ship", [2] = "Submarine", [3] = "Facility", [4] = "Weapon" }
+    return enumMap[tonumber(t)] or tostring(t or "Unknown")
+end
+
+for _, sName in ipairs({ "UK", "Argentina" }) do
+    local ok, s = pcall(VP_GetSide, { side = sName })
+    if ok and s then
+        print("=== SIDE: " .. sName .. " | Score: " .. tostring(ScenEdit_GetScore(sName)) .. " ===")
+        for _, loss in ipairs(type(s.losses) == "table" and s.losses or {}) do
+            print(string.format("  LOSS | rawType=%s (%s) | dbid=%s | name=%s | num=%s",
+                tostring(loss.type), NormalizeEntryType(loss.type), tostring(loss.dbid), tostring(loss.name), tostring(loss.number)))
+        end
+        for _, exp in ipairs(type(s.expenditures) == "table" and s.expenditures or {}) do
+            print(string.format("  EXP  | rawType=%s (%s) | dbid=%s | name=%s | num=%s",
+                tostring(exp.type), NormalizeEntryType(exp.type), tostring(exp.dbid), tostring(exp.name), tostring(exp.number)))
+        end
+    end
+end
+```
+
+### 28.2 Native Limitations Requiring Event-Driven KVS Tracking
+
+1. **Class-Level Aggregation Only:** `side.losses` summarizes losses by DB3000 class (`dbid`, `name`, `number`). It does **not** preserve individual hull names (e.g., *HMS Daring* vs *HMS Dragon*), exact Zulu timestamps, or killer attribution. For named casualty rosters and battle timelines, attach a lightweight `Unit is Destroyed` trigger (`ScenEdit_UnitX()`) to append notable losses to the Key-Value Store.
+2. **Scripted Deletions Do Not Pollute `side.losses`:** Units removed cleanly via `ScenEdit_DeleteUnit(...)` (such as GCE ground-unit infiltration in `GCE/consumption.lua` or NSAP ambient traffic culling in `NSAP/nsap-engine.lua`) are **not** counted as combat losses in `side.losses`. Conversely, if an abstracted system consumes units cleanly, any summary metrics for those consumed units must be stored explicitly in KVS.
+
+### 28.3 Scenario Metadata & Surviving Fleet Battle Damage Assessment (BDA)
+
+- **Scenario Wrapper (`VP_GetScenario()`):** Exposes `scen.Title` (string), `scen.StartTime` (string), and `scen.Duration` (`days:hours:minutes:seconds` string), complementing `ScenEdit_CurrentTime()` and `ScenEdit_GetScore(side)`.
+- **Verified `unit.damage` Read Properties:** In CMO's `LuaWrapper_ActiveUnit`, `unit.damage` exposes:
+  - `dp_percent_now`: Accumulated **damage percentage** (`0` = intact / 100% hull integrity, `100` = destroyed; hull integrity is `100 - dp_percent_now`).
+  - `startdp` and `dp`: Maximum baseline DP and current accumulated DP (fallback `(dp / startdp) * 100` if `dp_percent_now` is nil).
+  - `fires` and `flood`: String states — intact vessels report `"NoFire"` and `"NoFlooding"` respectively (see `defend-luzon-reference-library.lua` lines 13864–13873).
+- **Live Endgame Fleet BDA:** To build a ship-by-ship status roster at campaign end without background polling, enumerate live surviving ships and submarines once via `side:unitsBy("Ship", nil, nil)` and `side:unitsBy("Submarine", nil, nil)` (always passing all 3 arguments per §27.12), fetch each hull via `ScenEdit_GetUnit({ guid = desc.guid })`, and inspect `unit.damage`. Optionally pairing live hulls with a lightweight `Unit is Destroyed` KVS log filtered to `Ship` and `Submarine` (`EGS_LOSS_LOG`) recovers sunk ship names without needing an init snapshot.
+
+### 28.4 Endgame Modal Sequencing (`UI_CallAdvancedHTMLDialog` Before `ScenEdit_EndScenario`)
+
+- **Critical Ordering Rule:** Always present the interactive HTML After-Action Report via `UI_CallAdvancedHTMLDialog(title, html, buttons)` **before** invoking `ScenEdit_EndScenario()`.
+- Calling `ScenEdit_EndScenario()` transitions CMO out of active simulation state and immediately ends/locks the scenario session, which can interrupt or prevent interactive modal review and custom button handling.
+- Presenting the modal AAR first pauses the simulation clock, guarantees full multi-tab review (per §11.2 / §11.4), and lets the player confirm scenario conclusion (`pressed == "Conclude Campaign & End Scenario"`) before `ScenEdit_EndScenario()` executes — or safely return to the map for post-action inspection if they click `"Return to Map"` or close via `[X]`.
 
 

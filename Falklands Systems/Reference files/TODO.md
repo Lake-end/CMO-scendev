@@ -22,6 +22,8 @@ This document translates the player experience vision outlined in [Scenario-game
 | **Mine Warfare** | New subsystem | **Pending** | Bay-class USV minesweeper mothership operations, MDM-5 minefield neutralization at landing bays. |
 | **Campaign Summary** | New subsystem | **Pending** | Interactive HTML after-action report (AAR) inspired by *Sea Power: Pacific Strike 85*. |
 
+| **System portability** | New subsystem requirement | **Pending** | All subsystems should be easily portable to other scenarios with minimal changes. No major refactor is currently required, but keep in mind when developing new systems.|
+
 ---
 
 ## 1. Scenario Setup, Physical Map & Baseline State
