@@ -189,14 +189,15 @@ As the player spends points to delay departure, `CTFS.ApplyArgentineBoons` autom
 
 | Delay Points | Hour Delay | Argentine Escalation Boon | Location / Effect |
 | :---: | :---: | :--- | :--- |
+| **0 pts** | +0 hrs | Baseline Submarine (ARA *Santa Cruz* Type 209) | Assigned to mission: **SUB PATROL 1** (Standing baseline patrol) |
 | **10 pts** | +50 hrs | SPYDER-SR SAM Battery | Formed at Stanley Canopus |
 | **20 pts** | +100 hrs | 2x F-16AM Fighter Patrols (A2A) | Stationed at Mount Pleasant Airport |
 | **30 pts** | +150 hrs | Coastal Exocet SSM Battery | Deployed at Fanning Head |
 | **40 pts** | +200 hrs | 15x MDM-5 Naval Minefield | Mapped across San Carlos approaches (2.0 NM radius) |
 | **50 pts** | +250 hrs | Side Proficiency Increase | Argentina side upgraded to **Veteran** |
 | **60 pts** | +300 hrs | SPYDER-MR SAM Battery | Formed at Stanley Tumbledown |
-| **70 pts** | +350 hrs | ARA *Salta* (Type 209 Submarine) | Deployed on forward patrol grid |
-| **75 pts** | +375 hrs | ARA *San Luis* (Type 209 Submarine) | Deployed on secondary patrol grid |
+| **70 pts** | +350 hrs | ARA *Salta* (Type 209 Submarine) | Assigned to mission: **SUB PATROL 2** |
+| **75 pts** | +375 hrs | ARA *San Luis* (Type 209 Submarine) | Assigned to mission: **SUB PATROL 3** |
 | **80 pts** | +400 hrs | 4x Mainland F-16AM Strike Aircraft (A2G) | Inbound strike vector from mainland |
 | **95 pts** | +475 hrs | RBS 70 NG MANPADS Unit | Stationed at Stanley Port |
 | **99 pts** | +495 hrs | Maximum Side Proficiency | Argentina side upgraded to **Ace** |

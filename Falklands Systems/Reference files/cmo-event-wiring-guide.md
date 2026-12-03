@@ -85,6 +85,18 @@ Spawned once via [spawn-civil-airfields.lua](file:///d:/SteamLibrary/steamapps/c
 
 ---
 
+### 1.6 Argentine Submarine Patrol Missions (Side: Argentina)
+
+Pre-created in the CMO Mission Editor for side `Argentina`. Submarines spawned via CTFS (`ApplyArgentineBoons`) are automatically assigned to these missions:
+
+| Mission Name | Assigned Submarine Asset | Escalation Trigger | Patrol Focus / Role |
+| :--- | :--- | :--- | :--- |
+| **`SUB PATROL 1`** | `ARA Santa Cruz (Type 209)` | **0 pts** (Baseline Force) | Standing peacetime ASW/ASuW patrol grid north of the islands |
+| **`SUB PATROL 2`** | `ARA Salta (Type 209)` | **70 pts** (+350 hrs delay) | Forward interdiction grid northeast of East Falkland |
+| **`SUB PATROL 3`** | `ARA San Luis (Type 209)` | **75 pts** (+375 hrs delay) | Secondary ambush sector guarding western/southern approaches |
+
+---
+
 ## 2. Master CMO Event Wiring Matrix
 
 Configure each event in the CMO Event Manager (`Editor -> Event Manager`):
@@ -331,21 +343,91 @@ end
 
 ---
 
+### Event 11: `EVT_OT_Opening_Directive` (Objective Tracker Initialization & Opening SITREP)
+* **Trigger:** Native `Regular Time` Trigger named `T_OT_Opening_Directive`
+  * Interval / Initial Fire: `00:05:00` (5 minutes post scenario start / immediately post-CTFS).
+* **Repeatable:** `false` (fires once to register Special Action and open opening briefing modal)
+* **Condition:** None
+* **Action (Lua Script):**
+```lua
+local candidates = {
+    "Development\\Global\\Falklands Systems\\OT\\core.lua",
+    "Global\\Falklands Systems\\OT\\core.lua",
+    "OT\\core.lua"
+}
+local loaded = false
+for _, path in ipairs(candidates) do
+    if ScenEdit_RunScript(path) then
+        loaded = true
+        break
+    end
+end
+
+if loaded and OT then
+    OT.RegisterSpecialAction()
+    OT.OpenUI()
+end
+```
+
+---
+
+### Event 12: `EVT_OT_Hourly_Evaluator` (Objective Tracker Autonomous Evaluation & State Sync)
+* **Trigger:** Native `Regular Time` Trigger named `T_OT_Hourly_Evaluator`
+  * Interval: `01:00:00` (every 1 in-game hour).
+* **Repeatable:** `true`
+* **Condition:** None
+* **Action (Lua Script):**
+```lua
+local candidates = {
+    "Development\\Global\\Falklands Systems\\OT\\core.lua",
+    "Global\\Falklands Systems\\OT\\core.lua",
+    "OT\\core.lua"
+}
+local loaded = false
+for _, path in ipairs(candidates) do
+    if ScenEdit_RunScript(path) then
+        loaded = true
+        break
+    end
+end
+
+if loaded and OT then
+    OT.EvaluateAll()
+end
+```
+
+---
+
 ## 4. Campaign Milestone Events (REE Tiers & NSAP Progression)
 
 To unlock progressive REE story tiers and escalate NSAP Trojan operations as the fleet sails south, configure the following area-entry milestone events:
 
-### Milestone 1: Ascension Island Arrival (Unlocks REE Tier 1)
+### Milestone 1A: Carrier Arrival at Ascension (Unlocks REE Tier 1)
 * **Event Name:** `EVT_MILESTONE_Ascension_Arrival`
 * **Trigger:** `Unit Enters Area`
-  * Target: Unit `HMS Queen Elizabeth` (or any unit of Side `UK`)
+  * Target: Unit `HMS Queen Elizabeth` (or any combatant of Side `UK`)
   * Area: Bounding box surrounding Ascension Island (`AREA_ASCENSION_BOX`)
 * **Repeatable:** `false`
 * **Condition:** None
 * **Action (Lua Script):**
 ```lua
 ScenEdit_SetKeyValue("UK_CARRIER_ARRIVES_ASCENSION", "true")
-print("[CAMPAIGN PROGRESSION] Milestone reached: Task Force arrived at Ascension Island. REE Tier 1 unlocked.")
+print("[CAMPAIGN PROGRESSION] Milestone reached: Task Force flagship arrived at Ascension Island. REE Tier 1 unlocked.")
+```
+
+---
+
+### Milestone 1B: Bay-Class Amphibious Group Arrival at Ascension
+* **Event Name:** `EVT_MILESTONE_BayClass_Ascension_Arrival`
+* **Trigger:** `Unit Enters Area`
+  * Target: Unit `RFA Lyme Bay` (Amphibious Assault Group)
+  * Area: Bounding box surrounding Ascension Island (`AREA_ASCENSION_BOX`)
+* **Repeatable:** `false`
+* **Condition:** None
+* **Action (Lua Script):**
+```lua
+ScenEdit_SetKeyValue("UK_BAYCLASS_ARRIVES_ASCENSION", "true")
+print("[CAMPAIGN PROGRESSION] Milestone reached: Amphibious echelon (RFA Lyme Bay) arrived at Ascension Island. Embarkation & staging ready.")
 ```
 
 ---
@@ -437,6 +519,30 @@ ScenEdit_SetSpecialAction({
         for _, path in ipairs(candidates) do
             if ScenEdit_RunScript(path) then break end
         end
+    ]],
+    isRepeatable = true,
+    isContainer  = false
+})
+```
+
+---
+
+### Special Action 3: Objective Tracker C2 Directives & Logistics HUD
+Allows the player to open the full modal operational directive dashboard on-demand at any time from the top menu (`Actions -> Special Actions`). Registered automatically by `EVT_OT_Opening_Directive` or manually via:
+```lua
+ScenEdit_SetSpecialAction({
+    ActionName   = "OT_ViewDirectives",
+    text         = "📋 Objective Tracker (C2 SITREP)",
+    ScriptText   = [[
+        local candidates = {
+            "Development\\Global\\Falklands Systems\\OT\\core.lua",
+            "Global\\Falklands Systems\\OT\\core.lua",
+            "OT\\core.lua"
+        }
+        for _, path in ipairs(candidates) do
+            if ScenEdit_RunScript(path) then break end
+        end
+        if OT and OT.OpenUI then OT.OpenUI() end
     ]],
     isRepeatable = true,
     isContainer  = false

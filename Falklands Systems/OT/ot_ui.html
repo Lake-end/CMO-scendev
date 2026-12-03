@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Task Force 317 Operational Directives</title>
+<style>
+    :root {
+        --bg-core: #090c10;
+        --bg-panel: #0d121c;
+        --bg-card: #131b29;
+        --bg-card-hover: #182234;
+        --border-dim: #1d273a;
+        --border-bright: #2d3d5a;
+        --cyan-core: #00e5ff;
+        --cyan-dim: rgba(0, 229, 255, 0.15);
+        --green-core: #00e676;
+        --green-dim: rgba(0, 230, 118, 0.15);
+        --amber-core: #ffb300;
+        --amber-dim: rgba(255, 179, 0, 0.15);
+        --text-bright: #f0f4f8;
+        --text-muted: #8c9eb5;
+        --text-dark: #506177;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif; }
+    body { background-color: var(--bg-core); color: var(--text-bright); padding: 22px; font-size: 13px; line-height: 1.5; overflow-x: hidden; }
+
+    /* Scanline overlay for tactical military feel */
+    body::before {
+        content: " ";
+        display: block;
+        position: fixed;
+        top: 0; left: 0; bottom: 0; right: 0;
+        background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
+        z-index: 999;
+        background-size: 100% 2px, 3px 100%;
+        pointer-events: none;
+        opacity: 0.6;
+    }
+
+    /* Top Command Header */
+    .c2-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        border-bottom: 2px solid var(--border-dim);
+        padding-bottom: 16px;
+        margin-bottom: 18px;
+    }
+    .c2-title h1 {
+        font-size: 19px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--cyan-core);
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .c2-title h1::before {
+        content: "";
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        background: var(--cyan-core);
+        box-shadow: 0 0 10px var(--cyan-core);
+        border-radius: 50%;
+    }
+    .c2-title .c2-sub {
+        font-size: 11px;
+        letter-spacing: 1px;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        margin-top: 4px;
+        font-family: monospace;
+    }
+
+    /* Summary Stats Grid */
+    .stats-grid {
+        display: flex;
+        gap: 16px;
+    }
+    .stat-card {
+        background: var(--bg-panel);
+        border: 1px solid var(--border-dim);
+        border-radius: 4px;
+        padding: 8px 16px;
+        text-align: right;
+        min-width: 110px;
+    }
+    .stat-card .val {
+        font-size: 22px;
+        font-weight: 700;
+        color: var(--green-core);
+        font-family: monospace;
+    }
+    .stat-card .lbl {
+        font-size: 9px;
+        text-transform: uppercase;
+        color: var(--text-muted);
+        letter-spacing: 1px;
+    }
+
+    /* Second-Screen Companion Notice Banner */
+    .companion-banner {
+        background: rgba(0, 229, 255, 0.06);
+        border: 1px solid rgba(0, 229, 255, 0.25);
+        border-radius: 4px;
+        padding: 10px 14px;
+        margin-bottom: 18px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 11px;
+        color: #b2ebf2;
+    }
+    .companion-banner b { color: var(--cyan-core); }
+    .companion-banner .badge {
+        background: rgba(0, 229, 255, 0.2);
+        color: var(--cyan-core);
+        font-family: monospace;
+        font-size: 10px;
+        padding: 3px 8px;
+        border-radius: 3px;
+        border: 1px solid rgba(0, 229, 255, 0.4);
+    }
+
+    /* Ascension Logistics Summary Strip */
+    .logistics-strip {
+        background: var(--bg-panel);
+        border: 1px solid var(--border-dim);
+        border-radius: 4px;
+        padding: 12px 16px;
+        margin-bottom: 18px;
+    }
+    .logistics-title {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: var(--cyan-core);
+        margin-bottom: 10px;
+        display: flex;
+        justify-content: space-between;
+    }
+    .commodities-grid {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 10px;
+    }
+    .commodity-item {
+        background: var(--bg-card);
+        border: 1px solid var(--border-dim);
+        padding: 8px 10px;
+        border-radius: 3px;
+        font-size: 11px;
+    }
+    .commodity-item .c-label {
+        color: var(--text-muted);
+        font-size: 9px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 4px;
+    }
+    .commodity-item .c-val {
+        font-weight: 700;
+        font-family: monospace;
+        color: var(--text-bright);
+    }
+
+    /* Filter Tabs */
+    .nav-tabs {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 16px;
+        border-bottom: 1px solid var(--border-dim);
+        padding-bottom: 10px;
+    }
+    .nav-tab {
+        background: var(--bg-panel);
+        border: 1px solid var(--border-dim);
+        color: var(--text-muted);
+        padding: 6px 14px;
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        cursor: pointer;
+        border-radius: 3px;
+        transition: all 0.2s ease;
+    }
+    .nav-tab:hover {
+        background: var(--bg-card);
+        color: #fff;
+        border-color: var(--border-bright);
+    }
+    .nav-tab.active {
+        background: var(--cyan-core);
+        color: #000;
+        font-weight: 700;
+        border-color: var(--cyan-core);
+    }
+
+    /* Task List Container */
+    .task-list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        max-height: 460px;
+        overflow-y: auto;
+        padding-right: 6px;
+    }
+    .task-list::-webkit-scrollbar { width: 6px; }
+    .task-list::-webkit-scrollbar-track { background: var(--bg-panel); border-radius: 3px; }
+    .task-list::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 3px; }
+
+    /* Task Card */
+    .task-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border-dim);
+        border-left: 4px solid var(--text-muted);
+        border-radius: 4px;
+        padding: 14px 16px;
+        transition: all 0.2s ease;
+    }
+    .task-card:hover {
+        background: var(--bg-card-hover);
+        border-color: var(--border-bright);
+    }
+    .task-card.ACTIVE { border-left-color: var(--cyan-core); }
+    .task-card.COMPLETED { border-left-color: var(--green-core); opacity: 0.9; }
+    .task-card.PENDING { border-left-color: var(--text-dark); opacity: 0.55; }
+
+    .task-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 6px;
+    }
+    .task-code {
+        font-family: monospace;
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--cyan-core);
+        letter-spacing: 1px;
+    }
+    .task-badge {
+        font-size: 9px;
+        font-weight: 700;
+        text-transform: uppercase;
+        padding: 3px 8px;
+        border-radius: 2px;
+        letter-spacing: 1px;
+        font-family: monospace;
+    }
+    .badge-ACTIVE { background: var(--cyan-dim); color: var(--cyan-core); border: 1px solid rgba(0, 229, 255, 0.4); }
+    .badge-COMPLETED { background: var(--green-dim); color: var(--green-core); border: 1px solid rgba(0, 230, 118, 0.4); }
+    .badge-PENDING { background: rgba(139, 155, 180, 0.1); color: var(--text-dark); border: 1px solid var(--border-dim); }
+
+    .task-title {
+        font-size: 14px;
+        font-weight: 600;
+        color: #fff;
+        margin-bottom: 4px;
+    }
+    .task-desc {
+        font-size: 11px;
+        color: var(--text-muted);
+        margin-bottom: 10px;
+    }
+
+    .task-meta {
+        display: flex;
+        justify-content: space-between;
+        font-size: 10px;
+        color: var(--text-muted);
+        font-family: monospace;
+    }
+
+    .progress-bar-container {
+        background: var(--bg-core);
+        height: 6px;
+        border-radius: 3px;
+        overflow: hidden;
+        margin-top: 8px;
+        border: 1px solid var(--border-dim);
+    }
+    .progress-bar {
+        background: var(--cyan-core);
+        height: 100%;
+        transition: width 0.3s ease;
+    }
+    .task-card.COMPLETED .progress-bar { background: var(--green-core); }
+</style>
+</head>
+<body>
+<!-- INJECT_DATA -->
+
+<div class="c2-header">
+    <div class="c2-title">
+        <h1>Task Force 317 Operational Directives</h1>
+        <div class="c2-sub">Permanent Joint Headquarters (PJHQ) Northwood // Strategic C2 Theater Tracker</div>
+    </div>
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="val" id="stat-progress">0%</div>
+            <div class="lbl">Theater Progress</div>
+        </div>
+        <div class="stat-card">
+            <div class="val" id="stat-completed" style="color: var(--green-core);">0</div>
+            <div class="lbl">Completed</div>
+        </div>
+        <div class="stat-card">
+            <div class="val" id="stat-active" style="color: var(--cyan-core);">0</div>
+            <div class="lbl">Active Tasks</div>
+        </div>
+    </div>
+</div>
+
+<div class="companion-banner">
+    <div><b>DUAL-MONITOR COMPANION MODE:</b> Open <code>Development/Global/Falklands Systems/OT/companion.html</code> in Chrome/Edge on your secondary monitor for a live auto-refreshing HUD while CMO runs uninterrupted.</div>
+    <div class="badge">COMPANION READY</div>
+</div>
+
+<div class="logistics-strip">
+    <div class="logistics-title">
+        <span>Ascension Island Logistics Accumulator (Wideawake & Clarence Bay)</span>
+        <span style="font-family: monospace; color: var(--text-muted); font-size: 10px;">PHASE 1 STAGING HUB</span>
+    </div>
+    <div class="commodities-grid">
+        <div class="commodity-item">
+            <div class="c-label">Aviation Kerosene</div>
+            <div class="c-val" id="comm-fuel">0 / 5,000 t</div>
+        </div>
+        <div class="commodity-item">
+            <div class="c-label">Maintenance Shelters</div>
+            <div class="c-val" id="comm-shelters">0 / 6 Units</div>
+        </div>
+        <div class="commodity-item">
+            <div class="c-label">Role 2/3 Hospital</div>
+            <div class="c-val" id="comm-med">0 / 1 Unit</div>
+        </div>
+        <div class="commodity-item">
+            <div class="c-label">Mexeflote Barges</div>
+            <div class="c-val" id="comm-barges">0 / 4 Rafts</div>
+        </div>
+        <div class="commodity-item">
+            <div class="c-label">Fleet Bunkered</div>
+            <div class="c-val" id="comm-bunkered">0 / 6 Ships</div>
+        </div>
+        <div class="commodity-item">
+            <div class="c-label">Troops Cross-Decked</div>
+            <div class="c-val" id="comm-troops">0 / 1,200 Men</div>
+        </div>
+    </div>
+</div>
+
+<div class="nav-tabs" id="category-tabs">
+    <div class="nav-tab active" data-cat="ALL">All Objectives</div>
+    <div class="nav-tab" data-cat="STRATEGIC">Strategic Ops</div>
+    <div class="nav-tab" data-cat="LOGISTICS">Ascension Logistics</div>
+    <div class="nav-tab" data-cat="TACTICAL">Tactical Strike</div>
+    <div class="nav-tab" data-cat="ASW / RECON">ASW & Recon</div>
+</div>
+
+<div class="task-list" id="task-list"></div>
+
+<script>
+    const data = window.__OT_INITIAL_DATA__ || { campaignProgress: 0, tasks: [] };
+
+    document.getElementById('stat-progress').innerText = data.campaignProgress + '%';
+
+    let currentCategory = 'ALL';
+
+    function updateStats() {
+        const activeCount = data.tasks.filter(t => t.status === 'ACTIVE').length;
+        const completedCount = data.tasks.filter(t => t.status === 'COMPLETED').length;
+        document.getElementById('stat-active').innerText = activeCount;
+        document.getElementById('stat-completed').innerText = completedCount;
+    }
+
+    function renderTasks() {
+        const container = document.getElementById('task-list');
+        container.innerHTML = '';
+
+        const filtered = data.tasks.filter(t => currentCategory === 'ALL' || t.category === currentCategory);
+
+        filtered.forEach(t => {
+            const card = document.createElement('div');
+            card.className = `task-card ${t.status}`;
+
+            const pct = Math.min(100, Math.floor((t.progress / t.maxProgress) * 100));
+
+            card.innerHTML = `
+                <div class="task-top">
+                    <div class="task-code">${t.code} // PHASE ${t.phase} [${t.category}]</div>
+                    <div class="task-badge badge-${t.status}">${t.status}</div>
+                </div>
+                <div class="task-title">${t.title}</div>
+                <div class="task-desc">${t.desc}</div>
+                <div class="task-meta">
+                    <div>LOC: ${t.location} (${t.coords})</div>
+                    <div>PROGRESS: ${t.progress} / ${t.maxProgress} ${t.progressUnit} (${pct}%)</div>
+                </div>
+                <div class="progress-bar-container">
+                    <div class="progress-bar" style="width: ${pct}%;"></div>
+                </div>
+            `;
+            container.appendChild(card);
+        });
+
+        updateStats();
+    }
+
+    document.querySelectorAll('.nav-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+            document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+            currentCategory = tab.getAttribute('data-cat');
+            renderTasks();
+        });
+    });
+
+    renderTasks();
+</script>
+</body>
+</html>

@@ -67,6 +67,7 @@ Progressive milestone keys set by scenario triggers when the UK Task Force reach
 | :--- | :--- | :--- | :--- |
 | *(None / Baseline)* | **Tier 0** | Atlantic Transit | Available immediately from scenario start (`EVT_01` – `EVT_12`). |
 | `UK_CARRIER_ARRIVES_ASCENSION` | **Tier 1** | Ascension Island | Set to `"true"` when UK flagship enters the Ascension Island operating box (`EVT_13` – `EVT_18`). |
+| `UK_BAYCLASS_ARRIVES_ASCENSION` | **Amphibious Logistics Milestone** | Ascension Staging | Set to `"true"` when UK Bay-class amphibious support vessel (`RFA Lyme Bay`) reaches Ascension. Triggers amphibious staging, troops embarkation, and restow phase. |
 | `UK_CARRIER_ARRIVES_FALKLAND_APPROACHES`<br>*(also handles `UK_CARRIER_ARRIVES_FALKLAND_APPROACES`)* | **Tier 2** + **GCE Activation** | Falkland Approaches (~600 NM) | Set to `"true"` when UK flagship crosses 45°S latitude (~600 NM out). Unlocks REE Tier 2 (`EVT_19` – `EVT_23`) and satisfies CMO Condition `COND_Carrier_Approaches` to activate the Ground Control Engine (`consumption`, `core loop`, `ai director`, `counter-offensive`). |
 | `UK_UNITS_SPOTTED_GREATER_FALKLANDS_ZONE` | **Tier 3** | Greater Zone Contact | Set to `"true"` when Argentine long-range radar or MPA detects UK naval units in the outer theatre (`EVT_24` – `EVT_26`). |
 | `UK_UNITS_SPOTTED_VICINITY_FALKLANDS` | **Tier 4** | Falklands Vicinity / Littoral | Set to `"true"` when UK combatants enter littoral waters within 100 NM of the islands (`EVT_27` – `EVT_29`). |
@@ -233,6 +234,11 @@ Maintains dynamic population quotas, user-configurable ceilings, visual inspecti
 | `REE_Timer_MountRepairGUID` | REE | GUID string | `""` | `master-ticker.lua` (EVT_27) |
 | `REE_Timer_MountRepairMountGUID` | REE | GUID string | `""` | `master-ticker.lua` (EVT_27) |
 | `REE_Timer_MountRepairHour` | REE | Integer string | `"-1"` | `master-ticker.lua` (EVT_27) |
+| `UK_CARRIER_ARRIVES_ASCENSION` | Scenario Milestone | Boolean string | `"false"` | Scenario Event (`EVT_MILESTONE_Ascension_Arrival`) |
+| `UK_BAYCLASS_ARRIVES_ASCENSION` | Scenario Milestone | Boolean string | `"false"` | Scenario Event (`EVT_MILESTONE_BayClass_Ascension_Arrival`) |
+| `UK_CARRIER_ARRIVES_FALKLAND_APPROACHES` | Scenario Milestone | Boolean string | `"false"` | Scenario Event (`EVT_MILESTONE_Falklands_Approaches`) |
+| `UK_UNITS_SPOTTED_GREATER_FALKLANDS_ZONE` | Scenario Milestone | Boolean string | `"false"` | Scenario Event (`EVT_MILESTONE_Greater_Falklands_Perimeter`) |
+| `UK_UNITS_SPOTTED_VICINITY_FALKLANDS` | Scenario Milestone | Boolean string | `"false"` | Scenario Event (`EVT_MILESTONE_Vicinity_Falklands`) |
 | `GCE_GLOBAL_UK_MORALE` | GCE | Integer string | `"100"` | `core-engine-loop.lua`, `gce-init-script.lua` |
 | `GCE_GLOBAL_ARG_MORALE` | GCE | Integer string | `"100"` | `core-engine-loop.lua`, `gce-init-script.lua` |
 | `GCE_GLOBAL_UK_SUPPLY` | GCE | Integer string | `"100"` | `core-engine-loop.lua`, `gce-init-script.lua` |
@@ -272,7 +278,26 @@ Maintains dynamic population quotas, user-configurable ceilings, visual inspecti
 
 ---
 
-## 12. Pre-Release Scenario Deactivation Script
+## 12. OT: Objective Tracker & Ascension Logistics
+
+Maintains player mission status, phase progression, and multi-commodity staging milestones at Ascension Island.
+
+| Key | Type / Format | Default | Description & Usage |
+| :--- | :--- | :--- | :--- |
+| `UK_CARRIER_ARRIVES_ASCENSION` | Boolean string (`"true"` \| `"false"`) | `"false"` | Flag set when UK Task Force flagship (*HMS Queen Elizabeth*) reaches the Ascension Island staging box. |
+| `UK_BAYCLASS_ARRIVES_ASCENSION` | Boolean string (`"true"` \| `"false"`) | `"false"` | Flag set when amphibious assault echelon (*RFA Lyme Bay*) reaches Ascension for embarkation. |
+| `OT_LOG_ASCENSION_FUEL` | Integer string (e.g. `"5000"`) | `"0"` | Accumulated bulk aviation kerosene pumped at Ascension (target: 5,000 tonnes). |
+| `OT_LOG_ASCENSION_SHELTERS` | Integer string (e.g. `"6"`) | `"0"` | Deployable maintenance workshops and aircraft shelters erected (target: 6 units). |
+| `OT_LOG_ASCENSION_MED` | Integer string (e.g. `"1"`) | `"0"` | Role 2/3 Field Hospital medical facility deployed (target: 1 unit). |
+| `OT_LOG_ASCENSION_BARGES` | Integer string (e.g. `"4"`) | `"0"` | Mexeflote / LCVP lighterage craft deployed in Clarence Bay to bypass pier restrictions (target: 4). |
+| `OT_LOG_ASCENSION_BUNKERED_SHIPS` | Integer string (e.g. `"6"`) | `"0"` | Capital combatants and fleet auxiliaries refueled from commercial STUFT tankers (target: 6). |
+| `OT_LOG_ASCENSION_TROOPS_EMBARKED`| Integer string (e.g. `"1200"`) | `"0"` | Strategic infantry airlifted to Ascension and cross-decked onto Bay-class LSDAs (target: 1,200). |
+| `OT_CAMPAIGN_PROGRESS_PCT` | Integer string (`"0"`–`"100"`) | `"0"` | Master theater completion percentage computed from all 17 campaign tasks. |
+| `OT_STATUS_<TASK_ID>` | String (`"COMPLETED"` \| `"IN_PROGRESS"`) | `"NOT_STARTED"` | Individual objective state (e.g. `OT_STATUS_P1_OBJ_TRANSIT = "COMPLETED"`). |
+
+---
+
+## 13. Pre-Release Scenario Deactivation Script
 
 Prior to packaging and publishing `Falklands 27.scen`, run the following snippet in the CMO Lua Console to deactivate developer test mode and reset hourly overrides for public gameplay:
 

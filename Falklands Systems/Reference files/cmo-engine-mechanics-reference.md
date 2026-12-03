@@ -1807,8 +1807,449 @@ In CMO, periodic background engines (e.g. ambient traffic provisioners, dynamic 
      - `Boeing 777-300ER`: Aircraft `#3981`, Loadout `#19933` (Passenger, 386x)
      - `ATR-72-600`: Aircraft `#5499`, Loadout `#30083` (Passengers, 78x)
 
+### 27.22 UI Presentation & Dual-Dialog Mitigation (WebView2 In-Page vs. Modal Popups)
+
+1. **The Dual-Dialog Symptom:**
+   - In rich interactive HTML interfaces (e.g., Carrier Task Force Selector, custom dynamic procurement menus), the client-side JavaScript (`executeLaunch()`) can immediately hide the configuration HUD/catalog and render the operational briefing/orders directly into a dedicated `<div id="orders-display">` inside the active WebView window.
+   - If the Lua backend callback (`CTFS.ProcessOrder` or IPC handler) also calls:
+     ```lua
+     UI_CallAdvancedHTMLDialog("ROYAL NAVY FLEET OPERATIONAL ORDER", dispatchHTML, { "Acknowledge Orders" })
+     ```
+     CMO instantiates an independent second window titled `"Advanced Dialog"`, containing an identical replica of the briefing.
+   - The user is faced with two simultaneous windows presenting identical text (the primary UI window that transformed into the orders, plus an overlay modal requiring dismissal).
+
+2. **Resolution & Design Standard:**
+   - **Single Unified Flow:** Rely on the in-page DOM update for immediate presentation, paired with `ScenEdit_SpecialMessage(playerSide, dispatchHTML)` to archive the briefing in the player's Message Log and play the standard radio chime.
+   - **Omit Redundant Modals:** Do not invoke `UI_CallAdvancedHTMLDialog` on post-action callbacks if the triggering UI window already transitions into the post-action state.
+
+### 27.23 Dynamic Mission Assignment Patterns & Opposing Force (OPFOR) Architecture Division
+
+1. **Mission Assignment API & Idempotency:**
+   - In CMO Lua, assigning a newly spawned unit to an existing mission is performed via `ScenEdit_AssignUnitToMission(unitGuidOrName, missionName)`.
+   - **Best Practice Wrapper:** Always wrap `ScenEdit_AssignUnitToMission` in a `pcall()` block and verify unit existence via `ScenEdit_GetUnit` prior to spawning:
+     ```lua
+     local sub = ScenEdit_GetUnit({ side = "Argentina", name = "ARA Salta (Type 209)" })
+     if not sub then
+         sub = ScenEdit_AddUnit({
+             type = "Submarine",
+             side = "Argentina",
+             dbid = 671,
+             name = "ARA Salta (Type 209)",
+             latitude = lat,
+             longitude = lon
+         })
+     end
+     if sub then
+         pcall(function()
+             ScenEdit_AssignUnitToMission(sub.guid or sub.name, "SUB PATROL 2")
+         end)
+     end
+     ```
+   - Wrapping in `pcall` ensures that if a mission has not yet been defined in the Scenario Editor during iterative testing, script execution does not abort.
+
+2. **OPFOR Force Generation Architecture Division:**
+   - **Category 1: Baseline Defenses (Day-0 Pre-Placed State):** Fixed airbase infrastructure, cratered runways, surface radar sites, and occupying garrison facilities should reside directly in the physical `.scen` scenario file. Pre-placing static entities eliminates Lua startup bloat, guarantees instant scenario loading, and preserves damage/magazine states.
+   - **Category 2: Strategic Escalation Matrix (Mobilization Boons):** Belongs exclusively to **CTFS** (`ApplyArgentineBoons`). Governed by player delay points spent prior to sailing. Spawns strategic reinforcements (standing/escalation submarine patrols, high-readiness F-16 CAPs, minefield belts, SPYDER SAM batteries).
+   - **Category 3: Tactical Landing & Combat Reactions (Ground War):** Belongs exclusively to **GCE** (`counter-offensive.lua`). Monitors player landings and zone control thresholds. Spawns tactical pop-up threats (RBS 70 NG MANPADS, camouflaged Exocet coastal SSMs, artillery/mortar emplacements, QRA strike flights) directly in contested sectors.
+   - **Category 4: Mainland Strike Packages (Theater ASuW/Air Ops):** Staged from mainland airbases (Rio Grande, Rio Gallegos) via event-driven strike triggers or future FAA/ARA coordinators when UK naval units are detected.
+
+### 27.24 Zero-Dependency Release Architecture: Developer Paths vs. Steam Workshop Distribution
+
+1. **The Core Dilemma: Developer Filesystem vs. End-User Sandbox:**
+   - During active development in external IDEs, scenario designers use `ScenEdit_RunScript("Development\\Global\\Falklands Systems\\...")` in CMO Event Actions. This provides instantaneous hot-reloading without copy-pasting scripts into the Scenario Editor after every code change.
+   - However, **end-users downloading the scenario from Steam Workshop or community forums do NOT possess the author's local directory structure**. Any event or Special Action executing `ScenEdit_RunScript("Development\\...")` on a subscriber's PC returns `false` or fails silently, rendering custom engines, briefings, and UI dialogs entirely inoperative.
+
+2. **The Three Pillars of Zero-Dependency Release Packaging:**
+   - **Pillar 1: One-Time Inline Event Action Packaging:**
+     - CMO `.scen` files are XML packages containing `<ScriptText>` tags within `<ScenarioEventAction>`.
+     - Prior to releasing the `.scen` file, authors conduct a single inline packaging sweep: copy the entire contents of the `.lua` file and paste it directly into the Event Action script editor.
+     - For subsequent recurring events (e.g. hourly loops), the script action simply invokes the memory-resident global table (e.g. `if OT and OT.EvaluateAll then OT.EvaluateAll() end`), eliminating all external file I/O during gameplay.
+   - **Pillar 2: Embedded Fallback HTML Templates:**
+     - Rich UI dialogs using `UI_CallAdvancedHTMLDialog` frequently load external `.html` files (e.g. `ot_ui.html`) during development for fast CSS/JS iteration.
+     - For release, the Lua engine must define a fallback multiline string (e.g. `OT.HTML_TEMPLATE = [==[ <!DOCTYPE html> ... ]==]`).
+     - When attempting to load the UI, the script inspects candidate paths; if no disk file is found (100% normal on a subscriber's machine), it seamlessly falls back to `OT.HTML_TEMPLATE`. The in-game modal renders flawlessly from memory with zero external assets.
+   - **Pillar 3: Self-Healing Special Action Scripts:**
+     - Special Actions added to the scenario via `ScenEdit_AddSpecialAction` or `ScenEdit_SetSpecialAction` are serialized into the `.scen` file with their own static `ScriptText`.
+     - If the `ScriptText` hardcodes a single local developer path, it fails for players.
+     - The resilient pattern checks in-memory globals first, iterates multiple candidate paths, checks attachments, and safely invokes the target:
+       ```lua
+       if OT and OT.OpenUI then
+           OT.OpenUI()
+       else
+           local candidates = {
+               "Development\\Global\\Falklands Systems\\OT\\core.lua",
+               "Global\\Falklands Systems\\OT\\core.lua",
+               "OT\\core.lua"
+           }
+           for _, path in ipairs(candidates) do
+               if ScenEdit_RunScript(path) then break end
+           end
+           if not (OT and OT.OpenUI) and ScenEdit_UseAttachment then
+               pcall(ScenEdit_UseAttachment, "core.lua")
+           end
+           if OT and OT.OpenUI then OT.OpenUI() end
+       end
+       ```
+
+3. **Safe & Non-Fatal File I/O for Optional Companion Tools:**
+   - When exporting live telemetry to disk for optional external companion pages (e.g. `OT/ot_state.js` or second-screen web HUDs), file writes via `io.open(path, "w")` must be guarded with `if file then ... file:close() end` and candidate path iteration.
+   - If the player is running a standard Steam Workshop installation without companion folders, `io.open` fails gracefully without throwing Lua runtime exceptions or interrupting the game simulation.
+
+4. **The `FALKL_DEV_MODE = 'false'` Workshop Simulation Firewall:**
+   - Setting `ScenEdit_SetKeyValue("FALKL_DEV_MODE", "false")` in the CMO console acts as a master simulation gate that completely cuts off all disk access to `Development\...` directories.
+   - When active (`FALKL_DEV_MODE = "false"`):
+     - `CTFS` (`ReadLocalFile`) and `OT` (`OpenUI`) strictly omit all local `Development\` and absolute paths from their candidate file searches, forcing immediate fallback to their internal embedded HTML templates (`CTFS.HTML_TEMPLATE`, `OT.HTML_TEMPLATE`).
+     - `REE` (`master-ticker.lua`) suppresses loading external media files (`ree-media-data.lua`) from disk.
+     - `OT` (`ExportCompanionState`) suppresses writing companion telemetry (`ot_state.js`) to disk.
+   - **Operational Benefit:** The scenario designer can verify with 100% fidelity how a Steam Workshop subscriber will experience the scenario (testing zero-dependency UI rendering, self-healing special actions, and inline logic) while keeping all development files intact on their system.
 
 
 
 
 
+
+
+
+
+
+
+---
+
+## 28. `sideObj:unitsBy("Aircraft", nil, nil)` Callsign Trap & Per-GUID Role Cache
+
+### 28.1 Callsign vs `classname` in `unitsBy("Aircraft", nil, nil)` Descriptors
+- `sideObj:unitsBy("Aircraft", nil, nil)` returns lightweight descriptors `{ name = "...", guid = "..." }` where `desc.name` is the **unit callsign** (e.g., `"MASTADON #1"`, `"MANATEE 1"`, `"AJAX #1"`, `"ROOSTER #1"`), **NOT** `u.classname` (`"CH-148 Cyclone [H-92]"`, `"Merlin HM.2"`, `"Camcopter S-100 UAV"`, `"European MALE RPAS"`).
+- Filtering solely on `desc.name` keywords silently misses 100% of shipboard ASW helicopters and UAVs whose callsigns do not contain their platform name.
+- Conversely, calling `ScenEdit_GetUnit({ guid = desc.guid })` on 100+ parked land/carrier tactical fighters, tankers, and transports every tick wastes C# interop overhead.
+
+### 28.2 Per-GUID DBID/Classname Role Cache Pattern
+1. Maintain a module-level `aircraftRoleCache[guid] = role` table (`"MPA_ASW"`, `"MPA"`, `"ASW"`, `"RECON"`, or `"IGNORE"`).
+2. On first sight of an aircraft GUID (or after scenario reload), call `ScenEdit_GetUnit({ guid = desc.guid })` **once**, classify by exact `u.dbid` table lookup first (with `(u.classname .. " " .. u.name):lower()` keyword fallback), and store the role in `aircraftRoleCache[guid]`.
+3. On every subsequent tick, any GUID cached as `"IGNORE"` (e.g., parked fighters, tankers, transports) is skipped immediately with **zero** `ScenEdit_GetUnit` calls (`0.00 ms`).
+4. Prune dead/removed GUIDs from `aircraftRoleCache` at the end of the scan loop using a `seenAirGuids` set.
+
+---
+
+## 29. Additional CMO Lua API Schema Notes (`CMO__Unit` & `ScenEdit_AddSpecialAction`)
+
+1. **`CMO__Unit` has no `.isDestroyed` property:**
+   - Accessing `unit.isDestroyed` evaluates to `nil` (falsy) and triggers Lua Diagnostics `undefined-field`.
+   - When a unit is destroyed in CMO, `ScenEdit_GetUnit({ guid = ... })` (or `{ side = ..., name = ... }`) returns `nil`. For partial/catastrophic hull damage checks on still-existing units, inspect `unit.damage.dp` against `unit.damage.startDp` (note lowercase `startdp` vs `startDp` depending on build; guard both).
+2. **`ScenEdit_AddSpecialAction` field naming:**
+   - Per `CMO_Intellisense` (`CMO__SpecialActionUpdate`), the action name/selector field is **`ActionNameOrID`** (not `ActionName`), alongside `side`, `description`, `isActive`, `isRepeatable`, and `ScriptText`.
+3. **Campaign Key-Value Store (`forCampaign`) & `print()` 1-Argument Root Cause (Corrected):**
+   - **Verified via `Command.exe` (`Bv1.10 - Build 1900.24`) .NET reflection and `Logs\LuaHistory_2026-12-01.txt` (lines 2502–2509):**
+     - All four KeyStore methods on `Command_Core.Lua.LuaSandBox` genuinely expose and accept the optional `Boolean forCampaign = False` parameter:
+       - `String LUA_ScenEdit_SetKeyValue(String key, Object value, Boolean forCampaign = False)`
+       - `String LUA_ScenEdit_GetKeyValue(String key, Boolean forCampaign = False)`
+       - `Boolean LUA_ScenEdit_ClearKeyValue(String key, Boolean forCampaign = False)`
+       - `LuaTable LUA_ScenEdit_GetKeyStore(Boolean forCampaign = False)`
+     - **Why `Invalid arguments to method call` occurred on line 2 of the console test:** CMO binds Lua `print` directly to `Command_Core.Lua.LuaSandBox.LUA_ScenEdit_Print(Object obj)` — a **single-argument** method (NOT varargs). Calling `print("Campaign store:", ScenEdit_GetKeyValue("TEST_CAMP_KEY", true))` passes **2 arguments to `print`**, which causes NLua to throw `ERROR: [string "Console"]:2:  Invalid arguments to method call` on `print`, **not** on `ScenEdit_GetKeyValue`.
+     - **Rule:** Always concatenate into a single argument when calling `print(...)` in CMO (e.g., `print("Campaign store: " .. tostring(ScenEdit_GetKeyValue("TEST_CAMP_KEY", true)))`).
+   - Outside an active `.campaign`, `ScenEdit_SetKeyValue(key, value, true)` returns `"Not in campaign mode"`.
+
+---
+
+## 30. CMO Campaign Engine, Steam Workshop Distribution Constraints & Campaign Key-Value Store (`forCampaign = true`)
+
+### 30.1 Steam Workshop Compatibility & Packaging Architecture
+Verified via .NET reflection of `Command.exe` (`Bv1.10 - Build 1900.24`) and comparison against live subscribed Workshop items in `steamapps\workshop\content\1076160\`:
+
+1. **No Native `.campaign` Upload Support in CMO Editor:**
+   - `Command.MainForm` exposes only `TSMI_PublishToSteam` $\rightarrow$ `Command.SteamPublishScenarioForm` (**"Publish Scenario to Steam Workshop"**).
+   - `Command.CampaignEditorWindow` has **no** Steam Workshop publish button or integration.
+   - `Command.SteamWorkshop+SteamWorkshopScenario` (`Name`, `Description`, `PreviewFilePath`, `ScenFileName`, `Tags`, `WorkingDirectory`) stages and uploads **only the single active `.scen` file plus its `attachments/<GUID>/` folders** (confirmed by comparing local `Scenarios\OmaKamppis\` release folders against downloaded Steam Workshop items `3690301374` and `3797374945`).
+2. **No Steam Workshop Integration in the Campaigns Menu:**
+   - `Command.CampaignPlayWindow` (launched from `StartGame.Button_Campaign`) has only 2 tabs (`TabPage1` / `TabPage2`: Start New Campaign / Resume Campaign Save) and scans `<CMO>\Scenarios\` via `Command_Core.Campaign.GetCampaignsInFolder(String theFolder, List<Campaign> theList)`. It has **no** Steam Workshop tab.
+   - `Command.LoadScenario` ("Start New Scenario") has 3 tabs (`TabPage1`, `TabPage2`, `TabPage3`), where `TabPage3` surfaces Workshop items directly from `...\steamapps\workshop\content\1076160\<id>\`. CMO does **not** copy subscribed `.scen` files into `<CMO>\Scenarios\Steam Workshop\` (that folder only contains `attachments\PlaceHolder`).
+3. **Distribution Reality for Campaigns:**
+   - **True `.campaign` with automatic `forCampaign = true` persistence:** Must be distributed as a `.zip`/archive (e.g., Matrix Games Forums *Mods and Scenarios* or external download) extracted into `<CMO>\Scenarios\<CampaignFolder>\`. Even if multi-file folders were uploaded via SteamCMD, CMO's Campaigns browser will not discover `.campaign` files inside `steamapps\workshop\content\1076160\`; players would have to copy them manually into `<CMO>\Scenarios\`.
+   - **100% Steam Workshop Native Distribution:** Individual `.scen` files can be published to Steam Workshop and grouped into a **Steam Workshop Collection**, but because players launch them individually via `LoadScenario` (`InCampaignMode == false`), `ScenEdit_SetKeyValue(..., true)` returns `"Not in campaign mode"`. Cross-mission persistence in a pure Workshop release requires an explicit player-transfer mechanism (e.g., an encrypted/compact copy-paste state code via `ScenEdit_InputBox` / HTML dialog) rather than `forCampaign = true` or fragile `io.open` disk files.
+
+---
+
+### 30.2 Campaign Editor, `.campaign` XML Schema & Runtime Lifecycle
+
+#### 1. `Command.CampaignEditorWindow` Controls & Workflow
+Opened via `MainForm.TSMI_Campaign` (*Create New* or *Load From File*):
+- `TSB_AddScenario` / `TSB_AddAttachment`: Add `.scen` missions or ordered campaign attachments (`CampaignItemType.ScenarioRecord = 0`, `CampaignItemType.AttachmentRecord = 1`).
+- `TSB_MoveUp` / `TSB_MoveDown` / `TSB_RemoveSelected`: Reorder or delete items in `DGV_CampaignItems`.
+- `TSTB_PassScore` + `TSL_SetScore`: Set the integer `PassScore` required to unlock the next scenario when the current scenario ends. Zero and **negative** `PassScore` values are valid and used in official campaigns (e.g., *Kashmir Fire* `-20`, *The Silent Service* `-50`, *Tides of War* `0`/`1`).
+- `TSB_Description` / `TSB_CampaignEnding`: Set intro and victory ending text. Both support inline HTML (including `<link rel="stylesheet" href="...css" />`) or `[LOADDOC]relative_path.html[/LOADDOC]` (stored in the campaign folder).
+- `ChangeScenID`: Regenerates/updates the `<ID>` GUID for a scenario entry.
+- `TSB_Save`: Saves `<CampaignName>.campaign` in the campaign directory. A matching `<CampaignName>.png` (**`280 × 135 px` PNG**, verified across all official campaigns) in the same folder acts as the campaign banner.
+
+#### 2. `.campaign` XML Schema
+Verified across stock campaigns (`Chains Of War.campaign`, `Northern Inferno.campaign`, `Tides of War.campaign`, `kamppis.campaign`):
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<Campaign>
+    <ID>guid-for-campaign</ID>
+    <Name>Campaign Title</Name>
+    <Description>[LOADDOC]Intro.html[/LOADDOC]</Description>
+    <EndingText>[LOADDOC]CampaignEnd.html[/LOADDOC]</EndingText>
+    <Items>
+        <Attachment>
+            <Name>Local Video: Intro.wmv</Name>
+            <ID>attachment-guid</ID>
+        </Attachment>
+        <Scenario>
+            <Name>Scenario 1 Display Name</Name>
+            <ID>scenario-1-guid</ID>
+            <File>1. Scenario One.scen</File>
+            <PassScore>500</PassScore>
+        </Scenario>
+        <Scenario>
+            <Name>Scenario 2 Display Name</Name>
+            <ID>scenario-2-guid</ID>
+            <File>2. Scenario Two.scen</File>
+            <PassScore>750</PassScore>
+        </Scenario>
+    </Items>
+</Campaign>
+```
+
+#### 3. Supported `ScenAttachmentObject+AttachmentObjectType` Enum Values
+| Enum Member | Value | Notes |
+| :--- | :---: | :--- |
+| `MapOverlay_SingleImage` | `0` | Single-image map overlay |
+| `MapOverlay_Tiles` | `1` | Tiled map overlay |
+| `Audio` | `2` | Audio asset |
+| `LocalVideo` | `3` | Inter-mission `.wmv` / `.mp4` cutscene (used in *Northern Inferno*) |
+| `LuaScript` | `4` | Bundled Lua script (`ScenEdit_UseAttachment`) |
+| `Inst` | `5` | Facility/unit import template |
+| `localSound` | `6` | Local sound effect |
+| `localHTML` | `7` | Local HTML asset / briefing image |
+
+- **Attachment Packaging (`AttachmentRepoManager` & `desc.xml`):** `AttachmentRepoManager.MoveAttachmentsToLocalRepo` and `PackageScenarioForDistribution` bundle attachments into `<scenFolder>\attachments\<GUID>\` (or `AttachmentRepo\<GUID>\`) alongside a `desc.xml` manifest:
+  ```xml
+  <?xml version="1.0" encoding="utf-8"?>
+  <Attachment>
+      <Type>7</Type>
+      <Desc>Local HTML: samranges2.png</Desc>
+      <HFN>samranges2.png</HFN>
+  </Attachment>
+  ```
+
+#### 4. Duplicate Scenario GUID Trap (Critical Editor Pitfall)
+- When creating Scenario 2 by opening Scenario 1 and choosing **Save As**, CMO preserves the original scenario's internal `<ID>` GUID.
+- `Command_Core.Campaign.GetScenarioRecord(String ScenarioGUID)` and `Campaign.UpdateHistory(...)` match scenarios in `<Items>` by `<ID>` GUID. If two `.scen` entries share the same `<ID>` (observed in `Scenarios\OmaKamppis\kamppis.campaign`), progression, `PassScore` lookup (`GetCampaignScenarioPassScore`), and history tracking collide.
+- **Fix:** Always click **`ChangeScenID`** in `CampaignEditorWindow` (or assign a fresh GUID) after cloning a `.scen` via *Save As*.
+
+#### 5. Runtime Campaign Saves & History Files
+When playing a campaign (`Command.CampaignPlayWindow` $\rightarrow$ `Command.CampaignScenarioWindow`):
+- CMO assigns a unique `CampaignSessionID` GUID for that playthrough.
+- Intermediate checkpoints and end-of-mission saves are written in the campaign folder as `<CampaignSessionID>.save` (or `<CampaignSessionID>_YYYYMMDD_HHMMSS.save`).
+- `Campaign.UpdateHistory(theFileName, theCampaign, CurrentScenario)` writes `<CampaignSessionID>.xml` tracking completed missions:
+  ```xml
+  <Campaign>
+    <ID>...</ID>
+    <Name>...</Name>
+    <Scenarios>
+      <Scenario>
+        <Name>...</Name>
+        <FileName>...</FileName>
+        <ID>...</ID>
+        <Score>600</Score>
+        <PassScore>500</PassScore>
+        <CompletedOn>01/04/2026 0.00.00</CompletedOn>
+      </Scenario>
+    </Scenarios>
+  </Campaign>
+  ```
+- **Linear Progression Model:** `.campaign` progression is strictly linear from item to item gated by `Score >= PassScore` (`CampaignEnd` displays `EndingText` after the final scenario). Dynamic campaign "branching" or force carry-over is implemented inside Scenario 2+ startup Lua by reading `forCampaign = true` state written during Scenario 1+.
+
+---
+
+### 30.3 Campaign Key-Value Store (`forCampaign = true`) Internals & Best Practices
+
+#### 1. Engine Storage Architecture (`Command_Core.Scenario` & `Command_Core.Campaign`)
+CMO maintains **two separate XML-serialized KeyStores** on `Command_Core.Scenario`:
+- **`Scenario.LuaXml`** (`forCampaign = false`, default): Scenario-local store. Saved inside the `.scen` / `.save` file and wiped when advancing to the next scenario in a campaign.
+- **`Scenario.LuaXmlPassed`** (`forCampaign = true`): Campaign-wide store. Handed off across scenarios via `Command_Core.Campaign.LuaXml` and `Command.CampaignScenarioWindow.LuaXml` when transitioning between missions in an active campaign.
+
+#### 2. Complete Lua API (`Command_Core.Lua.LuaSandBox` & `VP_GetScenario()`)
+```lua
+-- Write / update (values are stored as strings; numbers convert via tostring)
+local status = ScenEdit_SetKeyValue(key, value, forCampaign) -- returns "saved", nil, or "Not in campaign mode"
+
+-- Read (returns string value, or "" empty string if missing)
+local val = ScenEdit_GetKeyValue(key, forCampaign)
+
+-- Clear single key (or pass "" to wipe ALL keys in that store!)
+local ok = ScenEdit_ClearKeyValue(key, forCampaign)
+
+-- Dump entire store as a Lua table { [key] = valueString }
+local tbl = ScenEdit_GetKeyStore(forCampaign)
+```
+Scenario campaign context properties via `local scen = VP_GetScenario()`:
+- `scen.InCampaignMode` (`Boolean`): `true` when loaded through a `.campaign` session (or a `.save` originating from one); `false` in standalone mode.
+- `scen.CampaignID` (`String`): Campaign GUID.
+- `scen.CampaignSessionID` (`String`): Current playthrough session GUID.
+- `scen.CampaignScore` (`Int32`): Cumulative campaign score.
+- `scen.GameMode` (`Byte`): `0 = SinglePlayer`, `1 = MultiPlayer`, `2 = ScenEdit`, `3 = MultiplayerScenEdit`, `4 = MonteCarlo`.
+
+#### 3. Key Naming, Value Types & Pitfalls
+- **XML Element Rules:** Keys are serialized as XML element tags. Use alphanumeric characters plus `_`, `-`, `.`; must start with a letter; **no spaces**; **never start with `xml` or `XML`**; case-sensitive.
+- **String Coercion & Empty-String Trap:** Missing keys return `""` (empty string), which is **truthy in Lua** (`if ScenEdit_GetKeyValue("X", true) then` is always true!). Always compare explicitly (`val ~= ""`) or wrap with `tonumber(val)`.
+- **Clear-All Hazard:** Calling `ScenEdit_ClearKeyValue("", true)` or `ScenEdit_ClearKeyValue("", false)` clears **every** key in that store.
+- **Single-Arg `print()` Trap:** Always format/concatenate into 1 string before calling `print(...)`.
+
+#### 4. Defensive Multi-Mission Patterns
+1. **Standalone vs. Campaign Guard:** Always check `VP_GetScenario().InCampaignMode` before writing/reading campaign keys so the `.scen` can be tested standalone without `"Not in campaign mode"` issues:
+   ```lua
+   local function SetCampKey(k, v)
+       local s = VP_GetScenario()
+       if s and s.InCampaignMode then
+           return ScenEdit_SetKeyValue(k, tostring(v), true)
+       end
+       return ScenEdit_SetKeyValue(k, tostring(v), false)
+   end
+   ```
+2. **One-Shot Import Guard in Scenario 2+:** Never rely solely on `Scenario is Loaded` (`IsRepeatable = true`) without a **scenario-local** (`forCampaign = false`) import guard, or reloading a mid-scenario save will re-delete sunk ships or re-apply battle damage:
+   ```lua
+   if ScenEdit_GetKeyValue("C28_SCEN2_IMPORTED", false) ~= "true" then
+       -- Read forCampaign = true state and delete/damage/restock units once
+       ApplyCampaignCarryOver()
+       ScenEdit_SetKeyValue("C28_SCEN2_IMPORTED", "true", false)
+   end
+   ```
+3. **Continuous Snapshotting (Not Just End-of-Scenario):** Write losses, hull damage %, and magazine/VLS expenditures to `forCampaign = true` keys on `Unit Destroyed` events, a periodic ticker, **and** scenario completion so a premature end or `ScenEdit_EndScenario()` never loses state.
+4. **Re-Forwarding Across 3+ Missions:** On Scenario 2 startup, after reading `forCampaign = true` keys from Scenario 1, explicitly re-write cumulative state back via `ScenEdit_SetKeyValue(k, v, true)` so Scenario 3+ is guaranteed to inherit cumulative history even if a scenario only modifies a subset of keys.
+5. **Testing `forCampaign = true` in the Scenario Editor:** Create a minimal `.campaign` file, launch it from the **Campaigns** menu, save the game (`.save`), and open that `.save` in **Scenario Editor** mode — the loaded session retains `InCampaignMode = true`, `CampaignID`, and `CampaignSessionID`, allowing interactive Lua Console testing of `forCampaign = true` calls.
+
+---
+
+### 30.4 Live-Verified WebView2 Outbound HTTPS $\rightarrow$ Lua Cloud Persistence Pattern
+Verified on live Commercial CMO (`Bv1.10 - Build 1900.24`) via `UI_CallAdvancedHTMLDialog`:
+1. **Outbound HTTPS `fetch()` Allowed from `NavigateToString` (`Origin: null`):**
+   - Embedded WebView2 inside `Command.AdvancedDialog` permits live `fetch("https://...")` requests to CORS-enabled HTTPS APIs (`Access-Control-Allow-Origin: *`).
+   - Note: `NavigateToString` runs under an opaque origin (`Origin: null`), so `localStorage`/`IndexedDB` throw `SecurityError` and `OPTIONS` preflight/CORS headers (`Access-Control-Allow-Origin: *`, `Access-Control-Allow-Methods`, `Access-Control-Allow-Headers: Content-Type`) are mandatory on the server.
+2. **Literal Single-Quote Wrapping in `return_table`:**
+   - When JS writes URI-encoded JSON to `<input type="hidden" name="cloud_payload">` and `<input type="hidden" name="sync_ok" value="true">`, `UI_CallAdvancedHTMLDialog` returns values wrapped in **literal single quotes** (e.g., `sync_ok = "'true'"`, `cloud_payload = "'%7B...%7D'"`).
+   - Always strip outer single quotes before `UrlDecode` and `JSON.parse`:
+     ```lua
+     local function CleanDialogField(v)
+         if not v then return "" end
+         return tostring(v):gsub("^'", ""):gsub("'$", "")
+     end
+     ```
+3. **Steam Workshop Cloud-Campaign Architecture:**
+   - Enables standalone `.scen` Steam Workshop releases to share campaign state (losses, damage, ammo, scores) via Firebase Cloud Functions / Realtime DB or Cloudflare Workers without `.campaign` files, external `.lua` files, or `io.open`.
+   - **No silent background HTTP:** Commercial CMO Lua has no headless HTTP/socket API (`Command.CommandSteam` does not expose SteamID to Lua), and `UI_CallAdvancedHTMLDialog` is modal/pausing. Track intra-mission state in scenario-local `ScenEdit_SetKeyValue(..., false)` and sync via two player-initiated modals: **End-of-Mission AAR Upload** (`POST`) and **Start-of-Mission HQ Sync** (`GET` via random Campaign Code or Callsign+PIN), with an offline copy-paste transfer-code fallback.
+4. **Live-Verified HTTPS Redirect & Input Scraping (Option 1A):**
+   - Verified on live Commercial CMO (`Bv1.10 - Build 1900.24`): calling `window.location.replace("https://...")` inside `UI_CallAdvancedHTMLDialog` navigates WebView2 from `NavigateToString` (`Origin: null`) to a real first-party HTTPS origin (tested with `https://httpbin.org/forms/post`, returning `pressed=OK` and `custname='PEtri'`).
+   - `Command.AdvancedDialog` still scrapes `<input>` elements from the navigated HTTPS page back into `return_table` (still wrapped in literal single quotes `'...'`).
+   - **Architectural Unlock:** Hosted sync UIs on Firebase Hosting gain full unpartitioned first-party `localStorage`/`IndexedDB` (persisted in `<CMO>\WebView Caches\EBWebView\` across separate `.scen` files and CMO restarts), same-origin API calls, and UI hotfixes without re-uploading `.scen` files. Pass Lua $\rightarrow$ HTTPS page data via the URL `#hash` fragment (not sent to HTTP servers; avoids Chromium cross-site `window.name` clearing).
+
+
+---
+
+## 31. Bulk Side Clearing (`ScenEdit_DeleteUnit`) & Emptied-Group CTD Quirk (Build 1900.24)
+
+### 1. Observed Crash Mechanism
+When bulk-deleting all units on a side in CMO (observed on Build `1900.24`), deleting member `Facility` (or `Ship`) units *before* their parent `Group` objects leaves emptied/zombie `Group` wrappers with zero members and a null `LeadElement`:
+* **Single-Unit Airbases (`Spain`, 0 Groups):** Deleting `Aircraft` → `Facility` → `Group` succeeded (`292` aircraft, `53` facilities, `0` groups, `remaining=0`).
+* **Multi-Unit Airbases (`Algeria`, 11 Airbase Groups):** Deleting `324` `Aircraft` and `340` `Facility` units (including all `229` member facilities of the 11 airbase groups) succeeded, and **CMO crashed immediately to desktop upon entering the `"Group"` deletion pass** while querying/deleting the now-emptied groups with `ScenEdit_DeleteUnit({ guid = grpGuid }, true)` on a stale `sideObj`.
+
+### 2. Root Causes
+1. **Deleting Group Members Individually Leaves Zombie Groups:** Removing every member of a multi-unit airbase or naval group does not cleanly purge the group entry before subsequent Lua calls, leaving `LeadElement = null` inside `Command_Core`.
+2. **Stale `sideObj` Across Bulk Deletions:** Holding a single `VP_GetSide(...)` wrapper across hundreds of deletions and then calling `sideObj:unitsBy("Group")` operates against mutated internal collections.
+3. **`includeMembers = true` on Non-Groups / Emptied Groups:** Calling the 2-argument form `ScenEdit_DeleteUnit({ guid = guid }, true)` on already-emptied groups (or non-group units) triggers an unhandled native/.NET exception inside `Command_Core` that bypasses Lua `pcall`.
+
+### 3. Safe Canonical Side-Clearing Pattern
+Always delete **`Aircraft` first**, then **intact `Group` objects with `includeMembers = true`**, then remaining standalone **`Ship` / `Submarine` / `Satellite` / `Facility`** units using the 1-argument `ScenEdit_DeleteUnit({ guid = guid })`, **re-fetching `VP_GetSide(...)` at the start of every pass**, and never calling `ScenEdit_DeleteUnit` on a `Group` in any fallback sweep:
+
+```lua
+local DELETE_ORDER = {
+    { unitType = "Aircraft",  includeMembers = false },
+    { unitType = "Group",     includeMembers = true  },
+    { unitType = "Ship",      includeMembers = false },
+    { unitType = "Submarine", includeMembers = false },
+    { unitType = "Satellite", includeMembers = false },
+    { unitType = "Facility",  includeMembers = false },
+}
+
+for _, pass in ipairs(DELETE_ORDER) do
+    local sideObj = VP_GetSide({ side = TARGET_SIDE }) -- Re-fetch every pass
+    local list = (sideObj and sideObj:unitsBy(pass.unitType)) or {}
+    for _, u in ipairs(list) do
+        if pass.includeMembers then
+            ScenEdit_DeleteUnit({ guid = u.guid }, true)
+        else
+            ScenEdit_DeleteUnit({ guid = u.guid })
+        end
+    end
+end
+```
+
+---
+
+## 32. Offline Terrain & Coastline Validation via `GIS\Terrain\SRTM30Plus\*.bgd`
+
+### 1. Problem
+`ScenEdit_AddUnit` aborts placement with:
+* `"This point appears to be underwater. Placement aborted!"` when placing land facilities near harbors/lagoons/peninsulas (even if Google Maps shows coastal dockland, because CMO evaluates ~30 arc-second ≈ 0.5 NM cells).
+* `"You cannot place a ship overland!"` when placing ships/submarines within ~0.5–2 NM of rugged coastlines, headlands, or small islands.
+
+### 2. Binary Grid Format (`*.bgd`)
+CMO stores global elevation/bathymetry tiles in `GIS\Terrain\SRTM30Plus\*.bgd` (MapWindow Binary Grid Data):
+* **Header:** `558` bytes total. The first `48` bytes unpack as little-endian `<iiddddii`:
+  * `ncols` (`int32`, typically `4800`)
+  * `nrows` (`int32`, typically `6000` or `5400`)
+  * `dx`, `dy` (`double`, `0.008333333333333333` deg = 30 arc-seconds)
+  * `xllcenter`, `yllcenter` (`double`, center of SW pixel, e.g., `-20 + dx/2`, `-10 + dy/2` in `w20n40.bgd`)
+  * `dataType` (`int32`, `1` = 32-bit signed integer meters), `nodata` (`int32`)
+* **Raster Payload:** Starts at byte `fileSize - (ncols * nrows * 4)` (`558`), stored **north-to-south (row 0 = northernmost)** as little-endian `int32` elevations in meters (`>= 0` = land, `< 0` = water/bathymetry).
+
+### 3. Python Lookup Helper
+```python
+class BGD:
+    def __init__(self, path):
+        self.f = open(path, "rb")
+        self.ncols, self.nrows, self.dx, self.dy, self.xll, self.yll, *_ = struct.unpack("<iiddddii", self.f.read(48))
+        self.hdr_size = os.path.getsize(path) - (self.ncols * self.nrows * 4)
+
+    def elev(self, lat, lon):
+        col = int(round((lon - self.xll) / self.dx))
+        row = self.nrows - 1 - int(round((lat - self.yll) / self.dy))
+        self.f.seek(self.hdr_size + (row * self.ncols + col) * 4)
+        return struct.unpack("<i", self.f.read(4))[0]
+```
+* **Placement Rules Verified Against CMO:**
+  * Land facilities (and every `COMPACT_OFFSETS` point + 1-cell margin): require `min_elev > 0` m.
+  * Water-placeable piers/docks: require `elev < 0` m.
+  * Ships & submarines: require `elev < 0` m, 3×3 neighborhood `max_elev < 0` m, and distance `>= 3.0 NM` from any cell with `elev >= 0` m (and `elev <= -50` m for submerged submarines).
+
+---
+
+## 33. DB3K Loadout Weapon Chain & Aviation Magazine Filtering
+
+### 1. Correct DB3K Join Path (`DataLoadoutWeapons` -> `DataWeaponRecord` -> `DataWeapon`)
+In `DB3K_519.db3`, **`DataLoadoutWeapons.ComponentID` does NOT point directly to `DataWeapon.ID`** — it points to **`DataWeaponRecord.ID`**:
+```sql
+SELECT dw.ID, dw.Name, dw.Type, dwr.DefaultLoad, dlw.Optional
+FROM DataLoadoutWeapons dlw
+JOIN DataWeaponRecord dwr ON dwr.ID = dlw.ComponentID
+JOIN DataWeapon dw        ON dw.ID  = dwr.ComponentID
+WHERE dlw.ID = <loadout_id>;
+```
+Using `dlw.ComponentID = dw.ID` directly yields bogus/unrelated weapons! Always join through `DataWeaponRecord`, and check `dw.Type IN (3001, 3002, 3003, 3004)` so required **targeting/FLIR/recon/datalink/EW pods (`3001`), drop/conformal tanks (`3002`/`3004`), and buddy stores (`3003`)** are stocked alongside missiles/bombs — CMO will block rearming a loadout if any non-optional store or pod is missing from the base/ship magazine.
+
+### 2. Shipboard `AviationMagazine` Caveat (`1298 Yu-7 [External Tubes]`)
+In `DataMagazine`, Chinese-designed frigates/corvettes (e.g., C28A `2976` and Type 056A `4977`) mark `1298 Yu-7 [External Tubes]` (`Capacity = 12`) with `AviationMagazine = 1`.
+* **Never trust `m.isaviationmagazine` alone** when provisioning embarked helicopter magazines, or `ScenEdit_AddWeaponToUnitMagazine` may pick the 12-slot torpedo tube magazine instead of the `10,000`-capacity `1302 Helicopter Magazine`.
+* Filter explicitly by verified aviation magazine DBID (`{ 1185, 1375, 1302, 342, 1371, 1504, 1612, 212 }`) or `capacity >= 1000`.
+
+### 3. Composite Airbase Bunker Provisioning (`unitlist`, `mag_guid` & `rawget` Sandbox Limit)
+* **`rawget` is `nil` in CMO's Lua Sandbox:** Calling `rawget(...)` inside CMO throws `attempt to call a nil value (global 'rawget')`. Furthermore, `unit.magazines[i]` uses lowercase `mag_guid` at runtime even though `CMO_Intellisense` stubs `mag_GUID`.
+* **Sandbox-Safe & LuaLS-Clean Pattern:** Read untyped or differently-cased wrapper properties via a `pcall` helper:
+  ```lua
+  local function SafeField(tbl, key)
+      if tbl == nil then return nil end
+      local ok, val = pcall(function() return tbl[key] end)
+      if ok then return val end
+      return nil
+  end
+  ```
+  Then resolve `mGuid = SafeField(m, "mag_guid") or SafeField(m, "mag_GUID")` and `memberGuids = SafeField(u, "unitlist") or (u.group and SafeField(u.group, "unitlist"))` (falling back to `sideObj:unitsBy("Facility")` matching `u.group.name == baseName`), and distribute `(targetQty - existingQty)` evenly across all member Ammo Bunkers (`325`/`322`).

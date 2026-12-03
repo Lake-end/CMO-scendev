@@ -68,11 +68,11 @@ Falklands Systems/
   * **Close Air Support (CAS):** +25% CP bonus when Attack/Fighter aircraft or Utility/Naval Utility helicopters operate inside the zone polygon.
   * **Naval Gunfire Support (NGFS):** +15% CP bonus when surface combatants (FFG/DDG) are present inside the coastal zone polygon.
   * **Global ISR (`ZONE_FALKLANDS_ISR`):** +25% global CP bonus when AEW (Wedgetail), MPA (Poseidon), or UAV assets operate within 100 NM of the islands.
-* **Base & Facility Handover (85%+ Threshold):** Once UK control hits 85%, the zone locks as `SECURED`, triggering a global Morale swing (+10% for Stanley/Pleasant, +5% for minor zones) and instantly re-flagging all enemy facilities—including hosted/embarked aircraft and boats—to the UK side.
-* **Argentine AI Counter-Offensive:** Evaluates daily. Has a 25% chance to launch a counter-push against any zone with >50% UK control. Injects +150 ARG CP, drops UK control by 10%, resets secured status, and physically spawns:
-  * 1x MANPADS Platoon at zone center.
-  * 1x Coastal SSM (Exocet) Battery (if coastal zone).
-  * 1x Mainland A-4AR Strike Flight 100 NM West, assigned to a dynamic zone patrol mission.
+* **Argentine AI Counter-Offensive:** Evaluates daily (25% chance per cycle). Launches a counter-push against any zone with >50% UK control. Injects +150 ARG CP (plus bonuses for spawned units), drops UK control by 10%, resets secured status, and physically spawns:
+  * **Dynamic Sector Reserves (CTFS Boons):** Draws available Spike ER ATGM teams, RBS 70 NG MANPADS, 40mm Bofors SPAAGs, and 155mm M109A5 SP howitzers from the zone's reserve pool.
+  * **Baseline Ambush Air Defense:** Deploys a local garrison MANPADS section if no reserve MANPADS remain.
+  * **Coastal SSM Interdiction:** 1x Coastal SSM (MM.40 Blk II Exocet) Battery (if coastal zone).
+  * **QRA CAS Bomb Raid:** 1x Mainland A-4AR Strike Flight inbound from the west, dynamically assigned to a zone air-to-ground patrol mission.
 
 ---
 
@@ -141,6 +141,9 @@ Threat spawns use verified DB3000 v519 database IDs:
 ```lua
 local DBID_ARG_MANPADS = 3913 -- SAM Plt (RBS 70 NG MANPADS x 3)
 local DBID_ARG_SSM     = 1677 -- SSM Bty (MM.40 Blk II Exocet)
+local DBID_ARG_SPIKE   = 3507 -- ATGM Plt (Rafael Spike ER x 2)
+local DBID_ARG_AAA     = 3613 -- AAA Section (40mm Bofors SPAAG x 2)
+local DBID_ARG_ARTY    = 408  -- Arty Bty (155mm/39 M109A5 SP Howitzer)
 local DBID_ARG_STRIKE  = 73   -- A-4AR Fightinghawk
 local DBID_ARG_LOADOUT = 117  -- Mk82 LDGP, Long-Range (4x 500lb Bombs)
 ```

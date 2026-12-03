@@ -8,10 +8,10 @@ This document translates the player experience vision outlined in [Scenario-game
 
 | Subsystem | Folder / Component | Status | Description |
 | :--- | :--- | :--- | :--- |
-| **CTFS** | `Falklands Systems/CTFS/` | **Complete (v12)** | Task Force Selector modal UI, point economy (1 pt = 5h), fleet spawning at `FLEET_SPAWN1-5`, escalation matrix. |
+| **CTFS** | `Falklands Systems/CTFS/` | **Complete (v19)** | Task Force Selector modal UI, point economy (1 pt = 5h), fleet spawning at `FLEET_SPAWN1-5`, escalation matrix. |
 | **DWE** | `Falklands Systems/DWE/` | **Complete (v13)** | Dynamic weather zones, sea state deck limits (SS $\ge$ 6), native engine sync, HTML METOC SITREPs. |
-| **REE** | `Falklands Systems/REE/` | **Complete (v16)** | 30-event randomized narrative and operational engine, verified DB3000 v519 threat/distress/false-contact DBIDs, decoupled casualty resolution, media embeds. |
-| **GCE** | `Falklands Systems/GCE/` | **Complete (v7 / v4)** | 11 ground zones, NLua 3-arg `unitsBy` pre-filter (<0.05 ms when 0 troops deployed), hourly math loop, supply tether, combat multipliers (CAS/NGFS/ISR), AI counter-offensive with authentic Exocet coastal battery (DBID 1677) and A-4AR bomb strikes. |
+| **REE** | `Falklands Systems/REE/` | **Complete (v17)** | 30-event randomized narrative and operational engine, verified DB3000 v519 threat/distress/false-contact DBIDs, decoupled casualty resolution, media embeds. |
+| **GCE** | `Falklands Systems/GCE/` | **Complete (v7 / v6)** | 11 ground zones, NLua 3-arg `unitsBy` pre-filter (<0.05 ms when 0 troops deployed), hourly math loop, supply tether, combat multipliers (CAS/NGFS/ISR), AI counter-offensive with authentic Exocet coastal battery (DBID 1677) and A-4AR bomb strikes. |
 | **Loss Tracker** | `Falklands Systems/GCE/` | **Complete (v5)** | Tracks UK asset loss score against the 250-point political withdrawal fail-state threshold. |
 | **NSAP** | `Falklands Systems/NSAP/` | **Complete (v28)** | Neutral Sea & Air Provisioner: verified DB3000 v519 civilian shipping hulls (container/bulker/tanker/RoRo/trawlers/research), commercial airliners & passenger loadouts, marine biologics, native RTB autopilot (no waypoint circling), confirmed scenario gateway GUIDs, pure geographic distance-based fleet clustering (name/disband agnostic), forward MPA reconnaissance shipping, concurrent domain quota spawning (30/30/15, total 75). |
 | **Event Wiring Guide** | `Reference files/` | **Complete** | Master wiring guide for all 10 scenario events, triggers, milestone unlocks, and special actions in [cmo-event-wiring-guide.md](file:///d:/SteamLibrary/steamapps/common/Command%20-%20Modern%20Operations/Lua/Development/Global/Falklands%20Systems/Reference%20files/cmo-event-wiring-guide.md). |
@@ -21,6 +21,7 @@ This document translates the player experience vision outlined in [Scenario-game
 | **Threat AI & IADS** | New subsystem | **Pending** | Argentine mainland strike coordinator, CAP rotations, radar blinking, satellite passes, SSK ambushes. |
 | **Mine Warfare** | New subsystem | **Pending** | Bay-class USV minesweeper mothership operations, MDM-5 minefield neutralization at landing bays. |
 | **Campaign Summary** | New subsystem | **Pending** | Interactive HTML after-action report (AAR) inspired by *Sea Power: Pacific Strike 85*. |
+| **Objective Tracker** | `Falklands Systems/OT/` | **Complete (v4)** | Tactical C2 Directive & Logistics HUD: 4-phase campaign objectives, Ascension multi-commodity logistics, autonomous smart evaluators, dual-interface (Special Action modal + second-screen companion HTML). |
 
 ---
 
@@ -96,9 +97,10 @@ This document translates the player experience vision outlined in [Scenario-game
 
 ## 4. Ascension Island Mid-Way Staging Operations
 
-- [ ] **4.1 Arrival Detection & Staging Trigger**
-  - [ ] Define polygon reference point zone `ZONE_ASCENSION_STAGING` around Wideawake Airfield and anchorages.
-  - [ ] Trigger arrival logic when flagship and primary auxiliaries enter the zone.
+- [ ] **4.1 Arrival Detection & Staging Triggers**
+  - [ ] Define polygon reference point zone `AREA_ASCENSION_BOX` around Wideawake Airfield and anchorages.
+  - [ ] Trigger carrier arrival milestone (`UK_CARRIER_ARRIVES_ASCENSION = "true"`) when flagship `HMS Queen Elizabeth` enters zone.
+  - [ ] Trigger amphibious arrival milestone (`UK_BAYCLASS_ARRIVES_ASCENSION = "true"`) when `RFA Lyme Bay` enters zone.
 - [ ] **4.2 Ascension Staging & Combat Reorganization Delay**
   - [ ] Implement interactive Staging Dialog offering choices:
     - [ ] *Hasty Reorganization (48 hours)*: Minimal turnaround, partial stores restow, small GCE supply penalty.
@@ -129,6 +131,7 @@ This document translates the player experience vision outlined in [Scenario-game
 - [ ] **5.3 UK High-Value ISR Platform Integrations**
   - [ ] Link physical flight time of E-7A Wedgetail (AEW&C), RC-135W Rivet Joint (SIGINT), P-8A Poseidon (MPA), and Protector RG1 (MALE UAV) within `ZONE_FALKLANDS_ISR` directly to GCE bonus multipliers.
   - [ ] SIGINT emitter identification: RC-135 flights reveal exact locations and DBIDs of Argentine radar batteries on the islands.
+  - [ ] Insert special forces teams on the Islands with submarines (new CMO version now supports submarine cargo operations)
 
 ---
 

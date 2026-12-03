@@ -1,5 +1,5 @@
 -- =============================================================================
--- CTFS (Carrier Task Force Selector) - Master Backend Engine (Falklands 2027) v12
+-- CTFS (Carrier Task Force Selector) - Master Backend Engine (Falklands 2027) v19
 -- =============================================================================
 -- USAGE AND BORROWING:
 -- If you utilize this engine or its core functions in your own public scenario,
@@ -177,25 +177,52 @@ end
 -- CONFIGURATION & DATABASE DEFINITIONS (DB3000)
 -- =============================================================================
 CTFS.DB_ARG = {
-    RBS70       = 3913,  -- RBS 70 NG MANPADS
-    ExocetSSM   = 4532,  -- Coastal SSM Battery (MM.40 Blk III)
-    SpyderSR    = 3010,  -- SPYDER-SR SAM Battery
-    SpyderMR    = 4037,  -- SPYDER-MR SAM Battery
-    Submarine   = 671,   -- Chang Bogo Type 209-1200
+    RBS70       = 3913,  -- RBS 70 NG MANPADS (Facility)
+    ExocetSSM   = 4532,  -- Coastal SSM Battery (MM.40 Blk III Exocet)
+    SeaBreaker  = 3416,  -- Coastal SSM Battery (IAI Sea Breaker)
+    SpyderSR    = 3010,  -- SPYDER-SR SAM Battery (Python-5 / Derby)
+    SpyderMR    = 4037,  -- SPYDER-MR SAM Battery (Derby-ER)
+    Patriot     = 1023,  -- MIM-104 Patriot PAC-2 "Yahalom" SAM Battery
+    TPS77       = 1349,  -- AN/TPS-77 3D Long-Range Air Search Radar
+    HawkXXI     = 789,   -- HAWK XXI SAM Battery
+    Submarine   = 671,   -- Chang Bogo Type 209-1200 Submarine
+    Intrepida   = 23,    -- Intrépida-Class Fast Attack Craft (Gabriel V)
+    CanalBeagle = 2704,  -- Drone Carrier ARA Canal Beagle
     Fighter     = 7227,  -- F-16AM Falcon MLU
-    Fighter_A2A = 33847, -- F-16AM A2A Loadout
-    Fighter_A2G = 33848, -- F-16AM A2G Strike Loadout
-    Mine        = 3406   -- MDM-5 Naval Mine
+    Fighter_A2A = 33847, -- F-16AM A2A CAP Loadout
+    Fighter_A2G = 33848, -- F-16AM A2G Precision Strike Loadout
+    Pucara      = 142,   -- IA-58 Pucará Fénix / EMB-312 Tucano
+    Pucara_COIN = 7305,  -- Pucará Armed Recon / COIN Loadout
+    Bell412     = 2225,  -- Bell 412EP Utility Helicopter
+    HueyII      = 6309,  -- UH-1H Huey II Transport Helicopter
+    Mine        = 3406,  -- MDM-5 Naval Bottom Mine
+    SpikeER     = 3507,  -- Spike ER ATGM Team (Platoon)
+    Bofors      = 3613,  -- 40mm/70 Bofors AAA / SPAAG
+    M109        = 408    -- 155mm M109A5 Self-Propelled Howitzer
 }
 
 CTFS.COORDS = {
     Stanley_Canopus    = { latitude = "-51.6894", longitude = "-57.7833" }, -- SR Spyder
     Stanley_Tumbledown = { latitude = "-51.6969", longitude = "-57.9631" }, -- MR Spyder
-    Stanley_Port       = { latitude = "-51.6972", longitude = "-57.8897" }, -- RBS 70 NG
+    Stanley_Port       = { latitude = "-51.6972", longitude = "-57.8897" }, -- Static RBS 70 NG
     Chokepoint1        = { latitude = "-51.4653", longitude = "-59.1361" }, -- Fanning Head (SSM & Mines)
-    SubPatrol1         = { latitude = "-49.2500", longitude = "-57.5000" }, -- ARA Salta
-    SubPatrol2         = { latitude = "-49.8000", longitude = "-55.2000" }, -- ARA San Luis
-    Pleasant           = { latitude = "-51.8220", longitude = "-58.4460" }  -- Mount Pleasant Airport
+    SubPatrol1         = { latitude = "-49.2500", longitude = "-57.5000" }, -- Baseline Sub (Patrol 1)
+    SubPatrol2         = { latitude = "-49.8000", longitude = "-55.2000" }, -- ARA Salta (Patrol 2)
+    SubPatrol3         = { latitude = "-50.5000", longitude = "-59.5000" }, -- ARA San Luis (Patrol 3)
+    Pleasant           = { latitude = "-51.8220", longitude = "-58.4460" }, -- Mount Pleasant Airport
+    FAC_SoundSouth     = { latitude = "-52.1500", longitude = "-59.3500" }, -- South Falkland Sound (FAC Patrol)
+    CanalBeagle        = { latitude = "-53.1500", longitude = "-59.0000" }, -- 50 NM South of Sea Lion (Beagle Patrol)
+    SeaLion            = { latitude = "-52.4874", longitude = "-59.8213" }, -- Sea Lion Island (Sea Breaker SSM)
+    PebbleIsland       = { latitude = "-51.3299", longitude = "-60.1439" }, -- Pebble Island (Sea Breaker SSM)
+    MountLow           = { latitude = "-51.9339", longitude = "-57.8009" }, -- Mount Low (Sea Breaker SSM)
+    GooseGreen         = { latitude = "-51.8280", longitude = "-58.9720" }, -- Goose Green Isthmus (SPYDER-MR)
+    CowBay             = { latitude = "-51.4800", longitude = "-57.8500" }, -- Cow Bay / Volunteer Bay (Mines)
+    FoxBay             = { latitude = "-51.9800", longitude = "-60.0500" }, -- Fox Bay (Mines)
+    PortHoward         = { latitude = "-51.6100", longitude = "-59.5200" }, -- Port Howard (Mines / HAWK)
+    SoundNorthChoke    = { latitude = "-51.3500", longitude = "-59.2000" }, -- Falkland Sound North (Mines)
+    SoundSouthChoke    = { latitude = "-52.3000", longitude = "-59.4000" }, -- Falkland Sound South (Mines)
+    BerkeleySound      = { latitude = "-51.5500", longitude = "-57.8200" }, -- Berkeley Sound Choke (Mines)
+    TealInlet          = { latitude = "-51.5300", longitude = "-58.4400" }  -- Salvador / Teal Inlet (Mines)
 }
 
 -- =============================================================================
@@ -582,6 +609,8 @@ local function ReadLocalFile(filename, debugLog)
     -- Extract bare filename if a subpath was passed
     local bareName = filename:match("([^\\/]+)$") or filename
 
+    local isDev = IsDevMode()
+
     local candidates = {
         -- Scenario Attachments relative to _scenariofolder_
         scenFolder .. "Attachments\\CTFS\\" .. bareName,
@@ -592,17 +621,19 @@ local function ReadLocalFile(filename, debugLog)
         -- Relative to CMO root (Command - Modern Operations)
         "Attachments\\CTFS\\" .. bareName,
         "attachments\\CTFS\\" .. bareName,
-        "Lua\\Development\\Global\\Falklands Systems\\CTFS\\" .. bareName,
-        "Development\\Global\\Falklands Systems\\CTFS\\" .. bareName,
-        "Global\\Falklands Systems\\CTFS\\" .. bareName,
-        "Falklands Systems\\CTFS\\" .. bareName,
-        "CTFS\\" .. bareName,
-        bareName,
-
-        -- Absolute development path fallback
-        "d:\\SteamLibrary\\steamapps\\common\\Command - Modern Operations\\Lua\\Development\\Global\\Falklands Systems\\CTFS\\" ..
-        bareName
     }
+
+    -- LOCAL DEVELOPMENT PATHS: ONLY queried when FALKL_DEV_MODE is true!
+    -- When FALKL_DEV_MODE is false, developer paths are completely omitted to accurately simulate the Steam Workshop experience.
+    if isDev then
+        table.insert(candidates, "Lua\\Development\\Global\\Falklands Systems\\CTFS\\" .. bareName)
+        table.insert(candidates, "Development\\Global\\Falklands Systems\\CTFS\\" .. bareName)
+        table.insert(candidates, "Global\\Falklands Systems\\CTFS\\" .. bareName)
+        table.insert(candidates, "Falklands Systems\\CTFS\\" .. bareName)
+        table.insert(candidates, "CTFS\\" .. bareName)
+        table.insert(candidates, bareName)
+        table.insert(candidates, "d:\\SteamLibrary\\steamapps\\common\\Command - Modern Operations\\Lua\\Development\\Global\\Falklands Systems\\CTFS\\" .. bareName)
+    end
 
     local tested = {}
     for _, candidate in ipairs(candidates) do
@@ -798,127 +829,407 @@ end
 -- ARGENTINE ESCALATION MATRIX (argentine-boons.md)
 -- =============================================================================
 function CTFS.ApplyArgentineBoons(points)
-    -- Phase 1: 10 - 25 pts (Early Warnings)
-    if points >= 10 then
-        ScenEdit_AddUnit({
-            type = "Facility",
-            side = "Argentina",
-            dbid = CTFS.DB_ARG.SpyderSR,
-            name = "SPYDER-SR Bty (Stanley Canopus)",
-            latitude = CTFS.COORDS.Stanley_Canopus.latitude,
-            longitude = CTFS.COORDS.Stanley_Canopus.longitude
-        })
-    end
-    if points >= 20 then
-        -- 2x F-16AM CAP Fighters at Mount Pleasant
-        ScenEdit_AddUnit({
-            type = "Aircraft",
-            side = "Argentina",
-            dbid = CTFS.DB_ARG.Fighter,
-            loadoutid = CTFS.DB_ARG.Fighter_A2A,
-            name = "ARG F-16AM CAP #1",
-            latitude = CTFS.COORDS.Pleasant.latitude,
-            longitude = CTFS.COORDS.Pleasant.longitude,
-            altitude = 10000
-        })
-        ScenEdit_AddUnit({
-            type = "Aircraft",
-            side = "Argentina",
-            dbid = CTFS.DB_ARG.Fighter,
-            loadoutid = CTFS.DB_ARG.Fighter_A2A,
-            name = "ARG F-16AM CAP #2",
-            latitude = CTFS.COORDS.Pleasant.latitude,
-            longitude = CTFS.COORDS.Pleasant.longitude,
-            altitude = 10000
-        })
-    end
-
-    -- Phase 2: 26 - 50 pts (Entrenchment)
-    if points >= 30 then
-        ScenEdit_AddUnit({
-            type = "Facility",
-            side = "Argentina",
-            dbid = CTFS.DB_ARG.ExocetSSM,
-            name = "Coastal Exocet SSM Bty (Fanning Head)",
-            latitude = CTFS.COORDS.Chokepoint1.latitude,
-            longitude = CTFS.COORDS.Chokepoint1.longitude
-        })
-    end
-    if points >= 40 then
-        SpawnMinefield("Argentina", CTFS.DB_ARG.Mine, CTFS.COORDS.Chokepoint1.latitude, CTFS.COORDS.Chokepoint1
-            .longitude, 15, 2.0)
-    end
-    if points >= 50 then
-        ScenEdit_SetSideOptions({ side = "Argentina", proficiency = "Veteran" })
-    end
-
-    -- Phase 3: 51 - 75 pts (Regional Support)
-    if points >= 60 then
-        ScenEdit_AddUnit({
-            type = "Facility",
-            side = "Argentina",
-            dbid = CTFS.DB_ARG.SpyderMR,
-            name = "SPYDER-MR Bty (Stanley Tumbledown)",
-            latitude = CTFS.COORDS.Stanley_Tumbledown.latitude,
-            longitude = CTFS.COORDS.Stanley_Tumbledown.longitude
-        })
-    end
-    if points >= 70 then
-        ScenEdit_AddUnit({
+    -- =========================================================================
+    -- Phase 0: Baseline Forces (0+ pts / Day 0: Standing Watch at Scenario Start)
+    -- =========================================================================
+    -- 1. Subsurface Fleet (COFS): ARA Santa Cruz on standing patrol
+    local sub1 = ScenEdit_GetUnit({ side = "Argentina", name = "ARA Santa Cruz (Type 209)" })
+    if not sub1 then
+        sub1 = ScenEdit_AddUnit({
             type = "Submarine",
             side = "Argentina",
             dbid = CTFS.DB_ARG.Submarine,
-            name = "ARA Salta (Type 209)",
+            name = "ARA Santa Cruz (Type 209)",
             latitude = CTFS.COORDS.SubPatrol1.latitude,
             longitude = CTFS.COORDS.SubPatrol1.longitude
         })
     end
-    if points >= 75 then
-        ScenEdit_AddUnit({
-            type = "Submarine",
-            side = "Argentina",
-            dbid = CTFS.DB_ARG.Submarine,
-            name = "ARA San Luis (Type 209)",
-            latitude = CTFS.COORDS.SubPatrol2.latitude,
-            longitude = CTFS.COORDS.SubPatrol2.longitude
-        })
+    if sub1 then
+        pcall(function()
+            ScenEdit_AssignUnitToMission(sub1.guid or sub1.name, "SUB PATROL 1")
+        end)
     end
 
-    -- Phase 4: 76 - 100 pts (Maximum Readiness)
-    if points >= 80 then
-        ScenEdit_AddUnit({
-            type = "Aircraft",
-            side = "Argentina",
-            dbid = CTFS.DB_ARG.Fighter,
-            loadoutid = CTFS.DB_ARG.Fighter_A2G,
-            name = "ARG Mainland Strike Flight #1",
-            latitude = CTFS.COORDS.Chokepoint1.latitude,
-            longitude = tostring(tonumber(CTFS.COORDS.Chokepoint1.longitude) - 2.0),
-            altitude = 5000
-        })
-        ScenEdit_AddUnit({
-            type = "Aircraft",
-            side = "Argentina",
-            dbid = CTFS.DB_ARG.Fighter,
-            loadoutid = CTFS.DB_ARG.Fighter_A2G,
-            name = "ARG Mainland Strike Flight #2",
-            latitude = CTFS.COORDS.Chokepoint1.latitude,
-            longitude = tostring(tonumber(CTFS.COORDS.Chokepoint1.longitude) - 2.1),
-            altitude = 5000
-        })
+    -- 2. Defensive Littoral Minefields (45x MDM-5 Bottom Mines across 3 Chokepoints)
+    local baselineMinesLaid = ScenEdit_GetKeyValue("CTFS_MINES_BASELINE_LAID")
+    if baselineMinesLaid ~= "true" then
+        SpawnMinefield("Argentina", CTFS.DB_ARG.Mine, CTFS.COORDS.Chokepoint1.latitude, CTFS.COORDS.Chokepoint1.longitude, 15, 2.0)
+        SpawnMinefield("Argentina", CTFS.DB_ARG.Mine, CTFS.COORDS.BerkeleySound.latitude, CTFS.COORDS.BerkeleySound.longitude, 15, 2.0)
+        SpawnMinefield("Argentina", CTFS.DB_ARG.Mine, CTFS.COORDS.TealInlet.latitude, CTFS.COORDS.TealInlet.longitude, 15, 2.0)
+        ScenEdit_SetKeyValue("CTFS_MINES_BASELINE_LAID", "true")
     end
-    if points >= 95 then
+
+    -- 3. Strategic Air Defense Umbrella at Mount Pleasant (Patriot PAC-2 + AN/TPS-77)
+    local patriot = ScenEdit_GetUnit({ side = "Argentina", name = "MIM-104 Patriot PAC-2 Yahalom (Mount Pleasant)" })
+    if not patriot then
         ScenEdit_AddUnit({
             type = "Facility",
             side = "Argentina",
-            dbid = CTFS.DB_ARG.RBS70,
-            name = "RBS 70 NG MANPADS (Stanley Port)",
-            latitude = CTFS.COORDS.Stanley_Port.latitude,
-            longitude = CTFS.COORDS.Stanley_Port.longitude
+            dbid = CTFS.DB_ARG.Patriot,
+            name = "MIM-104 Patriot PAC-2 Yahalom (Mount Pleasant)",
+            latitude = CTFS.COORDS.Pleasant.latitude,
+            longitude = CTFS.COORDS.Pleasant.longitude
         })
     end
+
+    local radar = ScenEdit_GetUnit({ side = "Argentina", name = "AN/TPS-77 3D Radar (Mount Pleasant)" })
+    if not radar then
+        ScenEdit_AddUnit({
+            type = "Facility",
+            side = "Argentina",
+            dbid = CTFS.DB_ARG.TPS77,
+            name = "AN/TPS-77 3D Radar (Mount Pleasant)",
+            latitude = tostring(tonumber(CTFS.COORDS.Pleasant.latitude) + 0.01),
+            longitude = tostring(tonumber(CTFS.COORDS.Pleasant.longitude) + 0.01)
+        })
+    end
+
+    -- =========================================================================
+    -- Phase 1: Early Warnings (0 - 25 pts / 0 - 5 Days)
+    -- =========================================================================
+    if points >= 5 then
+        -- 2x Intrépida-Class Fast Attack Craft (Gabriel V SSM) on FAC PATROL
+        local fac1 = ScenEdit_GetUnit({ side = "Argentina", name = "ARA Intrepida (P 85)" })
+        if not fac1 then
+            fac1 = ScenEdit_AddUnit({
+                type = "Ship",
+                side = "Argentina",
+                dbid = CTFS.DB_ARG.Intrepida,
+                name = "ARA Intrepida (P 85)",
+                latitude = CTFS.COORDS.FAC_SoundSouth.latitude,
+                longitude = CTFS.COORDS.FAC_SoundSouth.longitude
+            })
+        end
+        local fac2 = ScenEdit_GetUnit({ side = "Argentina", name = "ARA Indomita (P 86)" })
+        if not fac2 then
+            fac2 = ScenEdit_AddUnit({
+                type = "Ship",
+                side = "Argentina",
+                dbid = CTFS.DB_ARG.Intrepida,
+                name = "ARA Indomita (P 86)",
+                latitude = tostring(tonumber(CTFS.COORDS.FAC_SoundSouth.latitude) - 0.02),
+                longitude = tostring(tonumber(CTFS.COORDS.FAC_SoundSouth.longitude) - 0.02)
+            })
+        end
+        pcall(function()
+            if fac1 then ScenEdit_AssignUnitToMission(fac1.guid or fac1.name, "FAC PATROL") end
+            if fac2 then ScenEdit_AssignUnitToMission(fac2.guid or fac2.name, "FAC PATROL") end
+        end)
+    end
+
+    if points >= 10 then
+        -- 1x SPYDER-SR SAM Battery (Stanley Canopus)
+        local spyderSR = ScenEdit_GetUnit({ side = "Argentina", name = "SPYDER-SR Bty (Stanley Canopus)" })
+        if not spyderSR then
+            ScenEdit_AddUnit({
+                type = "Facility",
+                side = "Argentina",
+                dbid = CTFS.DB_ARG.SpyderSR,
+                name = "SPYDER-SR Bty (Stanley Canopus)",
+                latitude = CTFS.COORDS.Stanley_Canopus.latitude,
+                longitude = CTFS.COORDS.Stanley_Canopus.longitude
+            })
+        end
+    end
+
+    if points >= 20 then
+        -- 2x F-16AM CAP Fighters at Mount Pleasant
+        local cap1 = ScenEdit_GetUnit({ side = "Argentina", name = "ARG F-16AM CAP #1" })
+        if not cap1 then
+            ScenEdit_AddUnit({
+                type = "Aircraft",
+                side = "Argentina",
+                dbid = CTFS.DB_ARG.Fighter,
+                loadoutid = CTFS.DB_ARG.Fighter_A2A,
+                name = "ARG F-16AM CAP #1",
+                latitude = CTFS.COORDS.Pleasant.latitude,
+                longitude = CTFS.COORDS.Pleasant.longitude,
+                altitude = 10000
+            })
+        end
+        local cap2 = ScenEdit_GetUnit({ side = "Argentina", name = "ARG F-16AM CAP #2" })
+        if not cap2 then
+            ScenEdit_AddUnit({
+                type = "Aircraft",
+                side = "Argentina",
+                dbid = CTFS.DB_ARG.Fighter,
+                loadoutid = CTFS.DB_ARG.Fighter_A2A,
+                name = "ARG F-16AM CAP #2",
+                latitude = CTFS.COORDS.Pleasant.latitude,
+                longitude = CTFS.COORDS.Pleasant.longitude,
+                altitude = 10000
+            })
+        end
+    end
+
+    if points >= 25 then
+        -- Drone Carrier ARA Canal Beagle (Costa Sur-Class) 50 NM South of Sea Lion
+        local beagle = ScenEdit_GetUnit({ side = "Argentina", name = "ARA Canal Beagle (B 3) [Drone Carrier]" })
+        if not beagle then
+            beagle = ScenEdit_AddUnit({
+                type = "Ship",
+                side = "Argentina",
+                dbid = CTFS.DB_ARG.CanalBeagle,
+                name = "ARA Canal Beagle (B 3) [Drone Carrier]",
+                latitude = CTFS.COORDS.CanalBeagle.latitude,
+                longitude = CTFS.COORDS.CanalBeagle.longitude
+            })
+        end
+        if beagle then
+            pcall(function()
+                ScenEdit_AssignUnitToMission(beagle.guid or beagle.name, "BEAGLE PATROL")
+            end)
+        end
+    end
+
+    -- =========================================================================
+    -- Phase 2: Entrenchment (26 - 50 pts / 5 - 10 Days)
+    -- =========================================================================
+    if points >= 30 then
+        -- Coastal Exocet SSM Battery (Fanning Head)
+        local exo = ScenEdit_GetUnit({ side = "Argentina", name = "Coastal Exocet SSM Bty (Fanning Head)" })
+        if not exo then
+            ScenEdit_AddUnit({
+                type = "Facility",
+                side = "Argentina",
+                dbid = CTFS.DB_ARG.ExocetSSM,
+                name = "Coastal Exocet SSM Bty (Fanning Head)",
+                latitude = CTFS.COORDS.Chokepoint1.latitude,
+                longitude = CTFS.COORDS.Chokepoint1.longitude
+            })
+        end
+    end
+
+    if points >= 35 then
+        -- 3x Coastal Sea Breaker SSM Batteries (Sea Lion Island, Pebble Island, Mount Low)
+        local sbSites = {
+            { name = "Coastal Sea Breaker Bty #1 (Sea Lion Island)", coords = CTFS.COORDS.SeaLion },
+            { name = "Coastal Sea Breaker Bty #2 (Pebble Island)",   coords = CTFS.COORDS.PebbleIsland },
+            { name = "Coastal Sea Breaker Bty #3 (Mount Low)",       coords = CTFS.COORDS.MountLow }
+        }
+        for _, site in ipairs(sbSites) do
+            local existing = ScenEdit_GetUnit({ side = "Argentina", name = site.name })
+            if not existing then
+                ScenEdit_AddUnit({
+                    type = "Facility",
+                    side = "Argentina",
+                    dbid = CTFS.DB_ARG.SeaBreaker,
+                    name = site.name,
+                    latitude = site.coords.latitude,
+                    longitude = site.coords.longitude
+                })
+            end
+        end
+    end
+
+    if points >= 40 then
+        -- 15x MDM-5 Naval Bottom Mines across Cow Bay and Volunteer Bay approaches
+        local cowBayMines = ScenEdit_GetKeyValue("CTFS_MINES_COWBAY_LAID")
+        if cowBayMines ~= "true" then
+            SpawnMinefield("Argentina", CTFS.DB_ARG.Mine, CTFS.COORDS.CowBay.latitude, CTFS.COORDS.CowBay.longitude, 15, 2.0)
+            ScenEdit_SetKeyValue("CTFS_MINES_COWBAY_LAID", "true")
+        end
+    end
+
+    if points >= 45 then
+        -- 1x SPYDER-MR SAM Battery (Goose Green Isthmus)
+        local spyderMR1 = ScenEdit_GetUnit({ side = "Argentina", name = "SPYDER-MR Bty (Goose Green)" })
+        if not spyderMR1 then
+            ScenEdit_AddUnit({
+                type = "Facility",
+                side = "Argentina",
+                dbid = CTFS.DB_ARG.SpyderMR,
+                name = "SPYDER-MR Bty (Goose Green)",
+                latitude = CTFS.COORDS.GooseGreen.latitude,
+                longitude = CTFS.COORDS.GooseGreen.longitude
+            })
+        end
+
+        -- Dynamic Reserve Pool: Spike ER Anti-Armor Teams (2x per Coastal Zone across 8 sectors)
+        local coastalZones = {
+            "ZONE_SAN_CARLOS", "ZONE_BLUFF_COVE", "ZONE_FALKLAND_SOUND",
+            "ZONE_PORT_HOWARD", "ZONE_FOX_BAY", "ZONE_TEAL_INLET",
+            "ZONE_PEBBLE_ISLAND", "ZONE_STANLEY"
+        }
+        for _, z in ipairs(coastalZones) do
+            ScenEdit_SetKeyValue("GCE_RES_" .. z .. "_SPIKE", "2")
+        end
+        if CTFS.DEBUG_MODE then
+            print("[CTFS DEV] Dynamic Reserves Allocated: 16x Spike ER teams distributed across 8 coastal zones.")
+        end
+    end
+
+    if points >= 50 then
+        -- Argentine Side Proficiency Upgrade -> Veteran
+        ScenEdit_SetSideOptions({ side = "Argentina", proficiency = "Veteran" })
+        if CTFS.DEBUG_MODE then
+            print("[CTFS DEV] Side Proficiency Upgrade: Argentina -> Veteran.")
+        end
+    end
+
+    -- =========================================================================
+    -- Phase 3: Regional Support (51 - 75 pts / 10 - 16 Days)
+    -- =========================================================================
+    if points >= 55 then
+        -- Dynamic Reserve Pool: RBS 70 NG MANPADS (1x) & 40mm Bofors SPAAG (2x) per Zone across 11 sectors
+        local allZones = {
+            "ZONE_SAN_CARLOS", "ZONE_BLUFF_COVE", "ZONE_GOOSE_GREEN", "ZONE_MT_KENT",
+            "ZONE_FALKLAND_SOUND", "ZONE_PORT_HOWARD", "ZONE_FOX_BAY",
+            "ZONE_TEAL_INLET", "ZONE_PEBBLE_ISLAND", "ZONE_STANLEY", "ZONE_PLEASANT"
+        }
+        for _, z in ipairs(allZones) do
+            ScenEdit_SetKeyValue("GCE_RES_" .. z .. "_MANPADS", "1")
+            ScenEdit_SetKeyValue("GCE_RES_" .. z .. "_AAA", "2")
+        end
+        if CTFS.DEBUG_MODE then
+            print("[CTFS DEV] Dynamic Reserves Allocated: 11x RBS 70 NG sections and 22x 40mm Bofors guns distributed across 11 zones.")
+        end
+    end
+
+    if points >= 60 then
+        -- 1x SPYDER-MR SAM Battery (Stanley Tumbledown)
+        local spyderMR2 = ScenEdit_GetUnit({ side = "Argentina", name = "SPYDER-MR Bty (Stanley Tumbledown)" })
+        if not spyderMR2 then
+            ScenEdit_AddUnit({
+                type = "Facility",
+                side = "Argentina",
+                dbid = CTFS.DB_ARG.SpyderMR,
+                name = "SPYDER-MR Bty (Stanley Tumbledown)",
+                latitude = CTFS.COORDS.Stanley_Tumbledown.latitude,
+                longitude = CTFS.COORDS.Stanley_Tumbledown.longitude
+            })
+        end
+    end
+
+    if points >= 65 then
+        -- 15x MDM-5 Naval Bottom Mines across Fox Bay (8) and Port Howard (7) entrances
+        local westMines = ScenEdit_GetKeyValue("CTFS_MINES_WEST_LAID")
+        if westMines ~= "true" then
+            SpawnMinefield("Argentina", CTFS.DB_ARG.Mine, CTFS.COORDS.FoxBay.latitude, CTFS.COORDS.FoxBay.longitude, 8, 2.0)
+            SpawnMinefield("Argentina", CTFS.DB_ARG.Mine, CTFS.COORDS.PortHoward.latitude, CTFS.COORDS.PortHoward.longitude, 7, 2.0)
+            ScenEdit_SetKeyValue("CTFS_MINES_WEST_LAID", "true")
+        end
+    end
+
+    if points >= 70 then
+        -- Type 209-1200 Submarine ARA Salta on SUB PATROL 2 (Northeast Intercept)
+        local sub2 = ScenEdit_GetUnit({ side = "Argentina", name = "ARA Salta (Type 209)" })
+        if not sub2 then
+            sub2 = ScenEdit_AddUnit({
+                type = "Submarine",
+                side = "Argentina",
+                dbid = CTFS.DB_ARG.Submarine,
+                name = "ARA Salta (Type 209)",
+                latitude = CTFS.COORDS.SubPatrol2.latitude,
+                longitude = CTFS.COORDS.SubPatrol2.longitude
+            })
+        end
+        if sub2 then
+            pcall(function()
+                ScenEdit_AssignUnitToMission(sub2.guid or sub2.name, "SUB PATROL 2")
+            end)
+        end
+    end
+
+    if points >= 75 then
+        -- Type 209-1200 Submarine ARA San Luis on SUB PATROL 3 (Western Approach)
+        local sub3 = ScenEdit_GetUnit({ side = "Argentina", name = "ARA San Luis (Type 209)" })
+        if not sub3 then
+            sub3 = ScenEdit_AddUnit({
+                type = "Submarine",
+                side = "Argentina",
+                dbid = CTFS.DB_ARG.Submarine,
+                name = "ARA San Luis (Type 209)",
+                latitude = CTFS.COORDS.SubPatrol3.latitude,
+                longitude = CTFS.COORDS.SubPatrol3.longitude
+            })
+        end
+        if sub3 then
+            pcall(function()
+                ScenEdit_AssignUnitToMission(sub3.guid or sub3.name, "SUB PATROL 3")
+            end)
+        end
+    end
+
+    -- =========================================================================
+    -- Phase 4: Maximum Readiness (76 - 100 pts / 16 - 21 Days)
+    -- =========================================================================
+    if points >= 80 then
+        -- 4x F-16AM Strike Flight Forward Deployed to Mount Pleasant Airport (Precision A2G)
+        for f = 1, 4 do
+            local flightName = "ARG F-16AM Strike Flight #" .. f
+            local existing = ScenEdit_GetUnit({ side = "Argentina", name = flightName })
+            if not existing then
+                ScenEdit_AddUnit({
+                    type = "Aircraft",
+                    side = "Argentina",
+                    dbid = CTFS.DB_ARG.Fighter,
+                    loadoutid = CTFS.DB_ARG.Fighter_A2G,
+                    name = flightName,
+                    latitude = tostring(tonumber(CTFS.COORDS.Pleasant.latitude) + (f * 0.002)),
+                    longitude = tostring(tonumber(CTFS.COORDS.Pleasant.longitude) + (f * 0.002)),
+                    altitude = 5000
+                })
+            end
+        end
+    end
+
+    if points >= 85 then
+        -- 15x MDM-5 Naval Bottom Mines across Northern (8) and Southern (7) Falkland Sound exits
+        local soundMines = ScenEdit_GetKeyValue("CTFS_MINES_SOUND_LAID")
+        if soundMines ~= "true" then
+            SpawnMinefield("Argentina", CTFS.DB_ARG.Mine, CTFS.COORDS.SoundNorthChoke.latitude, CTFS.COORDS.SoundNorthChoke.longitude, 8, 2.0)
+            SpawnMinefield("Argentina", CTFS.DB_ARG.Mine, CTFS.COORDS.SoundSouthChoke.latitude, CTFS.COORDS.SoundSouthChoke.longitude, 7, 2.0)
+            ScenEdit_SetKeyValue("CTFS_MINES_SOUND_LAID", "true")
+        end
+    end
+
+    if points >= 90 then
+        -- Dynamic Reserve Pool: 155mm M109A5 SP Howitzers (3x per Inland Zone across 3 sectors)
+        local inlandZones = { "ZONE_MT_KENT", "ZONE_GOOSE_GREEN", "ZONE_PLEASANT" }
+        for _, z in ipairs(inlandZones) do
+            ScenEdit_SetKeyValue("GCE_RES_" .. z .. "_ARTY", "3")
+        end
+        if CTFS.DEBUG_MODE then
+            print("[CTFS DEV] Dynamic Reserves Allocated: 9x 155mm M109 howitzers distributed across 3 inland zones.")
+        end
+    end
+
+    if points >= 95 then
+        -- 14x RBS 70 NG MANPADS Sections (Static Point Defense: 2 sections each at 7 key sites)
+        local staticSites = {
+            { name = "RBS 70 NG (Stanley Port)",    lat = CTFS.COORDS.Stanley_Port.latitude, lon = CTFS.COORDS.Stanley_Port.longitude },
+            { name = "RBS 70 NG (Mount Stanley)",   lat = "-51.7200",                        lon = "-58.0500" },
+            { name = "RBS 70 NG (Stanley Airport)", lat = "-51.6850",                        lon = "-57.7780" },
+            { name = "RBS 70 NG (Goose Green)",     lat = CTFS.COORDS.GooseGreen.latitude,   lon = CTFS.COORDS.GooseGreen.longitude },
+            { name = "RBS 70 NG (Port Howard)",     lat = CTFS.COORDS.PortHoward.latitude,   lon = CTFS.COORDS.PortHoward.longitude },
+            { name = "RBS 70 NG (Fox Bay)",         lat = CTFS.COORDS.FoxBay.latitude,       lon = CTFS.COORDS.FoxBay.longitude },
+            { name = "RBS 70 NG (Fitzroy)",         lat = "-51.7700",                        lon = "-58.2200" }
+        }
+        for _, site in ipairs(staticSites) do
+            for s = 1, 2 do
+                local sectionName = string.format("%s #%d", site.name, s)
+                local existing = ScenEdit_GetUnit({ side = "Argentina", name = sectionName })
+                if not existing then
+                    ScenEdit_AddUnit({
+                        type = "Facility",
+                        side = "Argentina",
+                        dbid = CTFS.DB_ARG.RBS70,
+                        name = sectionName,
+                        latitude = tostring(tonumber(site.lat) + ((s - 1) * 0.005)),
+                        longitude = tostring(tonumber(site.lon) + ((s - 1) * 0.005))
+                    })
+                end
+            end
+        end
+    end
+
     if points >= 99 then
+        -- Argentine Side Proficiency Upgrade -> Ace
         ScenEdit_SetSideOptions({ side = "Argentina", proficiency = "Ace" })
+        if CTFS.DEBUG_MODE then
+            print("[CTFS DEV] Side Proficiency Upgrade: Argentina -> Ace.")
+        end
     end
 end
 
@@ -1298,16 +1609,11 @@ function CTFS.ProcessOrder(selections)
         playerSide = "UK"
     end
 
-    -- 1. Deliver guaranteed modal popup dialog into player view
-    local modalShown = false
-    pcall(function()
-        if UI_CallAdvancedHTMLDialog then
-            UI_CallAdvancedHTMLDialog("ROYAL NAVY FLEET OPERATIONAL ORDER", dispatchHTML, { "Acknowledge Orders" })
-            modalShown = true
-        end
-    end)
+    -- Deliver operational dispatch via ScenEdit_SpecialMessage (preserves OPORD in Message Log & plays radio chime)
+    -- Note: UI_CallAdvancedHTMLDialog modal removed to prevent duplicate popup;
+    -- the orders are already rendered directly inside the main UI window upon launch.
 
-    -- 2. Deliver operational dispatch via ScenEdit_SpecialMessage (preserves OPORD in Message Log & plays radio chime)
+    -- Operational dispatch via ScenEdit_SpecialMessage (preserves OPORD in Message Log & plays radio chime)
     local msgDelivered = false
     pcall(function()
         ScenEdit_SpecialMessage(playerSide, dispatchHTML)
@@ -2148,28 +2454,26 @@ CTFS.HTML_TEMPLATE = [==[
         <!-- Argentine Tactical Response Matrix Display -->
         <div class="threat-feed-title" id="threat-feed-title">Argentine Defensive Posture & Intelligence Feed</div>
         <div class="threat-pills">
-            <div class="threat-pill" id="pill-10" data-pts="10" data-debug="10 pts: SPYDER-SR (Stanley)"
-                data-intel="[INTEL GAP: Air Defense Alert - Stanley]">10 pts: SPYDER-SR (Stanley)</div>
-            <div class="threat-pill" id="pill-20" data-pts="20" data-debug="20 pts: 2x F-16AM CAP (Pleasant)"
-                data-intel="[CLASSIFIED: Combat Air Patrol Escalation]">20 pts: 2x F-16AM CAP (Pleasant)</div>
-            <div class="threat-pill" id="pill-30" data-pts="30" data-debug="30 pts: Coastal Exocet SSM"
-                data-intel="[INTEL GAP: Anti-Ship Coastal Alert]">30 pts: Coastal Exocet SSM</div>
-            <div class="threat-pill" id="pill-40" data-pts="40" data-debug="40 pts: San Carlos Minefield (15x)"
-                data-intel="[CLASSIFIED: Littoral Denial Activity]">40 pts: San Carlos Minefield (15x)</div>
-            <div class="threat-pill" id="pill-50" data-pts="50" data-debug="50 pts: ARG Side -> Veteran"
-                data-intel="[THEATER READINESS: Ground Forces Dig In]">50 pts: ARG Side -> Veteran</div>
-            <div class="threat-pill" id="pill-60" data-pts="60" data-debug="60 pts: SPYDER-MR (Tumbledown)"
-                data-intel="[CLASSIFIED: GBAD Reinforcements]">60 pts: SPYDER-MR (Tumbledown)</div>
-            <div class="threat-pill" id="pill-70" data-pts="70" data-debug="70 pts: ARA Salta Submarine"
-                data-intel="[INTEL GAP: Subsurface Acoustic Anomaly]">70 pts: ARA Salta Submarine</div>
-            <div class="threat-pill" id="pill-75" data-pts="75" data-debug="75 pts: ARA San Luis Submarine"
-                data-intel="[CLASSIFIED: Subsurface Attack Vector Confirmed]">75 pts: ARA San Luis Submarine</div>
-            <div class="threat-pill" id="pill-80" data-pts="80" data-debug="80 pts: 2x Mainland Strike F-16"
-                data-intel="[INTEL GAP: Strike Aircraft Forward Redeployed]">80 pts: 2x Mainland Strike F-16</div>
-            <div class="threat-pill" id="pill-95" data-pts="95" data-debug="95 pts: RBS 70 NG MANPADS"
-                data-intel="[CLASSIFIED: Port Point Defense Hardened]">95 pts: RBS 70 NG MANPADS</div>
-            <div class="threat-pill" id="pill-99" data-pts="99" data-debug="99 pts: ARG Side -> Ace"
-                data-intel="[THEATER READINESS: Maximum War Footing]">99 pts: ARG Side -> Ace</div>
+            <div class="threat-pill" id="pill-10" data-pts="10" data-debug="10 pts: FACs + SPYDER-SR"
+                data-intel="[Littoral & Air Defence ++]">[Littoral & Air Defence ++]</div>
+            <div class="threat-pill" id="pill-25" data-pts="25" data-debug="25 pts: F-16 CAP + Canal Beagle"
+                data-intel="[Air Defence & Asymmetrical Threat ++]">[Air Defence & Asymmetrical Threat ++]</div>
+            <div class="threat-pill" id="pill-35" data-pts="35" data-debug="35 pts: Exocet & 3x Sea Breaker"
+                data-intel="[Coastal defences ++]">[Coastal defences ++]</div>
+            <div class="threat-pill" id="pill-45" data-pts="45" data-debug="45 pts: Minefields + SPYDER-MR + Spike ER"
+                data-intel="[Air & Coastal defences ++]">[Air & Coastal defences ++]</div>
+            <div class="threat-pill" id="pill-50" data-pts="50" data-debug="50 pts: Side-wide proficiency surge (Veteran)"
+                data-intel="[Side bonus ++]">[Side bonus ++]</div>
+            <div class="threat-pill" id="pill-60" data-pts="60" data-debug="60 pts: RBS 70 / Bofors reserves + SPYDER-MR Tumbledown"
+                data-intel="[Air defence ++]">[Air defence ++]</div>
+            <div class="threat-pill" id="pill-75" data-pts="75" data-debug="75 pts: Minefields + Salta & San Luis wolfpack"
+                data-intel="[Coastal defences ++]">[Coastal defences ++]</div>
+            <div class="threat-pill" id="pill-85" data-pts="85" data-debug="85 pts: Sound mine choke + 4x F-16s deployed to Mount Pleasant"
+                data-intel="[Reinforced defences ++]">[Reinforced defences ++]</div>
+            <div class="threat-pill" id="pill-95" data-pts="95" data-debug="95 pts: M109 SP howitzers + 14x MANPADS rings"
+                data-intel="[Support capabilities ++]">[Support capabilities ++]</div>
+            <div class="threat-pill" id="pill-99" data-pts="99" data-debug="99 pts: Side-wide proficiency maximum (Ace)"
+                data-intel="[Argentina Armed Forces readiness ++]">[Argentina Armed Forces readiness ++]</div>
         </div>
     </div>
 

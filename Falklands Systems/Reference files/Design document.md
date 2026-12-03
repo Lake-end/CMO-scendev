@@ -33,7 +33,9 @@ The map is divided into 11 strategic ground zones and 1 global ISR zone. Each zo
 
 ### 2.3 Dynamic Events & States
 *   **Base Handover (85% Threshold):** When UK control reaches 85%, the zone is flagged as `SECURED`. All surviving enemy facilities (and their nested embarked aircraft/boats) dynamically flip to the UK side.
-*   **ARG AI Counter-Offensive:** Checks daily with a 25% chance to trigger. Targets a zone where UK control is >50%. Instantly injects +150 ARG CP, drops UK control by 10%, resets secured status, and physically spawns MANPADS, Exocet batteries, and incoming Strike Aircraft to threaten the player.
+*   **ARG AI Counter-Offensive & Dynamic Reserve Spawns:** Evaluates daily (25% chance) targeting a zone where UK control is >50%. Drops UK control by 10%, resets secured status, and executes physical counter-spawns:
+    *   **Dynamic Sector Reserve Pool Integration:** Inspects the zone's allocated reserve pool (`GCE_RES_<ZONE>_SPIKE`, `_MANPADS`, `_AAA`, `_ARTY`) unlocked by CTFS delay points. If reserves exist, it physically spawns concealed Spike ER ATGM teams, RBS 70 NG MANPADS sections, 40mm Bofors SPAAGs, or 155mm M109A5 howitzer batteries, decrements the pool, and applies proportional abstract ARG CP injections (+25 to +60 CP per unit).
+    *   **Air Strike Response:** Dynamically launches an A-4AR Fightinghawk bomb raid from the mainland towards the contested sector.
 *   **UK Political Fail State:** Expeditionary warfare is politically fragile. A background script tracks physical UK asset losses. If the penalty score reaches 250 points (e.g., losing a Carrier [150] and an Amphibious ship [100]), the UK government orders a withdrawal, resulting in immediate scenario defeat.
 *   **Strategic Victory:** Achieved when Stanley, Mount Pleasant, and at least 6 other minor zones are secured simultaneously.
 
@@ -90,6 +92,8 @@ The player can construct multiple distinct surface groups (e.g., Carrier Strike 
 ## 4. PENDING DEVELOPMENT: ARGENTINE FORCES & AI
 The Argentine AI requires robust, event-driven behaviors outside of the GCE to provide a credible multi-domain threat.
 
+> **Living Allocation Ledger:** See [argentine-oob-tracking.md](file:///d:/SteamLibrary/steamapps/common/Command%20-%20Modern%20Operations/Lua/Development/Global/Falklands%20Systems/Reference%20files/argentine-oob-tracking.md) for the master inventory of all committed vs. unallocated Argentine airframes, submarines, SAMs, and surface combatants.
+
 ### 4.1 Argentine Air Force (FAA) & Naval Aviation
 *   **Mainland Bases:** Rio Gallegos, Rio Grande, Comodoro Rivadavia.
 *   **Assets:** F-16s (if simulating recent acquisitions), modernized A-4AR Fightinghawks, Super Etendards (or equivalents with modern anti-ship missiles).
@@ -137,6 +141,14 @@ To accelerate balancing and verification without leaking classified mechanics or
 *   **GCE AI Director:** Logs mainland reinforcement flights to West Falkland and strategic power diversions from Stanley.
 *   **GCE UK Loss Tracker:** Logs casualty category, penalty points assessed, and threshold progress percentage.
 *   **REE (Random Event Engine):** Exposes candidate pool analytics and unlocks the hourly sequential test runner (`REE_DEV_FORCE_EVENT_HOURLY` and `REE_DEV_FORCE_SEQUENTIAL`), managed via `ree-test-runner.lua`.
+*   **OT (Objective Tracker):** Enables live companion disk export (`ot_state.js`) and hot-reloads `ot_ui.html` from disk.
+
+### 7.2 Master Steam Workshop Simulation Gate (`FALKL_DEV_MODE = "false"`)
+Beyond telemetry and debug logging, `FALKL_DEV_MODE` serves as a **complete firewall against local developer paths**. When set to `"false"`:
+1. **Total Local Path Lockout:** Subsystems (CTFS, OT, REE) are strictly prohibited from reading or executing scripts from `"Development\\..."` or absolute disk paths.
+2. **Forced Zero-Dependency UI Testing:** CTFS and OT immediately bypass external HTML files on disk (`ctfs_ui.html`, `ot_ui.html`) and render 100% from their internal embedded templates (`CTFS.HTML_TEMPLATE`, `OT.HTML_TEMPLATE`).
+3. **Companion Disk Write Lockout:** OT suppresses writing `ot_state.js` to disk.
+4. **Authentic Workshop Audit:** Setting `ScenEdit_SetKeyValue("FALKL_DEV_MODE", "false")` in the CMO console allows the developer to playtest the exact end-user experience before distribution, confirming that all inlined code, embedded templates, and memory-resident states work flawlessly without any external dependencies!
 
 ---
 
@@ -193,5 +205,57 @@ For the comprehensive, step-by-step trigger settings, frequencies, milestone con
 | **EVT_GCE_Counter_Offensive** | GCE | `GCE\counter-offensive.lua` | Paste inline |
 | **EVT_REE_Master_Ticker** | REE | `REE\master-ticker.lua` (Self-chaining) | Paste inline |
 | **EVT_UK_Loss_Tracker** | GCE | `GCE\uk-loss-tracker.lua` | Paste inline |
+| **EVT_OT_Opening_Directive** | OT | `OT\core.lua` (calls `OT.RegisterSpecialAction()`, `OT.OpenUI()`) | Paste inline |
+| **EVT_OT_Hourly_Evaluator** | OT | `OT\core.lua` (calls `OT.EvaluateAll()`) | Paste inline |
+
+---
+
+## 9. COMPLETED SYSTEM: OBJECTIVE TRACKER (OT) & C2 DIRECTIVE ENGINE
+The Objective Tracker (OT) is a centralized Command & Control (C2) tactical directive dashboard and campaign progress tracking engine located in `Global\Falklands Systems\OT\`. It bridges the strategic narrative across the 8,000 NM transit from the UK to Ascension Island and into the Falklands combat theater.
+
+### 9.1 4-Phase Campaign Structure & Objectives
+The campaign progresses through 4 chronological operational phases, each featuring explicit Primary (Mandatory), Secondary (Operational), and Logistical staging objectives:
+*   **Phase 1: Atlantic Staging & Ascension Logistics Hub**
+    *   *Transit to Ascension:* Flagship *HMS Queen Elizabeth* and amphibious elements stage at Wideawake Airfield / Clarence Bay.
+    *   *Deep Logistics Staging:* Overcomes the remote logistics dilemma via 6 distinct commodity milestones:
+        1. Bulk Aviation Kerosene (5,000 tonnes pumped to storage).
+        2. Maintenance Shelters & Mobile Workshops (6 deployable structures erected).
+        3. Medical Facilities (1 Role 2/3 Field Hospital operational).
+        4. Clarence Bay Lighterage (4x Mexeflote rafts / LCVP landing craft deployed to bypass shallow pier restrictions).
+        5. Fleet Bunkering (6x capital combatants and auxiliaries fueled from commercial STUFT tankers).
+        6. Strategic Troop Cross-Decking (1,200 infantry airlifted via RAF C-17/A400M and embarked onto Bay-class LSDAs).
+    *   *Atlantic Tanker Tracks & MPA:* Establish Voyager A330 MRTT aerial refueling orbits and continuous P-8A Poseidon ASW screening.
+    *   *Anchorage Defense:* Maintain layered air and surface defense over Clarence Bay staging anchorage.
+*   **Phase 2: South Atlantic Transit & Force Integration**
+    *   Enforce ASW barrier patrols along the mid-Atlantic corridor against Argentine Type 209 SSKs.
+    *   Execute underway replenishment (RAS) exercises to validate combat sustainment.
+*   **Phase 3: Total Exclusion Zone & Domain Superiority**
+    *   Clear the amphibious approach corridor into San Carlos Water.
+    *   Suppress mainland Argentine radar networks and air defenses (SEAD).
+    *   Neutralize hostile surface raiders (MEKO 360/140) and establish air superiority over East Falkland.
+*   **Phase 4: Ground Liberation & Final Surrender**
+    *   Drive GCE control across San Carlos, Darwin/Goose Green, Mount Kent, Stanley, and Mount Pleasant past the 85% secured threshold.
+    *   Trigger Argentine unconditional surrender while keeping UK political casualty score under 250 points.
+
+### 9.2 Autonomous Smart Evaluators
+To minimize scenario editor trigger overhead, `OT/core.lua` incorporates built-in Lua evaluation routines:
+*   **Zone Control Evaluation:** Queries GCE Key-Value stores (`GCE_ZONE_<NAME>_CONTROL`) to dynamically calculate sector progress.
+*   **Target Destruction Evaluation:** Queries scenario sides and contacts to verify destruction of specific high-value units (radar installations, surface combatants).
+*   **Logistics Accumulation:** Automatically updates commodity counters when cargo flights touch down or tankers complete replenishment cycles.
+*   **Zero-Trigger Philosophy:** A single recurring hourly event (`EVT_OT_Hourly_Evaluator`) evaluates all 17 registered objectives, updates the Key-Value store, and exports live state.
+
+### 9.3 Dual-Interface Architecture
+The OT introduces a hybrid presentation architecture tailored for operational depth:
+1.  **In-Game Modal Dialog (`OT/ot_ui.html`):**
+    *   Registered as a CMO Special Action: `Special Actions -> 📋 Objective Tracker (C2 SITREP)`.
+    *   Invoked automatically at scenario start (5-min trigger) and accessible on-demand by the player at any time.
+    *   Automatically pauses the CMO simulation clock, allowing the commander to review operational directives, tactical notes, and logistics gauges without distraction.
+    *   Displays an operational banner advising players of the external second-screen dashboard.
+2.  **Second-Screen Live Companion Dashboard (`OT/companion.html`):**
+    *   A responsive dark military HUD designed to run on a second monitor, laptop, or mobile browser.
+    *   `core.lua` periodically serializes the campaign state into `OT/ot_state.js`.
+    *   The companion page polls `ot_state.js` every 3 seconds via dynamic script tag injection (bypassing browser `file://` CORS restrictions).
+    *   Allows live, real-time monitoring of tasks, progress bars, and logistics meters while CMO runs unpaused on the primary display.
+
 
 

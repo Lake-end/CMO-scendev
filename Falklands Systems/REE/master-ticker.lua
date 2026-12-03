@@ -1,7 +1,7 @@
 ---@diagnostic disable: undefined-global
 -- ==============================================================================
 -- FALKLANDS 2027: RANDOM EVENT ENGINE (REE)
--- SCRIPT 2: MASTER TICKER & EVENT EXECUTION ENGINE v16
+-- SCRIPT 2: MASTER TICKER & EVENT EXECUTION ENGINE v17
 -- ==============================================================================
 -- USAGE AND BORROWING:
 -- If you utilize this engine or its core functions in your own public scenario,
@@ -71,10 +71,12 @@ local function REE_RunMasterTicker()
     -- Load pre-packaged web-optimized media assets (base64 image tables) if present
     local REE_MEDIA_DATA = _G["REE_MEDIA_DATA"]
     if REE_MEDIA_DATA == nil then
-        pcall(function()
-            ScenEdit_RunScript("Development\\Global\\Falklands Systems\\REE\\ree-media-data.lua")
-        end)
-        REE_MEDIA_DATA = _G["REE_MEDIA_DATA"]
+        if CONFIG.DEV_MODE then
+            pcall(function()
+                ScenEdit_RunScript("Development\\Global\\Falklands Systems\\REE\\ree-media-data.lua")
+            end)
+            REE_MEDIA_DATA = _G["REE_MEDIA_DATA"]
+        end
         if REE_MEDIA_DATA == nil and ScenEdit_UseAttachment then
             pcall(ScenEdit_UseAttachment, "ree-media-data.lua")
             REE_MEDIA_DATA = _G["REE_MEDIA_DATA"]
