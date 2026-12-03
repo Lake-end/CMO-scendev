@@ -13,3 +13,5 @@ Whenever you learn, discover, or reverse-engineer anything new during any task o
    - `Design document.md`: Scenario architecture, event flows, scoring, and higher-level system design.
 3. **If no suitable file exists**, create a new, well-named Markdown reference file in that folder (e.g., `Reference files/<topic>-reference.md`).
 4. **Be thorough**: Include code examples, schema tables, edge cases, workarounds, and exact failure modes.
+5. **Not allowed to leave workspace**: Do not travel outside this workspace to make changes or search/index data from the local drives. Using web is allowed to search data but the local drive might contain data not ment for AI eyes.
+

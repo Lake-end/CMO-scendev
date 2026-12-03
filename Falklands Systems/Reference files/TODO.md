@@ -23,6 +23,8 @@ This document translates the player experience vision outlined in [Scenario-game
 | **Campaign Summary** | New subsystem | **Pending** | Interactive HTML after-action report (AAR) inspired by *Sea Power: Pacific Strike 85*. |
 | **Objective Tracker** | `Falklands Systems/OT/` | **Complete (v4)** | Tactical C2 Directive & Logistics HUD: 4-phase campaign objectives, Ascension multi-commodity logistics, autonomous smart evaluators, dual-interface (Special Action modal + second-screen companion HTML). |
 
+| **System portability** | New subsystem requirement | **Pending** | All subsystems should be easily portable to other scenarios with minimal changes. No major refactor is currently required, but keep in mind when developing new systems.|
+
 ---
 
 ## 1. Scenario Setup, Physical Map & Baseline State
