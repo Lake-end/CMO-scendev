@@ -343,61 +343,6 @@ end
 
 ---
 
-### Event 11: `EVT_OT_Opening_Directive` (Objective Tracker Initialization & Opening SITREP)
-* **Trigger:** Native `Regular Time` Trigger named `T_OT_Opening_Directive`
-  * Interval / Initial Fire: `00:05:00` (5 minutes post scenario start / immediately post-CTFS).
-* **Repeatable:** `false` (fires once to register Special Action and open opening briefing modal)
-* **Condition:** None
-* **Action (Lua Script):**
-```lua
-local candidates = {
-    "Development\\Global\\Falklands Systems\\OT\\core.lua",
-    "Global\\Falklands Systems\\OT\\core.lua",
-    "OT\\core.lua"
-}
-local loaded = false
-for _, path in ipairs(candidates) do
-    if ScenEdit_RunScript(path) then
-        loaded = true
-        break
-    end
-end
-
-if loaded and OT then
-    OT.RegisterSpecialAction()
-    OT.OpenUI()
-end
-```
-
----
-
-### Event 12: `EVT_OT_Hourly_Evaluator` (Objective Tracker Autonomous Evaluation & State Sync)
-* **Trigger:** Native `Regular Time` Trigger named `T_OT_Hourly_Evaluator`
-  * Interval: `01:00:00` (every 1 in-game hour).
-* **Repeatable:** `true`
-* **Condition:** None
-* **Action (Lua Script):**
-```lua
-local candidates = {
-    "Development\\Global\\Falklands Systems\\OT\\core.lua",
-    "Global\\Falklands Systems\\OT\\core.lua",
-    "OT\\core.lua"
-}
-local loaded = false
-for _, path in ipairs(candidates) do
-    if ScenEdit_RunScript(path) then
-        loaded = true
-        break
-    end
-end
-
-if loaded and OT then
-    OT.EvaluateAll()
-end
-```
-
----
-
 ## 4. Campaign Milestone Events (REE Tiers & NSAP Progression)
 
 To unlock progressive REE story tiers and escalate NSAP Trojan operations as the fleet sails south, configure the following area-entry milestone events:
@@ -527,27 +472,32 @@ ScenEdit_SetSpecialAction({
 
 ---
 
-### Special Action 3: Objective Tracker C2 Directives & Logistics HUD
-Allows the player to open the full modal operational directive dashboard on-demand at any time from the top menu (`Actions -> Special Actions`). Registered automatically by `EVT_OT_Opening_Directive` or manually via:
+### Special Action 3: Objective Tracker (`OT_ViewObjectives`)
+Allows the player to open the modeless Operational Objectives HUD on demand at any time from the top menu (`Actions -> Special Actions`). Can also be triggered from an optional Scenario Start / Milestone Time Event using the exact same script (with `OT_NO_AUTORUN` omitted).
 ```lua
 ScenEdit_SetSpecialAction({
-    ActionName   = "OT_ViewDirectives",
-    text         = "📋 Objective Tracker (C2 SITREP)",
+    ActionName   = "OT_ViewObjectives",
+    text         = "OT: View Operational Objectives",
     ScriptText   = [[
-        local candidates = {
-            "Development\\Global\\Falklands Systems\\OT\\core.lua",
-            "Global\\Falklands Systems\\OT\\core.lua",
-            "OT\\core.lua"
-        }
-        for _, path in ipairs(candidates) do
-            if ScenEdit_RunScript(path) then break end
+        OT_NO_AUTORUN = true
+        if ScenEdit_GetKeyValue("FALKL_DEV_MODE") ~= "false" then
+            local candidates = {
+                "Development\\Global\\Falklands Systems\\OT\\ot-tracker.lua",
+                "Global\\Falklands Systems\\OT\\ot-tracker.lua",
+                "Falklands Systems\\OT\\ot-tracker.lua"
+            }
+            for _, path in ipairs(candidates) do
+                if ScenEdit_RunScript(path) then break end
+            end
         end
-        if OT and OT.OpenUI then OT.OpenUI() end
+        OT_NO_AUTORUN = false
+        if OT and OT.Open then OT.Open() end
     ]],
     isRepeatable = true,
     isContainer  = false
 })
 ```
+*(For final Steam Workshop release packaging, replace the Special Action `ScriptText` with the full contents of `OT\ot-tracker.lua` pasted inline.)*
 
 ---
 

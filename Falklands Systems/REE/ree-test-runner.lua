@@ -2,6 +2,11 @@
 -- FALKLANDS 2027: RANDOM EVENT ENGINE (REE)
 -- SCRIPT 3: DEVELOPER TEST RUNNER & EVENT SUITE v2
 -- ==============================================================================
+-- USAGE & ATTRIBUTION:
+-- If you use, copy, or adapt this script or its core functions in your own
+-- scenario, please credit "Lake-end" in the scenario description.
+-- Thank you and enjoy the game!
+-- ==============================================================================
 -- PURPOSE:
 -- Interactive developer utility for scenario designers and playtesters.
 -- Allows instantaneous execution, verification, and debugging of all 29 Random Events,

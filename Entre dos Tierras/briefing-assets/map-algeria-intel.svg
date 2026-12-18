@@ -1,0 +1,127 @@
+<SVG viewBox="0 0 760 480" width="100%" style="DISPLAY: block; MAX-WIDTH: 760px; HEIGHT: auto; BORDER: #57606f 1px solid; BORDER-RADIUS: 4px; BACKGROUND: #141c24; MARGIN: 0px auto" xmlns="http://www.w3.org/2000/svg">
+  <RECT x="0" y="0" width="760" height="480" fill="#141c24"/>
+  <!-- Title Strip -->
+  <RECT x="0" y="0" width="760" height="32" fill="#1e272e"/>
+  <LINE x1="0" y1="32" x2="760" y2="32" stroke="#f39c12" stroke-width="2"/>
+  <TEXT x="14" y="21" fill="#f39c12" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" letter-spacing="0.8">FIG 1. ALGERIA - MAJOR BASES, KNOWN SAMS &amp; SUSPECTED SSM SITES</TEXT>
+
+  <G stroke="#1f2c3a" stroke-width="0.8">
+    <LINE x1="0" y1="405.4" x2="760" y2="405.4"/>
+    <TEXT x="730" y="402.4" fill="#485c70" stroke="none" font-family="Segoe UI, Arial, sans-serif" font-size="8.5">32N</TEXT>
+    <LINE x1="0" y1="307.4" x2="760" y2="307.4"/>
+    <TEXT x="730" y="304.4" fill="#485c70" stroke="none" font-family="Segoe UI, Arial, sans-serif" font-size="8.5">34N</TEXT>
+    <LINE x1="0" y1="209.5" x2="760" y2="209.5"/>
+    <TEXT x="730" y="206.5" fill="#485c70" stroke="none" font-family="Segoe UI, Arial, sans-serif" font-size="8.5">36N</TEXT>
+    <LINE x1="0" y1="111.5" x2="760" y2="111.5"/>
+    <TEXT x="730" y="108.5" fill="#485c70" stroke="none" font-family="Segoe UI, Arial, sans-serif" font-size="8.5">38N</TEXT>
+    <LINE x1="163.4" y1="32" x2="163.4" y2="480"/>
+    <TEXT x="165.4" y="474" fill="#485c70" stroke="none" font-family="Segoe UI, Arial, sans-serif" font-size="8.5">4W</TEXT>
+    <LINE x1="243.6" y1="32" x2="243.6" y2="480"/>
+    <TEXT x="245.6" y="474" fill="#485c70" stroke="none" font-family="Segoe UI, Arial, sans-serif" font-size="8.5">2W</TEXT>
+    <LINE x1="323.9" y1="32" x2="323.9" y2="480"/>
+    <TEXT x="325.9" y="474" fill="#485c70" stroke="none" font-family="Segoe UI, Arial, sans-serif" font-size="8.5">0</TEXT>
+    <LINE x1="404.1" y1="32" x2="404.1" y2="480"/>
+    <TEXT x="406.1" y="474" fill="#485c70" stroke="none" font-family="Segoe UI, Arial, sans-serif" font-size="8.5">2E</TEXT>
+    <LINE x1="484.3" y1="32" x2="484.3" y2="480"/>
+    <TEXT x="486.3" y="474" fill="#485c70" stroke="none" font-family="Segoe UI, Arial, sans-serif" font-size="8.5">4E</TEXT>
+    <LINE x1="564.5" y1="32" x2="564.5" y2="480"/>
+    <TEXT x="566.5" y="474" fill="#485c70" stroke="none" font-family="Segoe UI, Arial, sans-serif" font-size="8.5">6E</TEXT>
+    <LINE x1="644.7" y1="32" x2="644.7" y2="480"/>
+    <TEXT x="646.7" y="474" fill="#485c70" stroke="none" font-family="Segoe UI, Arial, sans-serif" font-size="8.5">8E</TEXT>
+  </G>
+  <DEFS><CLIPPATH id="clip_dz_intel"><RECT x="0" y="32" width="760" height="448"/></CLIPPATH></DEFS>
+  <G clip-path="url(#clip_dz_intel)">
+    <POLYGON points="252.1,-151.6 263.7,-160.4 273.7,-211.8 516.4,-211.8 538.4,-147.2 446.2,-133.5 450.6,-106.5 303.8,-123.7 252.1,-151.6" fill="#232b34" stroke="#475464" stroke-width="1"/>
+    <POLYGON points="670.4,163.4 719.7,146.8 736.9,169.8 749.8,190.8 755.4,271.2 765.0,317.2 785.1,380.9 704.8,709.1 696.8,415.2 628.6,336.8 656.7,258.4 670.4,163.4" fill="#232b34" stroke="#475464" stroke-width="1"/>
+    <POLYGON points="235.2,254.0 249.3,253.6 266.9,237.9 295.4,223.2 311.8,216.8 327.1,212.4 376.4,184.0 446.6,171.7 527.6,172.7 555.3,169.3 601.0,166.4 635.5,165.4 670.4,163.4 656.7,258.4 628.6,336.8 696.8,415.2 704.8,709.1 -23.9,709.1 -23.9,618.5 43.1,557.3 115.3,510.7 165.4,459.3 217.6,420.1 275.3,400.0 255.7,378.5 253.7,317.2 252.5,275.6 235.2,254.0" fill="#2b3038" stroke="#684747" stroke-width="1.2"/>
+    <POLYGON points="86.4,219.7 110.9,214.8 112.5,228.1 166.2,246.2 206.3,243.8 235.2,254.0 252.5,275.6 253.7,317.2 255.7,378.5 275.3,400.0 217.6,420.1 165.4,459.3 115.3,510.7 43.1,557.3 -23.9,618.5 -23.9,709.1 -259.7,709.1 -256.9,693.0 -214.4,645.5 -194.3,604.3 -130.5,577.4 -84.4,533.8 -61.6,482.8 -68.0,429.4 -46.7,390.7 -17.0,344.2 18.3,327.0 49.5,306.0 56.8,294.7 77.2,248.7 86.4,219.7" fill="#293532" stroke="#4a6d62" stroke-width="1.2"/>
+    <POLYGON points="-37.1,159.5 -31.1,116.4 -43.1,77.2 -53.1,45.3 -27.1,-17.8 -24.3,-42.8 -29.9,-94.3 -47.9,-127.6 -13.0,-151.6 96.9,-160.4 171.5,-156.0 252.1,-151.6 303.8,-123.7 450.6,-106.5 451.4,-79.6 411.3,-54.1 374.0,-40.4 359.1,-21.8 324.7,16.0 311.0,39.5 333.1,75.7 304.6,94.8 284.6,131.6 236.0,174.2 225.2,168.8 146.6,174.7 128.1,185.0 109.3,203.1 98.9,209.5 71.2,183.5 27.1,151.7 5.8,160.5 -37.1,159.5" fill="#2b3744" stroke="#536b84" stroke-width="1.2"/>
+    <POLYGON points="448.2,15.5 463.0,27.2 446.2,47.8 418.5,36.5 434.1,20.9" fill="#2b3744" stroke="#536b84" stroke-width="1"/>
+    <POLYGON points="477.5,9.6 496.3,13.5 495.5,22.3 477.1,17.4" fill="#2b3744" stroke="#536b84" stroke-width="1"/>
+    <POLYGON points="386.0,57.6 381.6,67.4 372.8,68.4 376.8,60.5" fill="#2b3744" stroke="#536b84" stroke-width="1"/>
+    <POLYLINE points="27.1,151.7 26.3,116.4 39.1,78.2 27.1,35.6 42.3,6.2 49.9,-15.9 63.2,-50.2 55.2,-82.0 -31.9,-78.1" fill="none" stroke="#586b7f" stroke-width="0.9" stroke-dasharray="3,3"/>
+    <POLYLINE points="235.2,254.0 252.5,275.6 253.7,317.2 255.7,378.5 275.3,400.0 217.6,420.1 165.4,459.3 115.3,510.7 43.1,557.3 -23.9,618.5 -23.9,709.1" fill="none" stroke="#a66846" stroke-width="1.3" stroke-dasharray="4,3"/>
+    <POLYGON points="195.5,251.1 195.5,220.2 241.6,203.6 305.8,190.8 390.0,180.1 364.0,194.8 327.1,212.4 295.4,223.2 249.3,253.6 195.5,251.1" fill="#e74c3c" fill-opacity="0.14" stroke="#e74c3c" stroke-width="1.3" stroke-dasharray="5,3"/>
+    <TEXT x="261.7" y="200.6" text-anchor="middle" fill="#ff7675" font-family="Segoe UI, Arial, sans-serif" font-size="8.5" font-weight="bold">MEZ / SUSPECTED FAC PATROLS</TEXT>
+    <TEXT x="151.4" y="376.0" text-anchor="middle" fill="#55efc4" fill-opacity="0.28" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="bold" letter-spacing="4">MOROCCO</TEXT>
+    <TEXT x="424.1" y="361.3" text-anchor="middle" fill="#ff7675" fill-opacity="0.28" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="bold" letter-spacing="4">ALGERIA</TEXT>
+    <RECT x="107.4" y="211.3" width="7" height="7" fill="#5dade2" stroke="#141c24" stroke-width="1"/>
+    <TEXT x="116.9" y="211.8" text-anchor="start" fill="#ecf0f1" font-family="Segoe UI, Arial, sans-serif" font-size="8" font-weight="bold">Ceuta</TEXT>
+    <RECT x="202.4" y="240.7" width="7" height="7" fill="#5dade2" stroke="#141c24" stroke-width="1"/>
+    <TEXT x="199.9" y="253.2" text-anchor="end" fill="#ecf0f1" font-family="Segoe UI, Arial, sans-serif" font-size="8" font-weight="bold">Melilla</TEXT>
+    <RECT x="221.7" y="165.3" width="7" height="7" fill="#5dade2" stroke="#141c24" stroke-width="1"/>
+    <TEXT x="231.2" y="165.8" text-anchor="start" fill="#ecf0f1" font-family="Segoe UI, Arial, sans-serif" font-size="8" font-weight="bold">Almeria</TEXT>
+    <RECT x="281.1" y="128.1" width="7" height="7" fill="#5dade2" stroke="#141c24" stroke-width="1"/>
+    <TEXT x="290.6" y="128.6" text-anchor="start" fill="#ecf0f1" font-family="Segoe UI, Arial, sans-serif" font-size="8" font-weight="bold">Cartagena</TEXT>
+    <POLYGON points="249.5,250.5 254.0,255.0 249.5,259.5 245.0,255.0" fill="#f1c40f" stroke="#141c24" stroke-width="1"/>
+    <POLYGON points="290.2,220.1 294.7,224.6 290.2,229.1 285.7,224.6" fill="#f1c40f" stroke="#141c24" stroke-width="1"/>
+    <POLYGON points="440.6,169.2 445.1,173.7 440.6,178.2 436.1,173.7" fill="#f1c40f" stroke="#141c24" stroke-width="1"/>
+    <POLYGON points="309.8,216.9 314.0,224.8 305.6,224.8" fill="#ff4d4d" stroke="#141c24" stroke-width="0.9"/>
+    <POLYGON points="269.3,256.8 273.5,264.7 265.1,264.7" fill="#ff4d4d" stroke="#141c24" stroke-width="0.9"/>
+    <POLYGON points="437.8,177.2 442.0,185.1 433.5,185.1" fill="#ff4d4d" stroke="#141c24" stroke-width="0.9"/>
+    <POLYGON points="234.4,417.5 238.7,425.4 230.2,425.4" fill="#ff4d4d" stroke="#141c24" stroke-width="0.9"/>
+    <POLYGON points="298.6,244.5 302.8,252.5 294.4,252.5" fill="#ff4d4d" stroke="#141c24" stroke-width="0.9"/>
+    <POLYGON points="438.6,227.2 442.8,235.1 434.3,235.1" fill="#ff4d4d" stroke="#141c24" stroke-width="0.9"/>
+    <POLYGON points="314.6,324.9 318.9,332.8 310.4,332.8" fill="#ff4d4d" stroke="#141c24" stroke-width="0.9"/>
+    <POLYGON points="557.7,167.4 561.9,175.3 553.4,175.3" fill="#ff4d4d" stroke="#141c24" stroke-width="0.9"/>
+    <POLYGON points="614.6,210.2 618.8,218.2 610.4,218.2" fill="#ff4d4d" stroke="#141c24" stroke-width="0.9"/>
+    <CIRCLE cx="291.8" cy="223.9" r="3.6" fill="#e74c3c" stroke="#141c24" stroke-width="1"/>
+    <TEXT x="284.8" y="221.9" text-anchor="end" fill="#ecf0f1" font-family="Segoe UI, Arial, sans-serif" font-size="8.5" font-weight="bold">Bousfer AB</TEXT>
+    <TEXT x="284.8" y="230.9" text-anchor="end" fill="#a4b0be" font-family="Segoe UI, Arial, sans-serif" font-size="7.2">Multirole Fighters, UCAV</TEXT>
+    <CIRCLE cx="302.5" cy="231.9" r="3.6" fill="#e74c3c" stroke="#141c24" stroke-width="1"/>
+    <TEXT x="308.5" y="239.9" text-anchor="start" fill="#ecf0f1" font-family="Segoe UI, Arial, sans-serif" font-size="8.5" font-weight="bold">Tafraoui AB</TEXT>
+    <TEXT x="308.5" y="248.9" text-anchor="start" fill="#a4b0be" font-family="Segoe UI, Arial, sans-serif" font-size="7.2">Attack Helos, UCAV</TEXT>
+    <CIRCLE cx="439.3" cy="182.5" r="3.6" fill="#e74c3c" stroke="#141c24" stroke-width="1"/>
+    <TEXT x="445.3" y="190.5" text-anchor="start" fill="#ecf0f1" font-family="Segoe UI, Arial, sans-serif" font-size="8.5" font-weight="bold">Boufarik AB</TEXT>
+    <TEXT x="445.3" y="199.5" text-anchor="start" fill="#a4b0be" font-family="Segoe UI, Arial, sans-serif" font-size="7.2">Tankers &amp; ISR</TEXT>
+    <CIRCLE cx="439.3" cy="232.7" r="3.6" fill="#e74c3c" stroke="#141c24" stroke-width="1"/>
+    <TEXT x="445.3" y="237.7" text-anchor="start" fill="#ecf0f1" font-family="Segoe UI, Arial, sans-serif" font-size="8.5" font-weight="bold">Ain Oussera AB</TEXT>
+    <TEXT x="445.3" y="246.7" text-anchor="start" fill="#a4b0be" font-family="Segoe UI, Arial, sans-serif" font-size="7.2">Strike Aviation</TEXT>
+    <CIRCLE cx="441.3" cy="319.0" r="3.6" fill="#e74c3c" stroke="#141c24" stroke-width="1"/>
+    <TEXT x="447.3" y="322.0" text-anchor="start" fill="#ecf0f1" font-family="Segoe UI, Arial, sans-serif" font-size="8.5" font-weight="bold">Laghouat AB</TEXT>
+    <TEXT x="447.3" y="331.0" text-anchor="start" fill="#a4b0be" font-family="Segoe UI, Arial, sans-serif" font-size="7.2">Strike / SEAD</TEXT>
+    <CIRCLE cx="313.8" cy="330.3" r="3.6" fill="#e74c3c" stroke="#141c24" stroke-width="1"/>
+    <TEXT x="319.8" y="335.3" text-anchor="start" fill="#ecf0f1" font-family="Segoe UI, Arial, sans-serif" font-size="8.5" font-weight="bold">Mecheria AB</TEXT>
+    <TEXT x="319.8" y="344.3" text-anchor="start" fill="#a4b0be" font-family="Segoe UI, Arial, sans-serif" font-size="7.2">Strike / SEAD</TEXT>
+    <CIRCLE cx="233.0" cy="423.0" r="3.6" fill="#e74c3c" stroke="#141c24" stroke-width="1"/>
+    <TEXT x="239.0" y="428.0" text-anchor="start" fill="#ecf0f1" font-family="Segoe UI, Arial, sans-serif" font-size="8.5" font-weight="bold">Bechar AB</TEXT>
+    <TEXT x="239.0" y="437.0" text-anchor="start" fill="#a4b0be" font-family="Segoe UI, Arial, sans-serif" font-size="7.2">Attack Helos, UCAV</TEXT>
+    <CIRCLE cx="615.4" cy="215.7" r="3.6" fill="#e74c3c" stroke="#141c24" stroke-width="1"/>
+    <TEXT x="608.4" y="221.7" text-anchor="end" fill="#ecf0f1" font-family="Segoe UI, Arial, sans-serif" font-size="8.5" font-weight="bold">Oum El Bouaghi AB</TEXT>
+    <TEXT x="608.4" y="230.7" text-anchor="end" fill="#a4b0be" font-family="Segoe UI, Arial, sans-serif" font-size="7.2">Multirole Fighters</TEXT>
+    <CIRCLE cx="554.0" cy="268.2" r="3.6" fill="#e74c3c" stroke="#141c24" stroke-width="1"/>
+    <TEXT x="560.0" y="271.2" text-anchor="start" fill="#ecf0f1" font-family="Segoe UI, Arial, sans-serif" font-size="8.5" font-weight="bold">Biskra AB</TEXT>
+    <TEXT x="560.0" y="280.2" text-anchor="start" fill="#a4b0be" font-family="Segoe UI, Arial, sans-serif" font-size="7.2">Attack Helos</TEXT>
+    <CIRCLE cx="540.9" cy="409.3" r="3.6" fill="#e74c3c" stroke="#141c24" stroke-width="1"/>
+    <TEXT x="546.9" y="412.3" text-anchor="start" fill="#ecf0f1" font-family="Segoe UI, Arial, sans-serif" font-size="8.5" font-weight="bold">Ouargla AB</TEXT>
+    <TEXT x="546.9" y="421.3" text-anchor="start" fill="#a4b0be" font-family="Segoe UI, Arial, sans-serif" font-size="7.2">Multirole Fighters</TEXT>
+    <RECT x="293.1" y="218.1" width="7" height="7" fill="#00cec9" stroke="#141c24" stroke-width="1"/>
+    <TEXT x="302.6" y="215.6" text-anchor="start" fill="#ecf0f1" font-family="Segoe UI, Arial, sans-serif" font-size="8.5" font-weight="bold">Mers El Kebir NB</TEXT>
+    <RECT x="444.5" y="167.2" width="7" height="7" fill="#00cec9" stroke="#141c24" stroke-width="1"/>
+    <TEXT x="454.0" y="166.7" text-anchor="start" fill="#ecf0f1" font-family="Segoe UI, Arial, sans-serif" font-size="8.5" font-weight="bold">Algiers NB</TEXT>
+    <RECT x="557.0" y="164.4" width="7" height="7" fill="#00cec9" stroke="#141c24" stroke-width="1"/>
+    <TEXT x="554.5" y="163.9" text-anchor="end" fill="#ecf0f1" font-family="Segoe UI, Arial, sans-serif" font-size="8.5" font-weight="bold">Jijel NB</TEXT>
+    <RECT x="631.6" y="161.9" width="7" height="7" fill="#00cec9" stroke="#141c24" stroke-width="1"/>
+    <TEXT x="629.1" y="160.4" text-anchor="end" fill="#ecf0f1" font-family="Segoe UI, Arial, sans-serif" font-size="8.5" font-weight="bold">Annaba NS</TEXT>
+  </G>
+  <G>
+    <RECT x="498" y="40" width="250" height="104" rx="3" fill="#16202b" fill-opacity="0.93" stroke="#57606f" stroke-width="1"/>
+    <TEXT x="508" y="58" fill="#f39c12" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="bold">LEGEND (ESTIMATED / PARTIAL ELINT)</TEXT>
+    <CIRCLE cx="512.5" cy="70" r="3.5" fill="#e74c3c"/>
+    <TEXT x="523" y="73" fill="#dcdde1" font-family="Segoe UI, Arial, sans-serif" font-size="8.8">Algerian Air Base</TEXT>
+    <RECT x="509" y="82" width="7" height="7" fill="#00cec9"/>
+    <TEXT x="523" y="89" fill="#dcdde1" font-family="Segoe UI, Arial, sans-serif" font-size="8.8">Algerian Naval Base</TEXT>
+    <POLYGON points="512.5,97 516.5,104 508.5,104" fill="#ff4d4d"/>
+    <TEXT x="523" y="104" fill="#dcdde1" font-family="Segoe UI, Arial, sans-serif" font-size="8.8">Known SAM (~50% fixed; others silent)</TEXT>
+    <POLYGON points="512.5,112 517,116.5 512.5,121 508,116.5" fill="#f1c40f"/>
+    <TEXT x="523" y="120" fill="#dcdde1" font-family="Segoe UI, Arial, sans-serif" font-size="8.8">Suspected CM-302 SSM (~50% located)</TEXT>
+    <RECT x="508" y="129" width="10" height="7" fill="#e74c3c" fill-opacity="0.25" stroke="#e74c3c" stroke-width="1"/>
+    <TEXT x="523" y="136" fill="#dcdde1" font-family="Segoe UI, Arial, sans-serif" font-size="8.8">MEZ / Suspected FAC Patrols</TEXT>
+  </G>
+  <G>
+    <LINE x1="645" y1="462" x2="726.6" y2="462" stroke="#dcdde1" stroke-width="2"/>
+    <LINE x1="645" y1="458" x2="645" y2="466" stroke="#dcdde1" stroke-width="1.5"/>
+    <LINE x1="726.6" y1="458" x2="726.6" y2="466" stroke="#dcdde1" stroke-width="1.5"/>
+    <TEXT x="685.8" y="457" text-anchor="middle" fill="#dcdde1" font-family="Segoe UI, Arial, sans-serif" font-size="9">100 NM</TEXT>
+  </G>
+</SVG>

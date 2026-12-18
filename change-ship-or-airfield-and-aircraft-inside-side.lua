@@ -1,3 +1,10 @@
+-- ==============================================================================
+-- USAGE & ATTRIBUTION:
+-- If you use, copy, or adapt this script or its core functions in your own
+-- scenario, please credit "Lake-end" in the scenario description.
+-- Thank you and enjoy the game!
+-- ==============================================================================
+
 -- CMO One-Shot: Side Change using nested hostedUnits table
 local side = 'UNKNOWN1'
 local newSide = 'NATO'

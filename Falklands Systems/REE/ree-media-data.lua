@@ -1,7 +1,12 @@
-﻿-- ==============================================================================
+-- ==============================================================================
 -- FALKLANDS 2027: RANDOM EVENT ENGINE (REE)
 -- SCRIPT: REE MEDIA DATA & ASSETS v1
 -- Web-optimized base64 image data for modal HTML dialog presentation
+-- ==============================================================================
+-- USAGE & ATTRIBUTION:
+-- If you use, copy, or adapt this script or its core functions in your own
+-- scenario, please credit "Lake-end" in the scenario description.
+-- Thank you and enjoy the game!
 -- ==============================================================================
 REE_MEDIA_DATA = REE_MEDIA_DATA or {}
 

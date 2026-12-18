@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UNIT_SVGS Variations — Falklands 2027 Visual Mockup</title>
+    <style>
+        :root {
+            --bg-base: #070a12;
+            --bg-panel: #0d1322;
+            --bg-card: #121a2d;
+            --bg-row: rgba(12, 18, 32, 0.85);
+            --border-subtle: #1c273e;
+            --border-bright: #2a3b5e;
+            --text-primary: #f0f4f8;
+            --text-muted: #8b9bb4;
+            --text-dim: #556680;
+            --cyan: #00d2ff;
+            --amber: #ffb703;
+            --red: #ff3344;
+            --green: #00e676;
+            --gold: #d4af37;
+            --icon-color: #00d2ff;
+            --icon-scale: 1;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-base);
+            color: var(--text-primary);
+            padding: 18px 22px 24px;
+            line-height: 1.35;
+        }
+
+        .container {
+            max-width: 1440px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        .hero {
+            background: linear-gradient(180deg, rgba(16, 24, 40, 0.98) 0%, rgba(10, 15, 26, 0.98) 100%);
+            border: 1px solid var(--border-bright);
+            border-radius: 10px;
+            padding: 14px 20px;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #00247d 0%, #00247d 35%, #ffffff 35%, #ffffff 65%, #c8102e 65%, #c8102e 100%);
+        }
+
+        .hero-left h1 {
+            font-size: 1.35em;
+            font-weight: 800;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: #ffffff;
+        }
+
+        .hero-sub {
+            font-size: 0.78em;
+            letter-spacing: 1px;
+            color: var(--gold);
+            text-transform: uppercase;
+            font-weight: 700;
+            margin-bottom: 2px;
+        }
+
+        .hero-desc {
+            font-size: 0.8em;
+            color: var(--text-muted);
+            margin-top: 3px;
+        }
+
+        .controls {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .ctrl-group {
+            display: flex;
+            gap: 4px;
+            background: rgba(7, 10, 18, 0.85);
+            border: 1px solid var(--border-subtle);
+            border-radius: 6px;
+            padding: 3px;
+        }
+
+        .ctrl-btn {
+            appearance: none;
+            border: 1px solid transparent;
+            background: transparent;
+            color: var(--text-muted);
+            font-size: 0.7em;
+            font-weight: 700;
+            letter-spacing: 0.7px;
+            text-transform: uppercase;
+            padding: 5px 9px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .ctrl-btn:hover {
+            color: var(--text-primary);
+        }
+
+        .ctrl-btn.active {
+            background: rgba(0, 210, 255, 0.16);
+            border-color: var(--cyan);
+            color: var(--cyan);
+        }
+
+        .ctrl-btn.st-amber.active {
+            background: rgba(255, 183, 3, 0.16);
+            border-color: var(--amber);
+            color: var(--amber);
+        }
+
+        .ctrl-btn.st-red.active {
+            background: rgba(255, 51, 68, 0.16);
+            border-color: var(--red);
+            color: var(--red);
+        }
+
+        /* Section Titles */
+        .section-hdr {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            margin: 14px 0 8px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .section-hdr h2 {
+            font-size: 0.92em;
+            font-weight: 800;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            color: var(--cyan);
+        }
+
+        .section-hdr span {
+            font-size: 0.74em;
+            color: var(--text-muted);
+        }
+
+        /* Comparison Matrix Table */
+        .matrix-wrap {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-subtle);
+            border-radius: 9px;
+            overflow: hidden;
+        }
+
+        .matrix-grid {
+            display: grid;
+            grid-template-columns: 225px repeat(4, 1fr);
+        }
+
+        .m-head {
+            background: linear-gradient(180deg, #162038 0%, #10182b 100%);
+            border-bottom: 1px solid var(--border-bright);
+            border-right: 1px solid var(--border-subtle);
+            padding: 10px 12px;
+            text-align: center;
+        }
+
+        .m-head:first-child {
+            text-align: left;
+        }
+
+        .m-head:last-child {
+            border-right: none;
+        }
+
+        .m-head-title {
+            font-size: 0.8em;
+            font-weight: 800;
+            letter-spacing: 1.1px;
+            text-transform: uppercase;
+            color: #ffffff;
+        }
+
+        .m-head-tag {
+            display: inline-block;
+            margin-top: 3px;
+            font-size: 0.66em;
+            font-weight: 700;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+            padding: 1px 6px;
+            border-radius: 3px;
+            background: rgba(0, 210, 255, 0.12);
+            color: var(--cyan);
+            border: 1px solid rgba(0, 210, 255, 0.3);
+        }
+
+        .m-head-tag.base {
+            background: rgba(139, 155, 180, 0.12);
+            color: var(--text-muted);
+            border-color: rgba(139, 155, 180, 0.3);
+        }
+
+        .m-head-tag.gold {
+            background: rgba(212, 175, 55, 0.14);
+            color: var(--gold);
+            border-color: rgba(212, 175, 55, 0.4);
+        }
+
+        .m-label {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 7px 12px;
+            border-bottom: 1px solid var(--border-subtle);
+            border-right: 1px solid var(--border-subtle);
+            background: rgba(8, 12, 22, 0.55);
+        }
+
+        .m-name {
+            font-size: 0.82em;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .m-class {
+            font-size: 0.69em;
+            color: var(--text-muted);
+        }
+
+        .m-cell {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 6px 10px;
+            min-height: 52px;
+            border-bottom: 1px solid var(--border-subtle);
+            border-right: 1px solid var(--border-subtle);
+            background: var(--bg-card);
+            color: var(--icon-color);
+        }
+
+        .m-cell:nth-child(5n) {
+            border-right: none;
+        }
+
+        .m-cell svg {
+            display: block;
+            transform: scale(var(--icon-scale));
+            transform-origin: center;
+        }
+
+        .svg-box-cur {
+            width: 58px;
+            height: 34px;
+        }
+
+        .svg-box-real {
+            width: 86px;
+            height: 36px;
+        }
+
+        .svg-box-nato {
+            width: 68px;
+            height: 40px;
+        }
+
+        .svg-box-cic {
+            width: 86px;
+            height: 40px;
+        }
+
+        /* In-Context EGS/CTFS Card Mockups */
+        .cards-showcase {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-top: 6px;
+        }
+
+        .style-panel {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-bright);
+            border-radius: 9px;
+            padding: 10px 12px;
+        }
+
+        .style-panel-hdr {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            padding-bottom: 6px;
+            border-bottom: 1px solid rgba(212, 175, 55, 0.35);
+        }
+
+        .style-panel-title {
+            font-size: 0.78em;
+            font-weight: 800;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: var(--gold);
+        }
+
+        .style-panel-sub {
+            font-size: 0.66em;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            font-weight: 700;
+        }
+
+        .mock-card-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .tf-unit-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 6px;
+            padding: 7px 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .tf-unit-card.sunk {
+            background: rgba(255, 51, 68, 0.06);
+            border-color: rgba(255, 51, 68, 0.35);
+            opacity: 0.88;
+        }
+
+        .tf-unit-card.damaged {
+            border-color: rgba(255, 183, 3, 0.42);
+        }
+
+        .tf-unit-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .tf-unit-name {
+            font-size: 0.82em;
+            font-weight: 700;
+            color: var(--text-primary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .tf-unit-card.sunk .tf-unit-name {
+            color: #ff8a93;
+        }
+
+        .tf-unit-class {
+            font-size: 0.69em;
+            color: var(--text-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .tf-badges {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            margin-top: 3px;
+        }
+
+        .mini-pill {
+            font-size: 0.61em;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            padding: 1px 5px;
+            border-radius: 3px;
+            border: 1px solid var(--border-bright);
+            background: rgba(8, 12, 22, 0.75);
+            color: var(--text-muted);
+        }
+
+        .mini-pill.intact {
+            color: var(--green);
+            border-color: rgba(0, 230, 118, 0.35);
+            background: rgba(0, 230, 118, 0.08);
+        }
+
+        .mini-pill.damaged {
+            color: var(--amber);
+            border-color: rgba(255, 183, 3, 0.45);
+            background: rgba(255, 183, 3, 0.1);
+        }
+
+        .mini-pill.sunk {
+            color: var(--red);
+            border-color: rgba(255, 51, 68, 0.5);
+            background: rgba(255, 51, 68, 0.14);
+        }
+
+        .mini-pill.qty {
+            color: var(--cyan);
+            border-color: rgba(0, 210, 255, 0.4);
+            background: rgba(0, 210, 255, 0.1);
+        }
+
+        .card-icon {
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--cyan);
+        }
+
+        .tf-unit-card.damaged .card-icon {
+            color: var(--amber);
+        }
+
+        .tf-unit-card.sunk .card-icon {
+            color: var(--red);
+        }
+
+        .card-icon.s-real svg {
+            width: 76px;
+            height: 32px;
+        }
+
+        .card-icon.s-nato svg {
+            width: 58px;
+            height: 34px;
+        }
+
+        .card-icon.s-cic svg {
+            width: 76px;
+            height: 34px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="hero">
+            <div class="hero-left">
+                <div class="hero-sub">FALKLANDS 2027 // UI SYMBOL DESIGN STUDY</div>
+                <h1>UNIT SYMBOLOGY VARIATIONS &amp; EGS / CTFS MOCKUP</h1>
+                <div class="hero-desc">Side-by-side comparison of current icons vs. (1) Detailed Recognition Silhouettes, (2) NATO APP-6D Tactical Frames, and (3) RN CIC Tactical HUD Schematics.</div>
+            </div>
+            <div class="controls">
+                <div class="ctrl-group" id="color-controls">
+                    <button type="button" class="ctrl-btn active" data-color="#00d2ff">Intact</button>
+                    <button type="button" class="ctrl-btn st-amber" data-color="#ffb703">Damaged</button>
+                    <button type="button" class="ctrl-btn st-red" data-color="#ff3344">Sunk / Lost</button>
+                </div>
+                <div class="ctrl-group" id="zoom-controls">
+                    <button type="button" class="ctrl-btn active" data-scale="1">Card Scale (1x)</button>
+                    <button type="button" class="ctrl-btn" data-scale="1.22">Zoom (1.2x)</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="section-hdr">
+            <h2>1. Full Platform Comparison Matrix (12 Falklands Domains)</h2>
+            <span>Vector inline SVGs — zero external assets, dynamic currentColor</span>
+        </div>
+
+        <div class="matrix-wrap">
+            <div class="matrix-grid" id="matrix-grid">
+                <div class="m-head">
+                    <div class="m-head-title">Platform Class</div>
+                    <span class="m-head-tag base">Reference Unit</span>
+                </div>
+                <div class="m-head">
+                    <div class="m-head-title">Current Baseline</div>
+                    <span class="m-head-tag base">EGS / CTFS v1</span>
+                </div>
+                <div class="m-head">
+                    <div class="m-head-title">1. Realistic Silhouettes</div>
+                    <span class="m-head-tag">Jane's / Sea Power Profile</span>
+                </div>
+                <div class="m-head">
+                    <div class="m-head-title">2. NATO APP-6D</div>
+                    <span class="m-head-tag">MIL-STD-2525 Frames</span>
+                </div>
+                <div class="m-head">
+                    <div class="m-head-title">3. RN CIC Tactical HUD</div>
+                    <span class="m-head-tag gold">Designer's Choice</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="section-hdr">
+            <h2>2. In-Context EGS / CTFS Unit Card Preview (Actual Card Sizes &amp; Status Colors)</h2>
+            <span>Compare readability across INTACT, DAMAGED, SUNK, and SQUADRON cards</span>
+        </div>
+
+        <div class="cards-showcase" id="cards-showcase"></div>
+    </div>
+
+    <script>
+        // =====================================================================
+        // BASELINE CURRENT ICONS (Copied directly from EGS/egs_ui.html)
+        // =====================================================================
+        const CURRENT_SVGS = {
+            carrier: `<svg class="svg-box-cur" viewBox="0 0 36 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M2 17 L7 19 L32 19 L35 15 L32 11 L5 11 Z" fill="currentColor" fill-opacity="0.18"/><path d="M4 11 L31 11 M6 11 L2 17"/><path d="M2 17 L5 11 L8 9 L13 9"/><path d="M17 11 L17 7 L20 7 L20 11 M24 11 L24 6 L27 6 L27 11"/><line x1="18.5" y1="7" x2="18.5" y2="5"/><line x1="25.5" y1="6" x2="25.5" y2="4"/></svg>`,
+            destroyer: `<svg class="svg-box-cur" viewBox="0 0 36 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M2 16 L6 18 L31 18 L34 14 L28 13 L6 13 Z" fill="currentColor" fill-opacity="0.18"/><path d="M14 13 L17 6 L20 13 Z" fill="currentColor" fill-opacity="0.3"/><path d="M7 13 L9 13 L8 11 M8 11 L5 10"/><path d="M23 13 L23 9 L26 9 L26 13"/><line x1="24.5" y1="9" x2="24.5" y2="7"/></svg>`,
+            frigate: `<svg class="svg-box-cur" viewBox="0 0 36 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16 L7 18 L31 18 L34 15 L28 13 L7 13 Z" fill="currentColor" fill-opacity="0.18"/><path d="M11 13 L13 8 L16 8 L17 13"/><line x1="14.5" y1="8" x2="14.5" y2="6"/><line x1="8" y1="13" x2="5" y2="11"/><path d="M20 13 L20 10 L23 10 L23 13 M24 13 L28 13 L28 15"/></svg>`,
+            submarine: `<svg class="svg-box-cur" viewBox="0 0 36 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14 C4 11 8 10 16 10 L30 10 C33 10 34 12 34 13 C34 14 33 16 30 16 L16 16 C8 16 4 15 4 14 Z" fill="currentColor" fill-opacity="0.18"/><path d="M12 10 L14 5 L18 5 L19 10" fill="currentColor" fill-opacity="0.3"/><line x1="15" y1="7" x2="17" y2="7"/><path d="M30 10 L33 7 M30 16 L33 19 M34 13 L35 13"/></svg>`,
+            amphibious: `<svg class="svg-box-cur" viewBox="0 0 36 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M2 14 L5 18 L32 18 L34 15 L31 12 L17 12 L16 8 L9 8 L7 13 L3 13 Z" fill="currentColor" fill-opacity="0.18"/><line x1="16" y1="12" x2="31" y2="12"/><line x1="12" y1="8" x2="12" y2="5"/><path d="M20 12 L20 15 M27 12 L27 15"/></svg>`,
+            tanker: `<svg class="svg-box-cur" viewBox="0 0 36 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M2 15 L5 18 L32 18 L34 14 L28 13 L6 13 Z" fill="currentColor" fill-opacity="0.18"/><path d="M26 13 L26 8 L30 8 L30 13"/><line x1="28" y1="8" x2="28" y2="6"/><path d="M12 13 L14 7 L16 13 M18 13 L20 7 L22 13"/><line x1="13" y1="10" x2="15" y2="10"/><line x1="19" y1="10" x2="21" y2="10"/></svg>`,
+            fighter: `<svg class="svg-box-cur" viewBox="0 0 36 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2 L19.5 7 L27 15 L24 16.5 L19.5 14 L19 21 L22 22.5 L21 23 L18 21.5 L15 23 L14 22.5 L17 21 L16.5 14 L12 16.5 L9 15 L16.5 7 Z" fill="currentColor" fill-opacity="0.18"/></svg>`,
+            helo_asw: `<svg class="svg-box-cur" viewBox="0 0 36 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12 C8 8 13 8 19 9 L28 11 L31 9 L31 12 L27 13 L18 13 C12 13 8 15 8 12 Z" fill="currentColor" fill-opacity="0.18"/><line x1="14" y1="8" x2="14" y2="5"/><line x1="3" y1="5" x2="26" y2="5" stroke-width="1.5"/><line x1="31" y1="8" x2="31" y2="13"/><line x1="11" y1="14" x2="11" y2="16"/><line x1="17" y1="13" x2="17" y2="16"/></svg>`,
+            helo_attack: `<svg class="svg-box-cur" viewBox="0 0 36 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M7 11 L10 9 L15 9 L20 10 L28 12 L31 10 L31 13 L27 14 L17 14 L11 14 L7 12 Z" fill="currentColor" fill-opacity="0.18"/><circle cx="14" cy="4" r="1.6" fill="currentColor"/><line x1="14" y1="6" x2="14" y2="4"/><line x1="4" y1="6" x2="25" y2="6" stroke-width="1.5"/><line x1="7" y1="12" x2="5" y2="14"/><line x1="13" y1="12" x2="13" y2="15"/><line x1="31" y1="9" x2="31" y2="14"/></svg>`,
+            plane_aew: `<svg class="svg-box-cur" viewBox="0 0 36 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14 C3 12 6 12 12 12 L28 12 L33 7 L34 7 L32 14 L24 14 L12 14 C6 14 3 15 3 14 Z" fill="currentColor" fill-opacity="0.18"/><path d="M15 12 L16 8 L24 8 L25 12 Z" fill="currentColor" fill-opacity="0.3"/><line x1="15" y1="8" x2="25" y2="8" stroke-width="1.5"/><path d="M14 14 L12 17 L16 17 L17 14"/></svg>`,
+            plane_mpa: `<svg class="svg-box-cur" viewBox="0 0 36 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13 C3 11 6 11 12 11 L28 11 L33 6 L34 6 L32 13 L24 13 L12 13 C6 13 3 14 3 13 Z" fill="currentColor" fill-opacity="0.18"/><path d="M14 13 L14 16 L17 16 L17 13"/><path d="M10 13 C11 14.5 13 14.5 14 13" fill="currentColor"/><path d="M32 13 L35 13"/></svg>`,
+            uav_drone: `<svg class="svg-box-cur" viewBox="0 0 36 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 4 L19 10 L33 11 L33 13 L19 12 L19 18 L23 21 L22 22 L18 20 L14 22 L13 21 L17 18 L17 12 L3 13 L3 11 L17 10 Z" fill="currentColor" fill-opacity="0.18"/><circle cx="18" cy="4" r="1.4" fill="currentColor"/></svg>`
+        };
+
+        // =====================================================================
+        // VARIATION 1: DETAILED RECOGNITION SILHOUETTES (Jane's / Sea Power)
+        // =====================================================================
+        const REALISTIC_SVGS = {
+            carrier: `<svg class="svg-box-real" viewBox="0 0 80 34" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 17.5 L15 20.5 L75 20.5 L76 22.5 L71.5 27.5 L10 27.5 L7 23 L4 21 Z" fill="currentColor" fill-opacity="0.72" stroke-width="0.9"/>
+                <path d="M23 20.5 L24.5 13 L31.5 13 L32.5 20.5 Z" fill="currentColor" fill-opacity="0.92" stroke-width="0.8"/>
+                <path d="M48 20.5 L49.5 12 L57.5 12 L59 20.5 Z" fill="currentColor" fill-opacity="0.92" stroke-width="0.8"/>
+                <path d="M28 13 L28 7 M26 9.5 L30 9.5 M53.5 12 L53.5 6.5 M51.5 7.5 L55.5 7.5" stroke-width="1.1"/>
+                <rect x="40" y="18.2" width="5" height="2" fill="currentColor" fill-opacity="0.55" stroke-width="0.6"/>
+                <path d="M7 20.8 L74 20.8" stroke="#121a2d" stroke-width="1"/>
+                <path d="M12 24 L69 24" stroke="#121a2d" stroke-width="0.7" stroke-dasharray="3 2"/>
+                <path d="M2 27.8 L78 27.8" stroke-width="0.6" stroke-opacity="0.45"/>
+            </svg>`,
+            destroyer: `<svg class="svg-box-real" viewBox="0 0 80 34" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 22 L11 27.5 L70 27.5 L74 22.5 L63 21.5 L61 18.5 L50 18.5 L48 16.5 L45.5 11.5 L39 11.5 L36.5 18 L31 18 L29.5 13.5 L24 13.5 L22 18.5 L17 20 L11 21 Z" fill="currentColor" fill-opacity="0.72" stroke-width="0.9"/>
+                <path d="M12.5 21 L14 19 L17.5 19 L18 20.5 Z" fill="currentColor" stroke-width="0.8"/>
+                <line x1="14" y1="19.5" x2="9.5" y2="18" stroke-width="1"/>
+                <path d="M40.5 11.5 L42.2 6.5 L44 11.5" fill="currentColor" stroke-width="0.8"/>
+                <circle cx="42.2" cy="5.2" r="2.2" fill="currentColor" stroke-width="0.8"/>
+                <rect x="25.5" y="9" width="2.4" height="4.5" fill="currentColor" stroke-width="0.7"/>
+                <line x1="26.7" y1="9" x2="26.7" y2="6" stroke-width="0.9"/>
+                <path d="M15 24 L68 24" stroke="#121a2d" stroke-width="0.7"/>
+                <path d="M2 27.8 L78 27.8" stroke-width="0.6" stroke-opacity="0.45"/>
+            </svg>`,
+            frigate: `<svg class="svg-box-real" viewBox="0 0 80 34" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 22.5 L11 27.5 L71 27.5 L74.5 23.5 L62 22 L59 18.5 L49 18.5 L46 13.5 L41 13.5 L38 18 L32 18 L30 14.5 L24 14.5 L21 19.5 L15 21 Z" fill="currentColor" fill-opacity="0.72" stroke-width="0.9"/>
+                <path d="M13.5 21.5 L14.5 19.8 L17.5 19.8 L18 21 Z" fill="currentColor" stroke-width="0.7"/>
+                <line x1="14" y1="20.2" x2="10" y2="19" stroke-width="0.9"/>
+                <path d="M42.5 13.5 L43.5 7.5 L44.5 13.5" fill="currentColor" stroke-width="0.8"/>
+                <rect x="41.8" y="6.2" width="3.4" height="1.8" fill="currentColor" stroke-width="0.6"/>
+                <path d="M26.5 14.5 L27 9.5" stroke-width="1"/>
+                <line x1="25" y1="10.5" x2="29" y2="10.5" stroke-width="1"/>
+                <path d="M62 22 L73 22" stroke="#121a2d" stroke-width="0.8"/>
+                <path d="M2 27.8 L78 27.8" stroke-width="0.6" stroke-opacity="0.45"/>
+            </svg>`,
+            submarine: `<svg class="svg-box-real" viewBox="0 0 80 34" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M7 20 C7 16 14 14.5 26 14.5 L60 15.2 C67 15.4 71.5 17.6 73 19.8 L75.5 19.8 L75.5 21 L73 21 C71.5 23.2 67 25 60 25 L26 25 C14 25 7 24 7 20 Z" fill="currentColor" fill-opacity="0.78" stroke-width="0.9"/>
+                <path d="M23 14.6 L25.5 8.5 L34.5 8.5 L36.5 14.6 Z" fill="currentColor" fill-opacity="0.95" stroke-width="0.8"/>
+                <line x1="28.5" y1="8.5" x2="28.5" y2="4.5" stroke-width="0.9"/>
+                <line x1="31" y1="8.5" x2="31" y2="5.5" stroke-width="0.8"/>
+                <path d="M64 15.5 L67 11.2 L69.5 11.2 L69 16" fill="currentColor" stroke-width="0.8"/>
+                <path d="M65.5 24.5 L68 27.8 L70 27.8 L69.2 24" fill="currentColor" stroke-width="0.8"/>
+                <rect x="72" y="18.2" width="3" height="4.2" rx="0.6" fill="currentColor" stroke-width="0.8"/>
+                <line x1="16" y1="19.8" x2="62" y2="19.8" stroke="#121a2d" stroke-width="0.7"/>
+            </svg>`,
+            amphibious: `<svg class="svg-box-real" viewBox="0 0 80 34" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 20 L10 27.5 L72 27.5 L75 23 L72 19.5 L42 19.5 L39 12 L21 12 L18 19.5 L7 19.5 Z" fill="currentColor" fill-opacity="0.72" stroke-width="0.9"/>
+                <path d="M25 12 L26 7.5 L30 7.5 L31 12" fill="currentColor" stroke-width="0.8"/>
+                <path d="M35 12 L36 8.5 L39 8.5 L39.5 12" fill="currentColor" stroke-width="0.8"/>
+                <path d="M44 19.5 L46 11.5 L50 15.5 M53 19.5 L55 12.5 L58.5 16" stroke-width="1"/>
+                <line x1="42" y1="19.5" x2="72" y2="19.5" stroke="#121a2d" stroke-width="0.9"/>
+                <path d="M69 24.5 L73.5 24.5 L73.5 27.5" stroke="#121a2d" stroke-width="1.1"/>
+                <path d="M2 27.8 L78 27.8" stroke-width="0.6" stroke-opacity="0.45"/>
+            </svg>`,
+            tanker: `<svg class="svg-box-real" viewBox="0 0 80 34" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 21 L10 27.5 L71 27.5 L74.5 23 L71 20 L61 20 L59 11.5 L49 11.5 L46 20 L14 20 L11 17.5 L6 17.5 Z" fill="currentColor" fill-opacity="0.72" stroke-width="0.9"/>
+                <path d="M54 11.5 L54.5 7 L57.5 7 L58 11.5" fill="currentColor" stroke-width="0.8"/>
+                <path d="M22 20 L22 10 L26 10 L26 20 M34 20 L34 10 L38 10 L38 20" stroke-width="1.1"/>
+                <path d="M21 12.5 L27 12.5 M33 12.5 L39 12.5 M24 10.5 L36 10.5" stroke-width="0.8"/>
+                <line x1="60" y1="20" x2="72" y2="20" stroke="#121a2d" stroke-width="0.9"/>
+                <path d="M2 27.8 L78 27.8" stroke-width="0.6" stroke-opacity="0.45"/>
+            </svg>`,
+            fighter: `<svg class="svg-box-real" viewBox="0 0 80 34" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M40 2 L42.8 8 L45.5 11.5 L60 20 L60 23.5 L45 22.5 L44.5 25 L50.5 29.5 L48.5 31.5 L42.5 29 L41.5 31.5 L38.5 31.5 L37.5 29 L31.5 31.5 L29.5 29.5 L35.5 25 L35 22.5 L20 23.5 L20 20 L34.5 11.5 L37.2 8 Z" fill="currentColor" fill-opacity="0.78" stroke-width="0.9"/>
+                <path d="M40 5.5 C41.2 7.5 41.2 11 40 13 C38.8 11 38.8 7.5 40 5.5 Z" fill="#121a2d" stroke="currentColor" stroke-width="0.7"/>
+                <path d="M35 13 L33 20 M45 13 L47 20" stroke="#121a2d" stroke-width="0.8"/>
+                <path d="M36 25.5 L33.5 30.5 M44 25.5 L46.5 30.5" stroke="#121a2d" stroke-width="0.9"/>
+            </svg>`,
+            helo_asw: `<svg class="svg-box-real" viewBox="0 0 80 34" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 19.5 C16 15.5 21 13.5 30 13.5 L46 13.5 L51 15.8 L67 16.5 L71.5 10.5 L74 10.5 L72 18 L68 19.2 L51 20.5 L46 23.5 L21 23.5 C17 23.5 15.5 22 16 19.5 Z" fill="currentColor" fill-opacity="0.76" stroke-width="0.9"/>
+                <path d="M17.5 17.5 L22.5 15.5 L24 18.5 L18 18.5 Z" fill="#121a2d"/>
+                <path d="M17.5 23 L21 25 L22.5 23 Z" fill="currentColor"/>
+                <line x1="35" y1="13.5" x2="35" y2="9" stroke-width="1.4"/>
+                <line x1="8" y1="8.8" x2="62" y2="8.8" stroke-width="1.6"/>
+                <line x1="14" y1="7.2" x2="56" y2="10.4" stroke-width="0.8" stroke-opacity="0.6"/>
+                <circle cx="72" cy="11.5" r="3" stroke-width="0.9" fill="none"/>
+                <line x1="21" y1="23.5" x2="20" y2="27.5" stroke-width="1.1"/>
+                <line x1="43" y1="23.5" x2="44.5" y2="27.5" stroke-width="1.1"/>
+                <rect x="33" y="21.5" width="9" height="3" rx="1" fill="currentColor" stroke="#121a2d" stroke-width="0.6"/>
+            </svg>`,
+            helo_attack: `<svg class="svg-box-real" viewBox="0 0 80 34" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 20.5 L18 18 L23 15 L35 15 L44 17 L68 18 L72 11.5 L74.5 11.5 L72.5 19.5 L68 20.5 L44 22 L38 23.5 L19 23 L14 21.5 Z" fill="currentColor" fill-opacity="0.78" stroke-width="0.9"/>
+                <path d="M23 15.8 L28 16 L28.5 18.2 L21 18.2 Z M29.5 16 L34.5 16.5 L34.5 18.5 L29.5 18.5 Z" fill="#121a2d"/>
+                <rect x="12" y="19" width="4" height="3" rx="0.8" fill="currentColor"/>
+                <line x1="35" y1="15" x2="35" y2="6.5" stroke-width="1.4"/>
+                <rect x="32" y="4.2" width="6" height="3" rx="1.2" fill="currentColor" stroke-width="0.8"/>
+                <line x1="9" y1="9.5" x2="60" y2="9.5" stroke-width="1.5"/>
+                <rect x="29" y="21.5" width="9" height="3.2" fill="currentColor" stroke="#121a2d" stroke-width="0.6"/>
+                <line x1="25" y1="23" x2="23" y2="28" stroke-width="1.1"/>
+                <line x1="67" y1="20.5" x2="68" y2="25.5" stroke-width="1"/>
+                <line x1="23" y1="25.5" x2="15" y2="26.5" stroke-width="1.2"/>
+            </svg>`,
+            plane_aew: `<svg class="svg-box-real" viewBox="0 0 80 34" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 21 C9 19 14 17.5 22 17.5 L59 17.5 L67 7.5 L71 7.5 L67 17.5 L72 19 L65 21.5 L21 21.5 C14 21.5 9 21.8 9 21 Z" fill="currentColor" fill-opacity="0.78" stroke-width="0.9"/>
+                <path d="M36 21.5 L42 26.5 L47 26.5 L43 21.5 Z" fill="currentColor" stroke-width="0.8"/>
+                <rect x="29.5" y="21.8" width="6.5" height="3" rx="1.2" fill="currentColor" stroke="#121a2d" stroke-width="0.6"/>
+                <rect x="37" y="11" width="18" height="2.4" rx="0.8" fill="currentColor" stroke-width="0.8"/>
+                <line x1="42" y1="13.4" x2="42" y2="17.5" stroke-width="1.5"/>
+                <line x1="50" y1="13.4" x2="50" y2="17.5" stroke-width="1.5"/>
+                <path d="M13 19 L17 18.2 L17.5 19.6 L13 19.6 Z" fill="#121a2d"/>
+            </svg>`,
+            plane_mpa: `<svg class="svg-box-real" viewBox="0 0 80 34" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 20 C9 18 14 16.5 22 16.5 L58 16.5 L66 7 L70 7 L66 16.5 L76 18.2 L66 20 L62 20.8 L21 20.8 C14 20.8 9 21 9 20 Z" fill="currentColor" fill-opacity="0.78" stroke-width="0.9"/>
+                <path d="M34 20.5 L44 27 L49 27 L42 20.5 Z" fill="currentColor" stroke-width="0.8"/>
+                <rect x="29" y="21" width="6.5" height="3" rx="1.2" fill="currentColor" stroke="#121a2d" stroke-width="0.6"/>
+                <path d="M25 16.5 C27 14.5 31 14.5 33 16.5" fill="currentColor"/>
+                <path d="M13 18 L17 17.2 L17.5 18.6 L13 18.6 Z" fill="#121a2d"/>
+                <line x1="68" y1="18.2" x2="77" y2="18.2" stroke-width="1.1"/>
+            </svg>`,
+            uav_drone: `<svg class="svg-box-real" viewBox="0 0 80 34" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M40 3 C42.2 3 43.2 5.5 42.5 9 L41.8 14 L74 15.8 L74.5 13.5 L76 13.5 L75.5 17.8 L41.8 17.5 L41.8 25 L48.5 30.5 L46.5 31.8 L40 27.5 L33.5 31.8 L31.5 30.5 L38.2 25 L38.2 17.5 L4.5 17.8 L4 13.5 L5.5 13.5 L6 15.8 L38.2 14 L37.5 9 C36.8 5.5 37.8 3 40 3 Z" fill="currentColor" fill-opacity="0.78" stroke-width="0.9"/>
+                <ellipse cx="40" cy="6.2" rx="1.6" ry="2.4" fill="#121a2d" stroke="currentColor" stroke-width="0.6"/>
+                <line x1="36.5" y1="28.5" x2="43.5" y2="28.5" stroke-width="1"/>
+            </svg>`
+        };
+
+        // =====================================================================
+        // VARIATION 2: NATO APP-6D / MIL-STD-2525 TACTICAL SYMBOLOGY
+        // =====================================================================
+        const NATO_SVGS = {
+            carrier: `<svg class="svg-box-nato" viewBox="0 0 64 38" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="32" cy="19" r="14.5" fill="currentColor" fill-opacity="0.14" stroke-width="1.8"/>
+                <path d="M21 15 L43 15 L40 19.5 L24 19.5 Z" fill="currentColor" fill-opacity="0.45" stroke-width="1.1"/>
+                <text x="32" y="27.5" text-anchor="middle" fill="currentColor" stroke="none" font-family="Consolas, monospace" font-size="6.8" font-weight="800">CV</text>
+            </svg>`,
+            destroyer: `<svg class="svg-box-nato" viewBox="0 0 64 38" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="32" cy="19" r="14.5" fill="currentColor" fill-opacity="0.14" stroke-width="1.8"/>
+                <path d="M23 19 L27 13 L37 13 L41 19 Z" fill="currentColor" fill-opacity="0.35" stroke-width="1.1"/>
+                <text x="32" y="27.5" text-anchor="middle" fill="currentColor" stroke="none" font-family="Consolas, monospace" font-size="6.8" font-weight="800">DD</text>
+            </svg>`,
+            frigate: `<svg class="svg-box-nato" viewBox="0 0 64 38" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="32" cy="19" r="14.5" fill="currentColor" fill-opacity="0.14" stroke-width="1.8"/>
+                <path d="M24 19 L32 12 L40 19 Z" fill="currentColor" fill-opacity="0.35" stroke-width="1.1"/>
+                <text x="32" y="27.5" text-anchor="middle" fill="currentColor" stroke="none" font-family="Consolas, monospace" font-size="6.8" font-weight="800">FF</text>
+            </svg>`,
+            submarine: `<svg class="svg-box-nato" viewBox="0 0 64 38" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17.5 6 L17.5 20.5 A14.5 14.5 0 0 0 46.5 20.5 L46.5 6" fill="currentColor" fill-opacity="0.14" stroke-width="1.8"/>
+                <path d="M22 17 C22 14.5 26 14 32 14 C38 14 42 14.5 42 17 C42 19.5 38 20 32 20 C26 20 22 19.5 22 17 Z" fill="currentColor" fill-opacity="0.5" stroke-width="1"/>
+                <path d="M29 14 L30 10.5 L33 10.5 L33.5 14" fill="currentColor" stroke-width="0.9"/>
+                <text x="32" y="28.2" text-anchor="middle" fill="currentColor" stroke="none" font-family="Consolas, monospace" font-size="6.2" font-weight="800">SSN</text>
+            </svg>`,
+            amphibious: `<svg class="svg-box-nato" viewBox="0 0 64 38" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="32" cy="19" r="14.5" fill="currentColor" fill-opacity="0.14" stroke-width="1.8"/>
+                <path d="M22 19 L22 14 L42 14 L42 19" stroke-width="1.3"/>
+                <line x1="25" y1="19" x2="39" y2="19" stroke-width="1.2"/>
+                <text x="32" y="27.5" text-anchor="middle" fill="currentColor" stroke="none" font-family="Consolas, monospace" font-size="6.2" font-weight="800">AMP</text>
+            </svg>`,
+            tanker: `<svg class="svg-box-nato" viewBox="0 0 64 38" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="32" cy="19" r="14.5" fill="currentColor" fill-opacity="0.14" stroke-width="1.8"/>
+                <rect x="23" y="13.5" width="18" height="5.5" stroke-width="1.2"/>
+                <line x1="23" y1="16.2" x2="41" y2="16.2" stroke-width="1"/>
+                <text x="32" y="27.5" text-anchor="middle" fill="currentColor" stroke="none" font-family="Consolas, monospace" font-size="6.2" font-weight="800">AOR</text>
+            </svg>`,
+            fighter: `<svg class="svg-box-nato" viewBox="0 0 64 38" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17.5 33 L17.5 18.5 A14.5 14.5 0 0 1 46.5 18.5 L46.5 33" fill="currentColor" fill-opacity="0.14" stroke-width="1.8"/>
+                <path d="M32 10.5 L38 22 L32 19.5 L26 22 Z" fill="currentColor" fill-opacity="0.45" stroke-width="1.1"/>
+                <text x="32" y="29.5" text-anchor="middle" fill="currentColor" stroke="none" font-family="Consolas, monospace" font-size="7.2" font-weight="800">F</text>
+            </svg>`,
+            helo_asw: `<svg class="svg-box-nato" viewBox="0 0 64 38" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17.5 33 L17.5 18.5 A14.5 14.5 0 0 1 46.5 18.5 L46.5 33" fill="currentColor" fill-opacity="0.14" stroke-width="1.8"/>
+                <path d="M23 14 L32 18 L23 22 Z M41 14 L32 18 L41 22 Z" fill="currentColor" fill-opacity="0.55" stroke-width="1"/>
+                <text x="32" y="29.5" text-anchor="middle" fill="currentColor" stroke="none" font-family="Consolas, monospace" font-size="6.2" font-weight="800">ASW</text>
+            </svg>`,
+            helo_attack: `<svg class="svg-box-nato" viewBox="0 0 64 38" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17.5 33 L17.5 18.5 A14.5 14.5 0 0 1 46.5 18.5 L46.5 33" fill="currentColor" fill-opacity="0.14" stroke-width="1.8"/>
+                <path d="M23 14 L32 18 L23 22 Z M41 14 L32 18 L41 22 Z" fill="currentColor" fill-opacity="0.55" stroke-width="1"/>
+                <text x="32" y="29.5" text-anchor="middle" fill="currentColor" stroke="none" font-family="Consolas, monospace" font-size="7.2" font-weight="800">A</text>
+            </svg>`,
+            plane_aew: `<svg class="svg-box-nato" viewBox="0 0 64 38" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17.5 33 L17.5 18.5 A14.5 14.5 0 0 1 46.5 18.5 L46.5 33" fill="currentColor" fill-opacity="0.14" stroke-width="1.8"/>
+                <ellipse cx="32" cy="16" rx="7" ry="2.6" fill="currentColor" fill-opacity="0.4" stroke-width="1.1"/>
+                <line x1="32" y1="13" x2="32" y2="21" stroke-width="1.1"/>
+                <text x="32" y="29.5" text-anchor="middle" fill="currentColor" stroke="none" font-family="Consolas, monospace" font-size="6.2" font-weight="800">AEW</text>
+            </svg>`,
+            plane_mpa: `<svg class="svg-box-nato" viewBox="0 0 64 38" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17.5 33 L17.5 18.5 A14.5 14.5 0 0 1 46.5 18.5 L46.5 33" fill="currentColor" fill-opacity="0.14" stroke-width="1.8"/>
+                <path d="M24 19 L32 13 L40 19" stroke-width="1.3"/>
+                <line x1="25" y1="21" x2="39" y2="21" stroke-width="1.2"/>
+                <text x="32" y="29.5" text-anchor="middle" fill="currentColor" stroke="none" font-family="Consolas, monospace" font-size="6.4" font-weight="800">MP</text>
+            </svg>`,
+            uav_drone: `<svg class="svg-box-nato" viewBox="0 0 64 38" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17.5 33 L17.5 18.5 A14.5 14.5 0 0 1 46.5 18.5 L46.5 33" fill="currentColor" fill-opacity="0.14" stroke-width="1.8"/>
+                <path d="M23 15 L32 20.5 L41 15 L32 17 Z" fill="currentColor" fill-opacity="0.65" stroke-width="1.1"/>
+                <text x="32" y="29.5" text-anchor="middle" fill="currentColor" stroke="none" font-family="Consolas, monospace" font-size="6.2" font-weight="800">UAV</text>
+            </svg>`
+        };
+
+        // =====================================================================
+        // VARIATION 3: ROYAL NAVY CIC TACTICAL HUD / SCHEMATICS (Designer Choice)
+        // =====================================================================
+        const CIC_RETICLE = `<path d="M3 9 L3 3 L9 3 M71 3 L77 3 L77 9 M3 29 L3 35 L9 35 M71 35 L77 35 L77 29" stroke-width="1.1" stroke-opacity="0.48"/>`;
+
+        const CIC_SVGS = {
+            carrier: `<svg class="svg-box-cic" viewBox="0 0 80 38" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                ${CIC_RETICLE}
+                <line x1="6" y1="28.5" x2="54" y2="28.5" stroke-width="0.7" stroke-opacity="0.35" stroke-dasharray="2 2"/>
+                <path d="M8 17 L18 19.5 L70 19.5 L72 22 L67 27 L13 27 L9 22 Z" fill="currentColor" fill-opacity="0.2" stroke-width="1.2"/>
+                <path d="M24 19.5 L25.5 13.5 L31 13.5 L32 19.5 M45 19.5 L46.5 12.5 L53 12.5 L54.5 19.5" fill="currentColor" fill-opacity="0.35" stroke-width="1"/>
+                <line x1="49.8" y1="12.5" x2="49.8" y2="7.5" stroke-width="1"/>
+                <path d="M12 23 L66 23" stroke-width="0.7" stroke-opacity="0.6" stroke-dasharray="3 2"/>
+                <text x="73" y="33.5" text-anchor="end" fill="currentColor" stroke="none" font-family="Consolas, monospace" font-size="6.8" font-weight="800">CVF</text>
+            </svg>`,
+            destroyer: `<svg class="svg-box-cic" viewBox="0 0 80 38" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                ${CIC_RETICLE}
+                <line x1="6" y1="28.5" x2="54" y2="28.5" stroke-width="0.7" stroke-opacity="0.35" stroke-dasharray="2 2"/>
+                <path d="M9 22 L14 27 L67 27 L70 22 L59 21 L55 18 L45 18 L42 11.5 L37 11.5 L35 18 L25 18 L23 20 L15 21 Z" fill="currentColor" fill-opacity="0.22" stroke-width="1.2"/>
+                <circle cx="39.5" cy="7.5" r="2.2" fill="currentColor" fill-opacity="0.5" stroke-width="1"/>
+                <path d="M35 4.8 A6.5 6.5 0 0 1 44 4.8 M33 3 A9 9 0 0 1 46 3" stroke-width="0.8" stroke-opacity="0.7"/>
+                <text x="73" y="33.5" text-anchor="end" fill="currentColor" stroke="none" font-family="Consolas, monospace" font-size="6.8" font-weight="800">DDG</text>
+            </svg>`,
+            frigate: `<svg class="svg-box-cic" viewBox="0 0 80 38" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                ${CIC_RETICLE}
+                <line x1="6" y1="28.5" x2="54" y2="28.5" stroke-width="0.7" stroke-opacity="0.35" stroke-dasharray="2 2"/>
+                <path d="M9 22.5 L14 27 L68 27 L71 23 L59 21.5 L53 18 L43 18 L40 13.5 L36 13.5 L34 18 L24 18.5 L17 21 Z" fill="currentColor" fill-opacity="0.22" stroke-width="1.2"/>
+                <line x1="38" y1="13.5" x2="38" y2="7.5" stroke-width="1.1"/>
+                <rect x="36" y="7" width="4" height="1.8" fill="currentColor" fill-opacity="0.5" stroke-width="0.8"/>
+                <path d="M27 14.5 L27 10.5 M25.5 11.5 L28.5 11.5" stroke-width="1"/>
+                <text x="73" y="33.5" text-anchor="end" fill="currentColor" stroke="none" font-family="Consolas, monospace" font-size="6.8" font-weight="800">FFG</text>
+            </svg>`,
+            submarine: `<svg class="svg-box-cic" viewBox="0 0 80 38" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                ${CIC_RETICLE}
+                <path d="M11 20 C11 16.5 17 15 27 15 L58 15.5 C65 15.8 68 18 69 20 C68 22 65 24 58 24.5 L27 24.5 C17 24.5 11 23.5 11 20 Z" fill="currentColor" fill-opacity="0.22" stroke-width="1.2"/>
+                <path d="M25 15 L27 9.5 L34 9.5 L35.5 15 Z" fill="currentColor" fill-opacity="0.4" stroke-width="1"/>
+                <line x1="29.5" y1="9.5" x2="29.5" y2="6" stroke-width="1"/>
+                <path d="M62 15.5 L65 12 M62 24.5 L65 28" stroke-width="1.1"/>
+                <path d="M8.5 17 A5 5 0 0 0 8.5 23 M6 15 A8 8 0 0 0 6 25" stroke-width="0.8" stroke-opacity="0.65"/>
+                <text x="73" y="33.5" text-anchor="end" fill="currentColor" stroke="none" font-family="Consolas, monospace" font-size="6.8" font-weight="800">SSN</text>
+            </svg>`,
+            amphibious: `<svg class="svg-box-cic" viewBox="0 0 80 38" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                ${CIC_RETICLE}
+                <line x1="6" y1="28.5" x2="54" y2="28.5" stroke-width="0.7" stroke-opacity="0.35" stroke-dasharray="2 2"/>
+                <path d="M9 20 L13 27 L68 27 L71 22 L68 19 L40 19 L37 12.5 L21 12.5 L18 19 L11 19 Z" fill="currentColor" fill-opacity="0.22" stroke-width="1.2"/>
+                <path d="M25 12.5 L26 8.5 L29.5 8.5 L30.5 12.5 M44 19 L46 12.5 L49.5 16 M53 19 L55 13 L58 16.5" stroke-width="1"/>
+                <line x1="40" y1="19" x2="68" y2="19" stroke-width="0.8" stroke-dasharray="2 2"/>
+                <text x="73" y="33.5" text-anchor="end" fill="currentColor" stroke="none" font-family="Consolas, monospace" font-size="6.8" font-weight="800">LSD</text>
+            </svg>`,
+            tanker: `<svg class="svg-box-cic" viewBox="0 0 80 38" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                ${CIC_RETICLE}
+                <line x1="6" y1="28.5" x2="54" y2="28.5" stroke-width="0.7" stroke-opacity="0.35" stroke-dasharray="2 2"/>
+                <path d="M9 21 L13 27 L67 27 L70 22.5 L67 20 L57 20 L55 12.5 L47 12.5 L44 20 L14 20 L11 18 Z" fill="currentColor" fill-opacity="0.22" stroke-width="1.2"/>
+                <path d="M22 20 L22 11 M25 20 L25 11 M34 20 L34 11 M37 20 L37 11 M21 12 L38 12" stroke-width="1"/>
+                <text x="73" y="33.5" text-anchor="end" fill="currentColor" stroke="none" font-family="Consolas, monospace" font-size="6.8" font-weight="800">AOR</text>
+            </svg>`,
+            fighter: `<svg class="svg-box-cic" viewBox="0 0 80 38" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                ${CIC_RETICLE}
+                <path d="M40 4 L43 10 L56 18.5 L56 22 L43.5 21 L49 27.5 L47.5 29.5 L42 27.5 L40 29.5 L38 27.5 L32.5 29.5 L31 27.5 L36.5 21 L24 22 L24 18.5 L37 10 Z" fill="currentColor" fill-opacity="0.22" stroke-width="1.2"/>
+                <line x1="40" y1="6" x2="40" y2="27" stroke-width="0.7" stroke-opacity="0.5"/>
+                <line x1="27" y1="19.5" x2="34" y2="19.5" stroke-width="0.7" stroke-opacity="0.5"/>
+                <line x1="46" y1="19.5" x2="53" y2="19.5" stroke-width="0.7" stroke-opacity="0.5"/>
+                <text x="73" y="33.5" text-anchor="end" fill="currentColor" stroke="none" font-family="Consolas, monospace" font-size="6.8" font-weight="800">FTR</text>
+            </svg>`,
+            helo_asw: `<svg class="svg-box-cic" viewBox="0 0 80 38" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                ${CIC_RETICLE}
+                <path d="M16 19.5 C16 15.5 21 14 29 14 L44 14 L48 16.5 L62 17 L66 11 L68 11 L66.5 18.5 L62 19.5 L47 21 L43 23.5 L21 23.5 C17 23.5 16 21.5 16 19.5 Z" fill="currentColor" fill-opacity="0.22" stroke-width="1.2"/>
+                <line x1="33" y1="14" x2="33" y2="9.5" stroke-width="1.2"/>
+                <line x1="11" y1="9.5" x2="55" y2="9.5" stroke-width="1.4"/>
+                <circle cx="37" cy="29.5" r="1.5" fill="currentColor"/>
+                <path d="M33 27.5 A6 6 0 0 0 41 27.5 M30 29 A10 10 0 0 0 44 29" stroke-width="0.8" stroke-opacity="0.65"/>
+                <text x="73" y="33.5" text-anchor="end" fill="currentColor" stroke="none" font-family="Consolas, monospace" font-size="6.8" font-weight="800">ASW</text>
+            </svg>`,
+            helo_attack: `<svg class="svg-box-cic" viewBox="0 0 80 38" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                ${CIC_RETICLE}
+                <path d="M14 21 L18 18 L24 15.5 L35 15.5 L43 17.5 L64 18.5 L68 12.5 L70 12.5 L68 20 L64 21 L43 22 L37 23.5 L18 23 Z" fill="currentColor" fill-opacity="0.22" stroke-width="1.2"/>
+                <line x1="34" y1="15.5" x2="34" y2="7" stroke-width="1.2"/>
+                <rect x="31" y="5" width="6" height="2.6" rx="1" fill="currentColor" fill-opacity="0.55" stroke-width="0.9"/>
+                <line x1="11" y1="10" x2="56" y2="10" stroke-width="1.4"/>
+                <line x1="25" y1="23.5" x2="23" y2="27.5" stroke-width="1"/>
+                <path d="M8 20 L13 18.5 M8 22.5 L13 22" stroke-width="0.8" stroke-opacity="0.65"/>
+                <text x="73" y="33.5" text-anchor="end" fill="currentColor" stroke="none" font-family="Consolas, monospace" font-size="6.8" font-weight="800">ATK</text>
+            </svg>`,
+            plane_aew: `<svg class="svg-box-cic" viewBox="0 0 80 38" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                ${CIC_RETICLE}
+                <path d="M10 21 C10 19 15 18 22 18 L57 18 L64 9 L68 9 L64.5 18 L69 19.5 L63 21.5 L21 21.5 C15 21.5 10 21.8 10 21 Z" fill="currentColor" fill-opacity="0.22" stroke-width="1.2"/>
+                <rect x="36" y="12" width="16" height="2.2" fill="currentColor" fill-opacity="0.55" stroke-width="0.9"/>
+                <line x1="40" y1="14.2" x2="40" y2="18" stroke-width="1.2"/>
+                <line x1="48" y1="14.2" x2="48" y2="18" stroke-width="1.2"/>
+                <path d="M38 9 A9 9 0 0 1 50 9 M35 6.5 A13 13 0 0 1 53 6.5" stroke-width="0.8" stroke-opacity="0.68"/>
+                <text x="73" y="33.5" text-anchor="end" fill="currentColor" stroke="none" font-family="Consolas, monospace" font-size="6.8" font-weight="800">AEW</text>
+            </svg>`,
+            plane_mpa: `<svg class="svg-box-cic" viewBox="0 0 80 38" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                ${CIC_RETICLE}
+                <path d="M10 20 C10 18 15 17 22 17 L57 17 L64 8.5 L68 8.5 L64.5 17 L73 18.5 L64.5 20 L60 20.8 L21 20.8 C15 20.8 10 21 10 20 Z" fill="currentColor" fill-opacity="0.22" stroke-width="1.2"/>
+                <path d="M33 20.8 L41 26 L45.5 26 L40 20.8 Z" fill="currentColor" fill-opacity="0.4" stroke-width="0.9"/>
+                <line x1="65" y1="18.5" x2="74" y2="18.5" stroke-width="1"/>
+                <path d="M27 25 A6 6 0 0 0 34 25 M24 27.5 A10 10 0 0 0 37 27.5" stroke-width="0.8" stroke-opacity="0.6"/>
+                <text x="73" y="33.5" text-anchor="end" fill="currentColor" stroke="none" font-family="Consolas, monospace" font-size="6.8" font-weight="800">MPA</text>
+            </svg>`,
+            uav_drone: `<svg class="svg-box-cic" viewBox="0 0 80 38" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                ${CIC_RETICLE}
+                <path d="M40 5 L42 15 L71 16.5 L71 18.5 L41.5 18 L41.5 25 L47 29.5 L45.5 31 L40 27.5 L34.5 31 L33 29.5 L38.5 25 L38.5 18 L9 18.5 L9 16.5 L38 15 Z" fill="currentColor" fill-opacity="0.22" stroke-width="1.2"/>
+                <circle cx="40" cy="8.5" r="1.4" fill="currentColor"/>
+                <path d="M36 5.5 A5 5 0 0 1 44 5.5" stroke-width="0.8" stroke-opacity="0.65"/>
+                <text x="73" y="33.5" text-anchor="end" fill="currentColor" stroke="none" font-family="Consolas, monospace" font-size="6.8" font-weight="800">UAV</text>
+            </svg>`
+        };
+
+        const PLATFORMS = [
+            { id: 'carrier',     name: 'HMS Queen Elizabeth',      cls: 'Queen Elizabeth [CVF]' },
+            { id: 'destroyer',   name: 'HMS Daring',               cls: 'Type 45 Daring [DDG]' },
+            { id: 'frigate',     name: 'HMS St Albans',            cls: 'Type 23 Duke [FFG]' },
+            { id: 'submarine',   name: 'HMS Anson',                cls: 'Astute Class [SSN]' },
+            { id: 'amphibious',  name: 'RFA Lyme Bay',             cls: 'Bay Class [LSD(A)]' },
+            { id: 'tanker',      name: 'RFA Tideforce',            cls: 'Tide Class [AOR]' },
+            { id: 'fighter',     name: 'F-35B Lightning II',       cls: 'Carrier Strike / CAP' },
+            { id: 'helo_asw',    name: 'Merlin HM.2',              cls: 'ASW Helicopter' },
+            { id: 'helo_attack', name: 'Apache AH.Mk.2',           cls: 'Longbow Attack Helo' },
+            { id: 'plane_aew',   name: 'E-7A Wedgetail AEW.1',     cls: 'Airborne Early Warning' },
+            { id: 'plane_mpa',   name: 'P-8A Poseidon MRA.1',      cls: 'Maritime Patrol' },
+            { id: 'uav_drone',   name: 'Protector RG.1 UAV',       cls: 'MALE ISR / Strike' }
+        ];
+
+        const matrix = document.getElementById('matrix-grid');
+        PLATFORMS.forEach(p => {
+            matrix.insertAdjacentHTML('beforeend', `
+                <div class="m-label">
+                    <div class="m-name">${p.name}</div>
+                    <div class="m-class">${p.cls}</div>
+                </div>
+                <div class="m-cell">${CURRENT_SVGS[p.id]}</div>
+                <div class="m-cell">${REALISTIC_SVGS[p.id]}</div>
+                <div class="m-cell">${NATO_SVGS[p.id]}</div>
+                <div class="m-cell">${CIC_SVGS[p.id]}</div>
+            `);
+        });
+
+        // In-Context Unit Card Mockups
+        const SAMPLE_CARDS = [
+            { id: 'carrier',    name: 'HMS Queen Elizabeth', cls: 'Queen Elizabeth [CVF]',  state: 'intact',  badge: 'INTACT' },
+            { id: 'destroyer',  name: 'HMS Daring',          cls: 'Type 45 Daring [Batch 2]', state: 'sunk',  badge: 'SUNK' },
+            { id: 'frigate',    name: 'HMS St Albans',       cls: 'Type 23 Duke [Batch 3]', state: 'damaged', badge: 'DAMAGED 18%' },
+            { id: 'submarine',  name: 'HMS Anson',           cls: 'Astute [SSN]',           state: 'intact',  badge: 'INTACT' },
+            { id: 'fighter',    name: 'F-35B Lightning II',  cls: 'HMS Queen Elizabeth',    state: 'qty',     badge: 'x10' },
+            { id: 'plane_aew',  name: 'E-7A Wedgetail',      cls: 'RAF Brize Norton',       state: 'qty',     badge: 'x1' }
+        ];
+
+        const STYLES = [
+            { title: '1. Realistic Silhouettes', sub: "Jane's / Sea Power", cls: 's-real', map: REALISTIC_SVGS },
+            { title: '2. NATO APP-6D',           sub: 'MIL-STD-2525',       cls: 's-nato', map: NATO_SVGS },
+            { title: '3. RN CIC Tactical HUD',   sub: "Designer's Choice",  cls: 's-cic',  map: CIC_SVGS }
+        ];
+
+        const showcase = document.getElementById('cards-showcase');
+        showcase.innerHTML = STYLES.map(st => {
+            const cards = SAMPLE_CARDS.map(c => {
+                const cardCls = (c.state === 'sunk' || c.state === 'damaged') ? c.state : '';
+                return `
+                    <div class="tf-unit-card ${cardCls}">
+                        <div class="tf-unit-info">
+                            <div class="tf-unit-name">${c.name}</div>
+                            <div class="tf-unit-class">${c.cls}</div>
+                            <div class="tf-badges">
+                                <span class="mini-pill ${c.state}">${c.badge}</span>
+                            </div>
+                        </div>
+                        <div class="card-icon ${st.cls}">${st.map[c.id]}</div>
+                    </div>
+                `;
+            }).join('');
+
+            return `
+                <div class="style-panel">
+                    <div class="style-panel-hdr">
+                        <span class="style-panel-title">${st.title}</span>
+                        <span class="style-panel-sub">${st.sub}</span>
+                    </div>
+                    <div class="mock-card-list">${cards}</div>
+                </div>
+            `;
+        }).join('');
+
+        // Interactive Toggles
+        document.querySelectorAll('#color-controls .ctrl-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('#color-controls .ctrl-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                document.documentElement.style.setProperty('--icon-color', btn.getAttribute('data-color'));
+            });
+        });
+
+        document.querySelectorAll('#zoom-controls .ctrl-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('#zoom-controls .ctrl-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                document.documentElement.style.setProperty('--icon-scale', btn.getAttribute('data-scale'));
+            });
+        });
+    </script>
+</body>
+
+</html>

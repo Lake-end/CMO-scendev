@@ -1862,46 +1862,42 @@ In CMO, periodic background engines (e.g. ambient traffic provisioners, dynamic 
 2. **The Three Pillars of Zero-Dependency Release Packaging:**
    - **Pillar 1: One-Time Inline Event Action Packaging:**
      - CMO `.scen` files are XML packages containing `<ScriptText>` tags within `<ScenarioEventAction>`.
-     - Prior to releasing the `.scen` file, authors conduct a single inline packaging sweep: copy the entire contents of the `.lua` file and paste it directly into the Event Action script editor.
-     - For subsequent recurring events (e.g. hourly loops), the script action simply invokes the memory-resident global table (e.g. `if OT and OT.EvaluateAll then OT.EvaluateAll() end`), eliminating all external file I/O during gameplay.
+     - Prior to releasing the `.scen` file, authors conduct a single inline packaging sweep: copy the entire contents of the `.lua` file and paste it directly into the Event Action / Special Action script editor.
+     - Single-script subsystems (`OT/ot-tracker.lua`, `EGS/egs-report.lua`) execute only when triggered, eliminating external file I/O and background polling.
    - **Pillar 2: Embedded Fallback HTML Templates:**
-     - Rich UI dialogs using `UI_CallAdvancedHTMLDialog` frequently load external `.html` files (e.g. `ot_ui.html`) during development for fast CSS/JS iteration.
-     - For release, the Lua engine must define a fallback multiline string (e.g. `OT.HTML_TEMPLATE = [==[ <!DOCTYPE html> ... ]==]`).
-     - When attempting to load the UI, the script inspects candidate paths; if no disk file is found (100% normal on a subscriber's machine), it seamlessly falls back to `OT.HTML_TEMPLATE`. The in-game modal renders flawlessly from memory with zero external assets.
+     - Rich UI dialogs (`UI_CallAdvancedHTMLDialog` or modeless `ScenEdit_SpecialMessage`) may load external `.html` files (e.g., `ot_ui.html`, `egs_ui.html`) during development for fast CSS/JS iteration.
+     - For release, the Lua script defines the complete HTML string inline (`OT.HTML_TEMPLATE = [==[ <!DOCTYPE html> ... ]==]`).
+     - In standard CMO player mode, `io` is `nil` inside the Lua sandbox, so the script seamlessly falls back to the embedded template and renders from memory with zero external assets.
    - **Pillar 3: Self-Healing Special Action Scripts:**
-     - Special Actions added to the scenario via `ScenEdit_AddSpecialAction` or `ScenEdit_SetSpecialAction` are serialized into the `.scen` file with their own static `ScriptText`.
-     - If the `ScriptText` hardcodes a single local developer path, it fails for players.
-     - The resilient pattern checks in-memory globals first, iterates multiple candidate paths, checks attachments, and safely invokes the target:
+     - Special Actions serialized into `.scen` files fail for subscribers if their `ScriptText` hardcodes a single local developer path.
+     - In development, gate `Development\...` loader paths behind `FALKL_DEV_MODE`; for release, paste the complete standalone script inline into the Special Action:
        ```lua
-       if OT and OT.OpenUI then
-           OT.OpenUI()
-       else
+       OT_NO_AUTORUN = true
+       if ScenEdit_GetKeyValue("FALKL_DEV_MODE") ~= "false" then
            local candidates = {
-               "Development\\Global\\Falklands Systems\\OT\\core.lua",
-               "Global\\Falklands Systems\\OT\\core.lua",
-               "OT\\core.lua"
+               "Development\\Global\\Falklands Systems\\OT\\ot-tracker.lua",
+               "Global\\Falklands Systems\\OT\\ot-tracker.lua",
+               "Falklands Systems\\OT\\ot-tracker.lua"
            }
            for _, path in ipairs(candidates) do
                if ScenEdit_RunScript(path) then break end
            end
-           if not (OT and OT.OpenUI) and ScenEdit_UseAttachment then
-               pcall(ScenEdit_UseAttachment, "core.lua")
-           end
-           if OT and OT.OpenUI then OT.OpenUI() end
        end
+       OT_NO_AUTORUN = false
+       if OT and OT.Open then OT.Open() end
        ```
 
-3. **Safe & Non-Fatal File I/O for Optional Companion Tools:**
-   - When exporting live telemetry to disk for optional external companion pages (e.g. `OT/ot_state.js` or second-screen web HUDs), file writes via `io.open(path, "w")` must be guarded with `if file then ... file:close() end` and candidate path iteration.
-   - If the player is running a standard Steam Workshop installation without companion folders, `io.open` fails gracefully without throwing Lua runtime exceptions or interrupting the game simulation.
+3. **Sandbox Lesson — External Companion Disk Export (`io == nil`):**
+   - Standard CMO player installations run Lua inside a restricted sandbox where `io` is `nil`. Therefore, disk-writing companion architectures (e.g., polling an exported `.js` file from an external browser) **do not work for Steam Workshop end-users**.
+   - Instead of external companion disk writes, use CMO's native modeless `ScenEdit_SpecialMessage(playerSide, htmlPayload)` window (which runs without pausing the clock and can be dragged to a second monitor when floating Special Messages are enabled) backed by an embedded `HTML_TEMPLATE`.
 
 4. **The `FALKL_DEV_MODE = 'false'` Workshop Simulation Firewall:**
    - Setting `ScenEdit_SetKeyValue("FALKL_DEV_MODE", "false")` in the CMO console acts as a master simulation gate that completely cuts off all disk access to `Development\...` directories.
    - When active (`FALKL_DEV_MODE = "false"`):
-     - `CTFS` (`ReadLocalFile`) and `OT` (`OpenUI`) strictly omit all local `Development\` and absolute paths from their candidate file searches, forcing immediate fallback to their internal embedded HTML templates (`CTFS.HTML_TEMPLATE`, `OT.HTML_TEMPLATE`).
+     - `CTFS` (`ReadLocalFile`) and `OT` (`ReadLocalFile`) strictly omit all local `Development\` and absolute paths from their candidate file searches, forcing immediate fallback to their internal embedded HTML templates (`CTFS.HTML_TEMPLATE`, `OT.HTML_TEMPLATE`).
+     - `OT` conceals `hidden` objectives and omits `[DEV]` KVS key tags so the UI reflects the true player view.
      - `REE` (`master-ticker.lua`) suppresses loading external media files (`ree-media-data.lua`) from disk.
-     - `OT` (`ExportCompanionState`) suppresses writing companion telemetry (`ot_state.js`) to disk.
-   - **Operational Benefit:** The scenario designer can verify with 100% fidelity how a Steam Workshop subscriber will experience the scenario (testing zero-dependency UI rendering, self-healing special actions, and inline logic) while keeping all development files intact on their system.
+   - **Operational Benefit:** The scenario designer can verify with 100% fidelity how a Steam Workshop subscriber will experience the scenario (testing zero-dependency UI rendering, Special Actions, and inline logic) while keeping all development files intact on their system.
 
 
 

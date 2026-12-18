@@ -1,3 +1,10 @@
+-- ==============================================================================
+-- USAGE & ATTRIBUTION:
+-- If you use, copy, or adapt this script or its core functions in your own
+-- scenario, please credit "Lake-end" in the scenario description.
+-- Thank you and enjoy the game!
+-- ==============================================================================
+
 -- CONFIGURATION
 local spawnLat = 5 + 18/60 + 31/3600      -- 5°18'31" N
 local spawnLon = -(52 + 51/60 + 42/3600)  -- 52°51'42" W

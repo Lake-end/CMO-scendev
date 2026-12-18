@@ -1,11 +1,11 @@
 -- ==============================================================================
 -- FALKLANDS 2027: DYNAMIC WEATHER ENGINE (DWE)
--- SCRIPT: MASTER WEATHER & TACTICAL DECK ENGINE v13
+-- SCRIPT: MASTER WEATHER & TACTICAL DECK ENGINE v14
 -- ==============================================================================
--- USAGE AND BORROWING:
--- If you utilize this engine or its core functions in your own public scenario,
--- I would highly appreciate a small credit to the original author and scenario
--- in your scenario description. Thank you and enjoy the game!
+-- USAGE & ATTRIBUTION:
+-- If you use, copy, or adapt this script or its core functions in your own
+-- scenario, please credit "Lake-end" in the scenario description.
+-- Thank you and enjoy the game!
 -- ==============================================================================
 -- Single-file, self-contained, scenario-agnostic Dynamic Weather Engine for CMO.
 --
@@ -174,8 +174,11 @@ function DWE.GetCMOZone(preferredSide, zoneIdentifier)
         for _, zList in ipairs(zoneLists) do
             if zList then
                 for _, z in ipairs(zList) do
-                    if z and (z.description == zoneIdentifier or z.guid == zoneIdentifier or rawget(z, "name") == zoneIdentifier) then
-                        return z
+                    if z then
+                        local okN, zName = pcall(function() return z["name"] end)
+                        if z.description == zoneIdentifier or z.guid == zoneIdentifier or (okN and zName == zoneIdentifier) then
+                            return z
+                        end
                     end
                 end
             end
@@ -203,8 +206,8 @@ function DWE.GetCMOZone(preferredSide, zoneIdentifier)
         end
     end
 
-    -- 4. Fallback: check raw runtime ScenEdit_GetZone
-    local getZoneFn = rawget(_G, "ScenEdit_GetZone")
+    -- 4. Fallback: check runtime _G["ScenEdit_GetZone"] without rawget (stripped in CMO)
+    local getZoneFn = _G["ScenEdit_GetZone"]
     if type(getZoneFn) == "function" then
         local targetSide = preferredSide or DWE_CONFIG.ZoneSide or DWE.GetPlayerSide()
         local okZ, res = pcall(getZoneFn, targetSide, zoneIdentifier)

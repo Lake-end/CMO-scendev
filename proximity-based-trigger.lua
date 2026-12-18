@@ -2,6 +2,11 @@
 -- CUMULATIVE PROXIMITY CHECK: AIRCRAFT TO NEUTRAL SHIP
 -- (Polling Event: Run every 15 seconds)
 -- ========================================================
+-- USAGE & ATTRIBUTION:
+-- If you use, copy, or adapt this script or its core functions in your own
+-- scenario, please credit "Lake-end" in the scenario description.
+-- Thank you and enjoy the game!
+-- ==============================================================================
 f
 local thresholdNM = 2       -- Etäisyysraja (NM)
 local requiredTicks = 8     -- Vaaditut osumat (8 * 15s = 120 sekuntia)

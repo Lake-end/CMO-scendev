@@ -1,3 +1,10 @@
+-- ==============================================================================
+-- USAGE & ATTRIBUTION:
+-- If you use, copy, or adapt this script or its core functions in your own
+-- scenario, please credit "Lake-end" in the scenario description.
+-- Thank you and enjoy the game!
+-- ==============================================================================
+
 local ids={354,92,688,687,355}
 local function r(a,b)return a+math.random()*(b-a)end
 

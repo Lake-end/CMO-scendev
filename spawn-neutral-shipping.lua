@@ -1,3 +1,10 @@
+-- ==============================================================================
+-- USAGE & ATTRIBUTION:
+-- If you use, copy, or adapt this script or its core functions in your own
+-- scenario, please credit "Lake-end" in the scenario description.
+-- Thank you and enjoy the game!
+-- ==============================================================================
+
 local t={
  {488,"Feeder"},{489,"Feedermax"},{490,"Panamax"},
  {491,"Bulk"},{492,"Tanker"},{493,"ChemTanker"},

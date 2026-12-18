@@ -1,12 +1,14 @@
+-- ==============================================================================
+-- USAGE & ATTRIBUTION:
+-- If you use, copy, or adapt this script or its core functions in your own
+-- scenario, please credit "Lake-end" in the scenario description.
+-- Thank you and enjoy the game!
+-- ==============================================================================
+
 ---@diagnostic disable: undefined-global
 -- ==============================================================================
 -- FALKLANDS 2027: RANDOM EVENT ENGINE (REE)
 -- SCRIPT 2: MASTER TICKER & EVENT EXECUTION ENGINE v17
--- ==============================================================================
--- USAGE AND BORROWING:
--- If you utilize this engine or its core functions in your own public scenario,
--- I would highly appreciate a small credit to the original author and scenario
--- in your scenario description. Thank you and enjoy the game!
 -- ==============================================================================
 -- PURPOSE:
 -- Dynamic, zero-dependency, month-long random event engine for the Falklands 2027

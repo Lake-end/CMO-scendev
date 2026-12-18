@@ -1,3 +1,10 @@
+-- ==============================================================================
+-- USAGE & ATTRIBUTION:
+-- If you use, copy, or adapt this script or its core functions in your own
+-- scenario, please credit "Lake-end" in the scenario description.
+-- Thank you and enjoy the game!
+-- ==============================================================================
+
 -- Safe-Spawn Commercial Traffic (v512 Compatible)
 local side = "Civilian" 
 local count = 20

@@ -1,6 +1,11 @@
 -- ========================================================
 -- VISUAL INSPECTION & RECLASSIFICATION ENGINE V1.35
 -- ========================================================
+-- USAGE & ATTRIBUTION:
+-- If you use, copy, or adapt this script or its core functions in your own
+-- scenario, please credit "Lake-end" in the scenario description.
+-- Thank you and enjoy the game!
+-- ==============================================================================
 
 -- 1. MÄÄRITELMÄTAULUKKO (Summa tasan 1.0 / 100%)
 local sides = {

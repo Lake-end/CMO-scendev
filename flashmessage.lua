@@ -1,3 +1,10 @@
+-- ==============================================================================
+-- USAGE & ATTRIBUTION:
+-- If you use, copy, or adapt this script or its core functions in your own
+-- scenario, please credit "Lake-end" in the scenario description.
+-- Thank you and enjoy the game!
+-- ==============================================================================
+
 <P style="FONT-SIZE: 14px; BORDER-TOP: #7f8c8d 1px solid; FONT-FAMILY: 'Segoe UI', Arial, sans-serif; BORDER-RIGHT: #7f8c8d 1px solid; BORDER-BOTTOM: #7f8c8d 1px solid; COLOR: #dcdde1; PADDING-BOTTOM: 25px; PADDING-TOP: 25px; PADDING-LEFT: 25px; BORDER-LEFT: #f39c12 6px solid; LINE-HEIGHT: 1.6; PADDING-RIGHT: 25px; BACKGROUND-COLOR: #2f3640">
 <DIV style="MARGIN-BOTTOM: 25px; BORDER-BOTTOM: #f39c12 2px solid; PADDING-BOTTOM: 15px">
 <H1 style="FONT-SIZE: 24px; TEXT-TRANSFORM: uppercase; COLOR: #f39c12; MARGIN: 0px; LETTER-SPACING: 1px">FLASH: OPERATION KOKKO</H1>

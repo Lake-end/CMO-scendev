@@ -278,22 +278,20 @@ Maintains dynamic population quotas, user-configurable ceilings, visual inspecti
 
 ---
 
-## 12. OT: Objective Tracker & Ascension Logistics
+## 12. OT & EGS: Shared Mission Objectives Keys
 
-Maintains player mission status, phase progression, and multi-commodity staging milestones at Ascension Island.
+Under the KISS v2 architecture (`OT/ot-tracker.lua`), the Objective Tracker introduces **zero dedicated internal KVS keys** (no background progress counters or status caches). Instead, OT and **End Game Summary (EGS)** share the exact same user-defined `OBJ_*` keys documented in [EGS/objectives-kvs.md](file:///d:/SteamLibrary/steamapps/common/Command%20-%20Modern%20Operations/Lua/Development/Global/Falklands%20Systems/EGS/objectives-kvs.md):
 
-| Key | Type / Format | Default | Description & Usage |
-| :--- | :--- | :--- | :--- |
-| `UK_CARRIER_ARRIVES_ASCENSION` | Boolean string (`"true"` \| `"false"`) | `"false"` | Flag set when UK Task Force flagship (*HMS Queen Elizabeth*) reaches the Ascension Island staging box. |
-| `UK_BAYCLASS_ARRIVES_ASCENSION` | Boolean string (`"true"` \| `"false"`) | `"false"` | Flag set when amphibious assault echelon (*RFA Lyme Bay*) reaches Ascension for embarkation. |
-| `OT_LOG_ASCENSION_FUEL` | Integer string (e.g. `"5000"`) | `"0"` | Accumulated bulk aviation kerosene pumped at Ascension (target: 5,000 tonnes). |
-| `OT_LOG_ASCENSION_SHELTERS` | Integer string (e.g. `"6"`) | `"0"` | Deployable maintenance workshops and aircraft shelters erected (target: 6 units). |
-| `OT_LOG_ASCENSION_MED` | Integer string (e.g. `"1"`) | `"0"` | Role 2/3 Field Hospital medical facility deployed (target: 1 unit). |
-| `OT_LOG_ASCENSION_BARGES` | Integer string (e.g. `"4"`) | `"0"` | Mexeflote / LCVP lighterage craft deployed in Clarence Bay to bypass pier restrictions (target: 4). |
-| `OT_LOG_ASCENSION_BUNKERED_SHIPS` | Integer string (e.g. `"6"`) | `"0"` | Capital combatants and fleet auxiliaries refueled from commercial STUFT tankers (target: 6). |
-| `OT_LOG_ASCENSION_TROOPS_EMBARKED`| Integer string (e.g. `"1200"`) | `"0"` | Strategic infantry airlifted to Ascension and cross-decked onto Bay-class LSDAs (target: 1,200). |
-| `OT_CAMPAIGN_PROGRESS_PCT` | Integer string (`"0"`–`"100"`) | `"0"` | Master theater completion percentage computed from all 17 campaign tasks. |
-| `OT_STATUS_<TASK_ID>` | String (`"COMPLETED"` \| `"IN_PROGRESS"`) | `"NOT_STARTED"` | Individual objective state (e.g. `OT_STATUS_P1_OBJ_TRANSIT = "COMPLETED"`). |
+| Value Written by CMO Event (Case-Insensitive) | OT Display Badge | EGS Display Badge |
+| :--- | :--- | :--- |
+| `"ACTIVE"` \| `"IN_PROGRESS"` | **ACTIVE** (Cyan) | Custom / Active |
+| `"SUCCESS"` \| `"COMPLETED"` \| `"TRUE"` \| `"1"` | **COMPLETED** (Green) | **COMPLETED** (Green) |
+| `"PARTIAL"` | **PARTIAL** (Amber) | **PARTIAL** (Amber) |
+| `"FAILED"` \| `"FAIL"` \| `"FALSE"` \| `"0"` | **FAILED** (Red) | **FAILED** (Red) |
+| `"HIDDEN"` \| `"LOCKED"` *(or `""` if `hidden=true`)* | Hidden *(or `DEV: HIDDEN` in Dev Mode)* | **NOT COMPLETED** |
+| `""` *(empty/unset when visible)* | **PENDING** (Slate) | **NOT COMPLETED** |
+
+*(Optional explanatory notes may be appended after a pipe character, e.g. `"PARTIAL | 2 of 3 coastal batteries neutralized"`.)*
 
 ---
 

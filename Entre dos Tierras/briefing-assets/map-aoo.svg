@@ -1,0 +1,111 @@
+<SVG viewBox="0 0 760 480" width="100%" style="DISPLAY: block; MAX-WIDTH: 760px; HEIGHT: auto; BORDER: #57606f 1px solid; BORDER-RADIUS: 4px; BACKGROUND: #141c24; MARGIN: 0px auto" xmlns="http://www.w3.org/2000/svg">
+  <RECT x="0" y="0" width="760" height="480" fill="#141c24"/>
+  <!-- Title Strip -->
+  <RECT x="0" y="0" width="760" height="32" fill="#1e272e"/>
+  <LINE x1="0" y1="32" x2="760" y2="32" stroke="#f39c12" stroke-width="2"/>
+  <TEXT x="14" y="21" fill="#f39c12" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" letter-spacing="0.8">FIG 1. THEATER AREA OF OPERATIONS (WESTERN MEDITERRANEAN &amp; MAGHREB)</TEXT>
+
+  <G stroke="#1f2c3a" stroke-width="0.8">
+    <LINE x1="0" y1="428.9" x2="760" y2="428.9"/>
+    <TEXT x="730" y="425.9" fill="#485c70" stroke="none" font-family="Segoe UI, Arial, sans-serif" font-size="8.5">32N</TEXT>
+    <LINE x1="0" y1="353.7" x2="760" y2="353.7"/>
+    <TEXT x="730" y="350.7" fill="#485c70" stroke="none" font-family="Segoe UI, Arial, sans-serif" font-size="8.5">34N</TEXT>
+    <LINE x1="0" y1="278.6" x2="760" y2="278.6"/>
+    <TEXT x="730" y="275.6" fill="#485c70" stroke="none" font-family="Segoe UI, Arial, sans-serif" font-size="8.5">36N</TEXT>
+    <LINE x1="0" y1="203.4" x2="760" y2="203.4"/>
+    <TEXT x="730" y="200.4" fill="#485c70" stroke="none" font-family="Segoe UI, Arial, sans-serif" font-size="8.5">38N</TEXT>
+    <LINE x1="0" y1="128.2" x2="760" y2="128.2"/>
+    <TEXT x="730" y="125.2" fill="#485c70" stroke="none" font-family="Segoe UI, Arial, sans-serif" font-size="8.5">40N</TEXT>
+    <LINE x1="0" y1="53.0" x2="760" y2="53.0"/>
+    <TEXT x="730" y="50.0" fill="#485c70" stroke="none" font-family="Segoe UI, Arial, sans-serif" font-size="8.5">42N</TEXT>
+    <LINE x1="153.7" y1="32" x2="153.7" y2="480"/>
+    <TEXT x="155.7" y="474" fill="#485c70" stroke="none" font-family="Segoe UI, Arial, sans-serif" font-size="8.5">8W</TEXT>
+    <LINE x1="214.0" y1="32" x2="214.0" y2="480"/>
+    <TEXT x="216.0" y="474" fill="#485c70" stroke="none" font-family="Segoe UI, Arial, sans-serif" font-size="8.5">6W</TEXT>
+    <LINE x1="274.4" y1="32" x2="274.4" y2="480"/>
+    <TEXT x="276.4" y="474" fill="#485c70" stroke="none" font-family="Segoe UI, Arial, sans-serif" font-size="8.5">4W</TEXT>
+    <LINE x1="334.7" y1="32" x2="334.7" y2="480"/>
+    <TEXT x="336.7" y="474" fill="#485c70" stroke="none" font-family="Segoe UI, Arial, sans-serif" font-size="8.5">2W</TEXT>
+    <LINE x1="395.1" y1="32" x2="395.1" y2="480"/>
+    <TEXT x="397.1" y="474" fill="#485c70" stroke="none" font-family="Segoe UI, Arial, sans-serif" font-size="8.5">0</TEXT>
+    <LINE x1="455.4" y1="32" x2="455.4" y2="480"/>
+    <TEXT x="457.4" y="474" fill="#485c70" stroke="none" font-family="Segoe UI, Arial, sans-serif" font-size="8.5">2E</TEXT>
+    <LINE x1="515.8" y1="32" x2="515.8" y2="480"/>
+    <TEXT x="517.8" y="474" fill="#485c70" stroke="none" font-family="Segoe UI, Arial, sans-serif" font-size="8.5">4E</TEXT>
+    <LINE x1="576.1" y1="32" x2="576.1" y2="480"/>
+    <TEXT x="578.1" y="474" fill="#485c70" stroke="none" font-family="Segoe UI, Arial, sans-serif" font-size="8.5">6E</TEXT>
+    <LINE x1="636.5" y1="32" x2="636.5" y2="480"/>
+    <TEXT x="638.5" y="474" fill="#485c70" stroke="none" font-family="Segoe UI, Arial, sans-serif" font-size="8.5">8E</TEXT>
+  </G>
+  <DEFS><CLIPPATH id="clip_aoo"><RECT x="0" y="32" width="760" height="448"/></CLIPPATH></DEFS>
+  <G clip-path="url(#clip_aoo)">
+    <POLYGON points="341.1,1.5 349.8,-5.2 357.4,-44.7 539.9,-44.7 556.5,4.9 487.1,15.4 490.4,36.1 380.0,23.0 341.1,1.5" fill="#232b34" stroke="#475464" stroke-width="1"/>
+    <POLYGON points="655.8,243.2 692.9,230.4 705.9,248.1 715.5,264.3 719.8,325.9 727.0,361.2 742.1,410.1 681.7,661.9 675.7,436.4 624.4,376.3 645.5,316.1 655.8,243.2" fill="#232b34" stroke="#475464" stroke-width="1"/>
+    <POLYGON points="328.4,312.8 339.0,312.4 352.2,300.4 373.7,289.1 386.0,284.2 397.5,280.8 434.6,259.0 487.4,249.6 548.4,250.4 569.2,247.7 603.6,245.5 629.5,244.7 655.8,243.2 645.5,316.1 624.4,376.3 675.7,436.4 681.7,661.9 133.5,661.9 133.5,592.4 183.9,545.4 238.2,509.7 275.9,470.2 315.1,440.2 358.6,424.8 343.8,408.2 342.3,361.2 341.4,329.3 328.4,312.8" fill="#2b3038" stroke="#684747" stroke-width="1.2"/>
+    <POLYGON points="216.5,286.4 234.9,282.7 236.1,292.8 276.5,306.7 306.7,304.9 328.4,312.8 341.4,329.3 342.3,361.2 343.8,408.2 358.6,424.8 315.1,440.2 275.9,470.2 238.2,509.7 183.9,545.4 133.5,592.4 133.5,661.9 -44.0,661.9 -41.8,649.5 -9.9,613.1 5.2,581.5 53.2,560.8 87.9,527.4 105.1,488.3 100.3,447.3 116.3,417.6 138.6,381.9 165.2,368.8 188.7,352.6 194.1,344.0 209.5,308.6 216.5,286.4" fill="#293532" stroke="#4a6d62" stroke-width="1.2"/>
+    <POLYGON points="123.5,240.2 128.0,207.1 119.0,177.1 111.4,152.6 131.1,104.2 133.2,85.0 128.9,45.5 115.4,20.0 141.6,1.5 224.3,-5.2 280.4,-1.8 341.1,1.5 380.0,23.0 490.4,36.1 491.0,56.8 460.9,76.3 432.8,86.9 421.6,101.1 395.7,130.1 385.4,148.1 402.0,175.9 380.6,190.6 365.5,218.8 329.0,251.5 320.9,247.4 261.7,251.9 247.8,259.8 233.7,273.7 225.8,278.6 205.0,258.6 171.8,234.2 155.8,241.0 123.5,240.2" fill="#2b3744" stroke="#536b84" stroke-width="1.2"/>
+    <POLYGON points="488.6,129.7 499.8,138.7 487.1,154.5 466.3,145.9 478.1,133.8" fill="#2b3744" stroke="#536b84" stroke-width="1"/>
+    <POLYGON points="510.7,125.2 524.8,128.2 524.2,135.0 510.4,131.2" fill="#2b3744" stroke="#536b84" stroke-width="1"/>
+    <POLYGON points="441.9,162.0 438.5,169.6 431.9,170.3 434.9,164.3" fill="#2b3744" stroke="#536b84" stroke-width="1"/>
+    <POLYLINE points="171.8,234.2 171.2,207.1 180.8,177.8 171.8,145.1 183.3,122.6 189.0,105.7 199.0,79.3 192.9,54.9 127.4,57.9" fill="none" stroke="#586b7f" stroke-width="0.9" stroke-dasharray="3,3"/>
+    <POLYLINE points="328.4,312.8 341.4,329.3 342.3,361.2 343.8,408.2 358.6,424.8 315.1,440.2 275.9,470.2 238.2,509.7 183.9,545.4 133.5,592.4 133.5,661.9" fill="none" stroke="#a66846" stroke-width="1.3" stroke-dasharray="4,3"/>
+    <LINE x1="318.1" y1="254.1" x2="306.4" y2="305.2" stroke="#f39c12" stroke-width="2" stroke-dasharray="4,2"/>
+    <TEXT x="265.3" y="128.2" text-anchor="middle" fill="#74b9ff" fill-opacity="0.32" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="bold" letter-spacing="4">SPAIN</TEXT>
+    <TEXT x="211.0" y="402.6" text-anchor="middle" fill="#55efc4" fill-opacity="0.32" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="bold" letter-spacing="4">MOROCCO</TEXT>
+    <TEXT x="479.6" y="387.6" text-anchor="middle" fill="#ff7675" fill-opacity="0.32" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="bold" letter-spacing="4">ALGERIA</TEXT>
+    <RECT x="360.5" y="61.9" width="7" height="7" fill="#3498db" stroke="#141c24" stroke-width="1"/>
+    <TEXT x="370.0" y="68.4" text-anchor="start" fill="#ecf0f1" font-family="Segoe UI, Arial, sans-serif" font-size="9" font-weight="bold">Zaragoza AB</TEXT>
+    <RECT x="287.8" y="106.3" width="7" height="7" fill="#3498db" stroke="#141c24" stroke-width="1"/>
+    <TEXT x="297.3" y="105.8" text-anchor="start" fill="#ecf0f1" font-family="Segoe UI, Arial, sans-serif" font-size="9" font-weight="bold">Torrejon AB</TEXT>
+    <RECT x="335.2" y="164.2" width="7" height="7" fill="#3498db" stroke="#141c24" stroke-width="1"/>
+    <TEXT x="344.7" y="170.7" text-anchor="start" fill="#ecf0f1" font-family="Segoe UI, Arial, sans-serif" font-size="9" font-weight="bold">Albacete AB</TEXT>
+    <RECT x="366.2" y="207.8" width="7" height="7" fill="#3498db" stroke="#141c24" stroke-width="1"/>
+    <TEXT x="375.7" y="215.3" text-anchor="start" fill="#ecf0f1" font-family="Segoe UI, Arial, sans-serif" font-size="9" font-weight="bold">San Javier AB</TEXT>
+    <RECT x="222.6" y="231.1" width="7" height="7" fill="#3498db" stroke="#141c24" stroke-width="1"/>
+    <TEXT x="232.1" y="229.6" text-anchor="start" fill="#ecf0f1" font-family="Segoe UI, Arial, sans-serif" font-size="9" font-weight="bold">Moron AB</TEXT>
+    <RECT x="231.4" y="279.2" width="7" height="7" fill="#f1c40f" stroke="#141c24" stroke-width="1"/>
+    <TEXT x="240.9" y="278.7" text-anchor="start" fill="#ecf0f1" font-family="Segoe UI, Arial, sans-serif" font-size="9" font-weight="bold">Ceuta</TEXT>
+    <RECT x="302.9" y="301.7" width="7" height="7" fill="#f1c40f" stroke="#141c24" stroke-width="1"/>
+    <TEXT x="312.4" y="314.2" text-anchor="start" fill="#ecf0f1" font-family="Segoe UI, Arial, sans-serif" font-size="9" font-weight="bold">Melilla</TEXT>
+    <CIRCLE cx="337.2" cy="324.4" r="3.6" fill="#2ecc71" stroke="#141c24" stroke-width="1"/>
+    <TEXT x="331.2" y="320.4" text-anchor="end" fill="#ecf0f1" font-family="Segoe UI, Arial, sans-serif" font-size="8.5">Oujda AB</TEXT>
+    <CIRCLE cx="196.8" cy="344.3" r="3.6" fill="#2ecc71" stroke="#141c24" stroke-width="1"/>
+    <TEXT x="190.8" y="347.3" text-anchor="end" fill="#ecf0f1" font-family="Segoe UI, Arial, sans-serif" font-size="8.5">Kenitra AB</TEXT>
+    <CIRCLE cx="228.5" cy="358.2" r="3.6" fill="#2ecc71" stroke="#141c24" stroke-width="1"/>
+    <TEXT x="234.5" y="362.2" text-anchor="start" fill="#ecf0f1" font-family="Segoe UI, Arial, sans-serif" font-size="8.5">Meknes / Sidi Slimane</TEXT>
+    <CIRCLE cx="156.4" cy="424.0" r="3.6" fill="#2ecc71" stroke="#141c24" stroke-width="1"/>
+    <TEXT x="162.4" y="427.0" text-anchor="start" fill="#ecf0f1" font-family="Segoe UI, Arial, sans-serif" font-size="8.5">Ben Guerir AB</TEXT>
+    <CIRCLE cx="370.8" cy="288.5" r="3.6" fill="#e74c3c" stroke="#141c24" stroke-width="1"/>
+    <TEXT x="376.8" y="284.5" text-anchor="start" fill="#ecf0f1" font-family="Segoe UI, Arial, sans-serif" font-size="8.5">Bousfer AB</TEXT>
+    <CIRCLE cx="481.8" cy="258.1" r="3.6" fill="#e74c3c" stroke="#141c24" stroke-width="1"/>
+    <TEXT x="487.8" y="262.1" text-anchor="start" fill="#ecf0f1" font-family="Segoe UI, Arial, sans-serif" font-size="8.5">Boufarik AB</TEXT>
+    <CIRCLE cx="614.5" cy="283.4" r="3.6" fill="#e74c3c" stroke="#141c24" stroke-width="1"/>
+    <TEXT x="608.5" y="286.4" text-anchor="end" fill="#ecf0f1" font-family="Segoe UI, Arial, sans-serif" font-size="8.5">Oum El Bouaghi AB</TEXT>
+    <CIRCLE cx="482.0" cy="296.2" r="3.6" fill="#e74c3c" stroke="#141c24" stroke-width="1"/>
+    <TEXT x="488.0" y="300.2" text-anchor="start" fill="#ecf0f1" font-family="Segoe UI, Arial, sans-serif" font-size="8.5">Ain Oussera AB</TEXT>
+    <CIRCLE cx="387.5" cy="371.4" r="3.6" fill="#e74c3c" stroke="#141c24" stroke-width="1"/>
+    <TEXT x="393.5" y="374.4" text-anchor="start" fill="#ecf0f1" font-family="Segoe UI, Arial, sans-serif" font-size="8.5">Mecheria AB</TEXT>
+    <CIRCLE cx="326.6" cy="442.4" r="3.6" fill="#e74c3c" stroke="#141c24" stroke-width="1"/>
+    <TEXT x="332.6" y="445.4" text-anchor="start" fill="#ecf0f1" font-family="Segoe UI, Arial, sans-serif" font-size="8.5">Bechar AB</TEXT>
+  </G>
+  <G>
+    <RECT x="564" y="42" width="184" height="106" rx="3" fill="#16202b" fill-opacity="0.92" stroke="#57606f" stroke-width="1"/>
+    <TEXT x="574" y="58" fill="#f39c12" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="bold">LEGEND</TEXT>
+    <RECT x="574" y="66" width="7" height="7" fill="#3498db"/>
+    <TEXT x="587" y="73" fill="#dcdde1" font-family="Segoe UI, Arial, sans-serif" font-size="9">Spanish Air Bases</TEXT>
+    <RECT x="574" y="82" width="7" height="7" fill="#f1c40f"/>
+    <TEXT x="587" y="89" fill="#dcdde1" font-family="Segoe UI, Arial, sans-serif" font-size="9">Spanish Enclaves</TEXT>
+    <CIRCLE cx="577.5" cy="101.5" r="3.5" fill="#2ecc71"/>
+    <TEXT x="587" y="105" fill="#dcdde1" font-family="Segoe UI, Arial, sans-serif" font-size="9">Moroccan Air Bases</TEXT>
+    <CIRCLE cx="577.5" cy="117.5" r="3.5" fill="#e74c3c"/>
+    <TEXT x="587" y="121" fill="#dcdde1" font-family="Segoe UI, Arial, sans-serif" font-size="9">Algerian Air Bases</TEXT>
+    <LINE x1="574" y1="133" x2="585" y2="133" stroke="#f39c12" stroke-width="2" stroke-dasharray="3,2"/>
+    <TEXT x="590" y="136" fill="#dcdde1" font-family="Segoe UI, Arial, sans-serif" font-size="9">Melilla Convoy Route</TEXT>
+  </G>
+  <G>
+    <LINE x1="645" y1="462" x2="707.6" y2="462" stroke="#dcdde1" stroke-width="2"/>
+    <LINE x1="645" y1="458" x2="645" y2="466" stroke="#dcdde1" stroke-width="1.5"/>
+    <LINE x1="707.6" y1="458" x2="707.6" y2="466" stroke="#dcdde1" stroke-width="1.5"/>
+    <TEXT x="676.3" y="457" text-anchor="middle" fill="#dcdde1" font-family="Segoe UI, Arial, sans-serif" font-size="9">100 NM</TEXT>
+  </G>
+</SVG>

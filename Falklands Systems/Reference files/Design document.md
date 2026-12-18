@@ -141,13 +141,13 @@ To accelerate balancing and verification without leaking classified mechanics or
 *   **GCE AI Director:** Logs mainland reinforcement flights to West Falkland and strategic power diversions from Stanley.
 *   **GCE UK Loss Tracker:** Logs casualty category, penalty points assessed, and threshold progress percentage.
 *   **REE (Random Event Engine):** Exposes candidate pool analytics and unlocks the hourly sequential test runner (`REE_DEV_FORCE_EVENT_HOURLY` and `REE_DEV_FORCE_SEQUENTIAL`), managed via `ree-test-runner.lua`.
-*   **OT (Objective Tracker):** Enables live companion disk export (`ot_state.js`) and hot-reloads `ot_ui.html` from disk.
+*   **OT (Objective Tracker):** Hot-reloads `ot_ui.html` from disk, reveals hidden objectives with `[DEV: HIDDEN]`, displays monospace KVS key badges (`OBJ_*`), and unlocks `OT.PreviewMock()`.
 
 ### 7.2 Master Steam Workshop Simulation Gate (`FALKL_DEV_MODE = "false"`)
 Beyond telemetry and debug logging, `FALKL_DEV_MODE` serves as a **complete firewall against local developer paths**. When set to `"false"`:
 1. **Total Local Path Lockout:** Subsystems (CTFS, OT, REE) are strictly prohibited from reading or executing scripts from `"Development\\..."` or absolute disk paths.
 2. **Forced Zero-Dependency UI Testing:** CTFS and OT immediately bypass external HTML files on disk (`ctfs_ui.html`, `ot_ui.html`) and render 100% from their internal embedded templates (`CTFS.HTML_TEMPLATE`, `OT.HTML_TEMPLATE`).
-3. **Companion Disk Write Lockout:** OT suppresses writing `ot_state.js` to disk.
+3. **Clean Player HUD:** OT suppresses debug KVS key tags and keeps `hidden` objectives concealed until activated.
 4. **Authentic Workshop Audit:** Setting `ScenEdit_SetKeyValue("FALKL_DEV_MODE", "false")` in the CMO console allows the developer to playtest the exact end-user experience before distribution, confirming that all inlined code, embedded templates, and memory-resident states work flawlessly without any external dependencies!
 
 ---
@@ -205,57 +205,23 @@ For the comprehensive, step-by-step trigger settings, frequencies, milestone con
 | **EVT_GCE_Counter_Offensive** | GCE | `GCE\counter-offensive.lua` | Paste inline |
 | **EVT_REE_Master_Ticker** | REE | `REE\master-ticker.lua` (Self-chaining) | Paste inline |
 | **EVT_UK_Loss_Tracker** | GCE | `GCE\uk-loss-tracker.lua` | Paste inline |
-| **EVT_OT_Opening_Directive** | OT | `OT\core.lua` (calls `OT.RegisterSpecialAction()`, `OT.OpenUI()`) | Paste inline |
-| **EVT_OT_Hourly_Evaluator** | OT | `OT\core.lua` (calls `OT.EvaluateAll()`) | Paste inline |
+| **SA_OT_ViewObjectives** | OT | `OT\ot-tracker.lua` (Special Action / optional Time Trigger; calls `OT.Open()`) | Paste inline |
 
 ---
 
-## 9. COMPLETED SYSTEM: OBJECTIVE TRACKER (OT) & C2 DIRECTIVE ENGINE
-The Objective Tracker (OT) is a centralized Command & Control (C2) tactical directive dashboard and campaign progress tracking engine located in `Global\Falklands Systems\OT\`. It bridges the strategic narrative across the 8,000 NM transit from the UK to Ascension Island and into the Falklands combat theater.
+## 9. COMPLETED SYSTEM: OBJECTIVE TRACKER (OT) — KISS v2
+The Objective Tracker (OT) is a single-script, zero-dependency operational objectives HUD housed in `Global\Falklands Systems\OT\ot-tracker.lua` and designed symmetrically with [EGS/design-document.md](file:///d:/SteamLibrary/steamapps/common/Command%20-%20Modern%20Operations/Lua/Development/Global/Falklands%20Systems/EGS/design-document.md).
 
-### 9.1 4-Phase Campaign Structure & Objectives
-The campaign progresses through 4 chronological operational phases, each featuring explicit Primary (Mandatory), Secondary (Operational), and Logistical staging objectives:
-*   **Phase 1: Atlantic Staging & Ascension Logistics Hub**
-    *   *Transit to Ascension:* Flagship *HMS Queen Elizabeth* and amphibious elements stage at Wideawake Airfield / Clarence Bay.
-    *   *Deep Logistics Staging:* Overcomes the remote logistics dilemma via 6 distinct commodity milestones:
-        1. Bulk Aviation Kerosene (5,000 tonnes pumped to storage).
-        2. Maintenance Shelters & Mobile Workshops (6 deployable structures erected).
-        3. Medical Facilities (1 Role 2/3 Field Hospital operational).
-        4. Clarence Bay Lighterage (4x Mexeflote rafts / LCVP landing craft deployed to bypass shallow pier restrictions).
-        5. Fleet Bunkering (6x capital combatants and auxiliaries fueled from commercial STUFT tankers).
-        6. Strategic Troop Cross-Decking (1,200 infantry airlifted via RAF C-17/A400M and embarked onto Bay-class LSDAs).
-    *   *Atlantic Tanker Tracks & MPA:* Establish Voyager A330 MRTT aerial refueling orbits and continuous P-8A Poseidon ASW screening.
-    *   *Anchorage Defense:* Maintain layered air and surface defense over Clarence Bay staging anchorage.
-*   **Phase 2: South Atlantic Transit & Force Integration**
-    *   Enforce ASW barrier patrols along the mid-Atlantic corridor against Argentine Type 209 SSKs.
-    *   Execute underway replenishment (RAS) exercises to validate combat sustainment.
-*   **Phase 3: Total Exclusion Zone & Domain Superiority**
-    *   Clear the amphibious approach corridor into San Carlos Water.
-    *   Suppress mainland Argentine radar networks and air defenses (SEAD).
-    *   Neutralize hostile surface raiders (MEKO 360/140) and establish air superiority over East Falkland.
-*   **Phase 4: Ground Liberation & Final Surrender**
-    *   Drive GCE control across San Carlos, Darwin/Goose Green, Mount Kent, Stanley, and Mount Pleasant past the 85% secured threshold.
-    *   Trigger Argentine unconditional surrender while keeping UK political casualty score under 250 points.
+### 9.1 KISS Design & Shared KVS Protocol
+*   **Single Self-Contained Script (`OT\ot-tracker.lua`):** Contains portable `OT_CONFIG`, pure-Lua JSON serializer, KVS reader, and embedded `OT.HTML_TEMPLATE`. Zero init scripts, zero background tickers, and zero coupling to other subsystems.
+*   **Editor-Driven KVS Objectives:** Scenarios define triggers and mission completion rules directly in the CMO Event Manager. Each event updates one Key-Value key via `ScenEdit_SetKeyValue` matching [EGS/objectives-kvs.md](file:///d:/SteamLibrary/steamapps/common/Command%20-%20Modern%20Operations/Lua/Development/Global/Falklands%20Systems/EGS/objectives-kvs.md), so one update drives both mid-game tracking (OT) and the end-game scoreboard (EGS).
+*   **Supported States:** `ACTIVE` (`IN_PROGRESS`), `COMPLETED` (`SUCCESS`/`TRUE`/`1`), `PARTIAL`, `FAILED` (`FAIL`/`FALSE`/`0`), `PENDING` (unset), `HIDDEN` (`LOCKED`), and optional explanatory notes appended after `|` (`"PARTIAL | Short note"`). No synthetic progress bars.
+*   **Hidden-Until-Active:** Objectives configured with `hidden = true` stay hidden from the player until activated by a scenario event (while `FALKL_DEV_MODE = "true"` reveals them with `[DEV: HIDDEN]` and shows KVS keys for debugging).
 
-### 9.2 Autonomous Smart Evaluators
-To minimize scenario editor trigger overhead, `OT/core.lua` incorporates built-in Lua evaluation routines:
-*   **Zone Control Evaluation:** Queries GCE Key-Value stores (`GCE_ZONE_<NAME>_CONTROL`) to dynamically calculate sector progress.
-*   **Target Destruction Evaluation:** Queries scenario sides and contacts to verify destruction of specific high-value units (radar installations, surface combatants).
-*   **Logistics Accumulation:** Automatically updates commodity counters when cargo flights touch down or tankers complete replenishment cycles.
-*   **Zero-Trigger Philosophy:** A single recurring hourly event (`EVT_OT_Hourly_Evaluator`) evaluates all 17 registered objectives, updates the Key-Value store, and exports live state.
-
-### 9.3 Dual-Interface Architecture
-The OT introduces a hybrid presentation architecture tailored for operational depth:
-1.  **In-Game Modal Dialog (`OT/ot_ui.html`):**
-    *   Registered as a CMO Special Action: `Special Actions -> 📋 Objective Tracker (C2 SITREP)`.
-    *   Invoked automatically at scenario start (5-min trigger) and accessible on-demand by the player at any time.
-    *   Automatically pauses the CMO simulation clock, allowing the commander to review operational directives, tactical notes, and logistics gauges without distraction.
-    *   Displays an operational banner advising players of the external second-screen dashboard.
-2.  **Second-Screen Live Companion Dashboard (`OT/companion.html`):**
-    *   A responsive dark military HUD designed to run on a second monitor, laptop, or mobile browser.
-    *   `core.lua` periodically serializes the campaign state into `OT/ot_state.js`.
-    *   The companion page polls `ot_state.js` every 3 seconds via dynamic script tag injection (bypassing browser `file://` CORS restrictions).
-    *   Allows live, real-time monitoring of tasks, progress bars, and logistics meters while CMO runs unpaused on the primary display.
+### 9.2 Modeless Presentation & Collapsible UI
+*   **Display Modes:** Defaults to `DisplayMode = "modeless"` via `ScenEdit_SpecialMessage` (clock keeps running, draggable to a second monitor when popups are enabled in CMO options, archived in Message Log), with a 1-line switch to `DisplayMode = "modal"` (`UI_CallAdvancedHTMLDialog`).
+*   **Interactive Filtering & Grouping:** Royal Navy dark tactical HTML interface featuring live status filter pills (`All`, `Active`, `Completed`, `Partial`, `Failed`, `Pending`), `Expand All / Collapse All`, and collapsible `<details>` sections per objective group.
+*   **Workshop-Safe & Debuggable:** Standard CMO player sandboxes set `io = nil`, so OT performs zero disk exports and renders directly from memory; includes `OT.PreviewMock()` for instant testing from the Lua Console.
 
 
-
+

@@ -8,7 +8,7 @@ This document translates the player experience vision outlined in [Scenario-game
 
 | Subsystem | Folder / Component | Status | Description |
 | :--- | :--- | :--- | :--- |
-| **CTFS** | `Falklands Systems/CTFS/` | **Complete (v19)** | Task Force Selector modal UI, point economy (1 pt = 5h), fleet spawning at `FLEET_SPAWN1-5`, escalation matrix. |
+| **CTFS** | `Falklands Systems/CTFS/` | **Complete (v20)** | Task Force Selector modal UI, point economy (1 pt = 5h), fleet spawning at `FLEET_SPAWN1-5`, escalation matrix, RN CIC Tactical HUD icons. |
 | **DWE** | `Falklands Systems/DWE/` | **Complete (v13)** | Dynamic weather zones, sea state deck limits (SS $\ge$ 6), native engine sync, HTML METOC SITREPs. |
 | **REE** | `Falklands Systems/REE/` | **Complete (v17)** | 30-event randomized narrative and operational engine, verified DB3000 v519 threat/distress/false-contact DBIDs, decoupled casualty resolution, media embeds. |
 | **GCE** | `Falklands Systems/GCE/` | **Complete (v7 / v6)** | 11 ground zones, NLua 3-arg `unitsBy` pre-filter (<0.05 ms when 0 troops deployed), hourly math loop, supply tether, combat multipliers (CAS/NGFS/ISR), AI counter-offensive with authentic Exocet coastal battery (DBID 1677) and A-4AR bomb strikes. |
@@ -20,8 +20,8 @@ This document translates the player experience vision outlined in [Scenario-game
 | **Ascension Staging** | New events/logic | **Pending** | Proximity triggers, 2–4 day hasty refit/restow, garrison surrender announcement, local defense. |
 | **Threat AI & IADS** | New subsystem | **Pending** | Argentine mainland strike coordinator, CAP rotations, radar blinking, satellite passes, SSK ambushes. |
 | **Mine Warfare** | New subsystem | **Pending** | Bay-class USV minesweeper mothership operations, MDM-5 minefield neutralization at landing bays. |
-| **Campaign Summary** | New subsystem | **Pending** | Interactive HTML after-action report (AAR) inspired by *Sea Power: Pacific Strike 85*. |
-| **Objective Tracker** | `Falklands Systems/OT/` | **Complete (v4)** | Tactical C2 Directive & Logistics HUD: 4-phase campaign objectives, Ascension multi-commodity logistics, autonomous smart evaluators, dual-interface (Special Action modal + second-screen companion HTML). |
+| **Campaign Summary** | `Falklands Systems/EGS/` | **Complete (v2)** | End Game Summary (EGS): standalone *Sea Power*-inspired Campaign Scoreboard (`egs-report.lua`), RN CIC Tactical HUD unit silhouettes, shared KVS objectives, optional `EGS_LOSS_LOG`. |
+| **Objective Tracker** | `Falklands Systems/OT/` | **Complete (KISS v1)** | Single-script KVS Objectives HUD (`ot-tracker.lua`) sharing keys with `EGS/objectives-kvs.md`: modeless Special Action default (`ScenEdit_SpecialMessage`) + modal option, collapsible groups, status filters, hidden-until-active, `OT.PreviewMock()`, 100% scenario-portable. |
 
 | **System portability** | New subsystem requirement | **Pending** | All subsystems should be easily portable to other scenarios with minimal changes. No major refactor is currently required, but keep in mind when developing new systems.|
 
@@ -239,3 +239,8 @@ This document translates the player experience vision outlined in [Scenario-game
 - [ ] **10.3 Version Header & Reference Maintenance**
   - [ ] Ensure all modified and new Lua scripts carry standard version headers (`v1 -> v2`).
   - [ ] Document all newly discovered CMO engine quirks, DBIDs, and GUIDs in the appropriate reference files under `Reference files/`.
+
+## 11. Refactoring of all systems
+
+- All remaining systems should be made por across scenarios, regardless of the scenario's core theme or setting. System should be parametrized.
+- EGS, NSAP and OT have already been moved under CMO-DEV/0. Global Systems folder

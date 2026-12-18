@@ -1,6 +1,11 @@
 -- ========================================================
 -- VISUAL INSPECTION & RECLASSIFICATION ENGINE V1.3
 -- ========================================================
+-- USAGE & ATTRIBUTION:
+-- If you use, copy, or adapt this script or its core functions in your own
+-- scenario, please credit "Lake-end" in the scenario description.
+-- Thank you and enjoy the game!
+-- ==============================================================================
 -- Varmistetaan satunnaisuuden siemennys kerran ajon alussa
 math.randomseed(os.time())
 

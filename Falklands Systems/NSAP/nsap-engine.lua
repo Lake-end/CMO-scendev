@@ -2,10 +2,10 @@
 -- FALKLANDS 2027: NEUTRAL SEA & AIR PROVISIONER (NSAP)
 -- SCRIPT 2: CONSOLIDATED MASTER ENGINE v28
 -- ==============================================================================
--- USAGE AND BORROWING:
--- If you utilize this engine or its core functions in your own public scenario,
--- I would highly appreciate a small credit to the original author and scenario
--- in your scenario description. Thank you and enjoy the game!
+-- USAGE & ATTRIBUTION:
+-- If you use, copy, or adapt this script or its core functions in your own
+-- scenario, please credit "Lake-end" in the scenario description.
+-- Thank you and enjoy the game!
 -- ==============================================================================
 -- Single-file, self-contained dynamic simulation engine that provisions and
 -- recycles commercial air traffic, international shipping, marine biologics,
