@@ -189,7 +189,8 @@ for _, hName in ipairs(hostOrder) do
     print(string.format("  - %-36s : %d", hName, parkedByHost[hName]))
 end
 if totalCrossSideChildren > 0 then
-    print(string.format("\n[WARNING] %d nested hosted unit(s) inside '%s' still belong to a DIFFERENT side! Run sync-spain-npc-nested.lua in Edit Mode.",
+    print(string.format(
+        "\n[WARNING] %d nested hosted unit(s) inside '%s' still belong to a DIFFERENT side! Run sync-spain-npc-nested.lua in Edit Mode.",
         totalCrossSideChildren, TARGET_SIDE))
 end
 print("==============================================================================")

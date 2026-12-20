@@ -1,38 +1,60 @@
 -- ==============================================================================
--- FALKLANDS 2027: OBJECTIVE TRACKER (OT) v2
+-- CMO GLOBAL SYSTEMS: OBJECTIVE TRACKER (OT) STARTER TEMPLATE v5
 -- ==============================================================================
 -- USAGE & ATTRIBUTION:
 -- If you use, copy, or adapt this script or its core functions in your own
 -- scenario, please credit "Lake-end" in the scenario description.
 -- Thank you and enjoy the game!
 -- ==============================================================================
-OT = OT or {}
-OT.VERSION = "v1"
+-- Editor Wiring (Standard subsystem inline convention):
+--   * Event ("Scenario is Loaded", Repeatable = Yes):
+--       Name: "OT init"
+--       Action: paste this full script inline (registers OT global and silently
+--       captures optional T=0 enemy attrition baselines; never opens UI on load).
+--   * Special Action (Player Side, Active: Yes, Repeatable: Yes):
+--       Name: "Operational Objectives"
+--       Action: if OT and OT.Open then OT.Open() end
+-- ==============================================================================
+local M = {}
+M.VERSION = "v5"
 
 -- ==============================================================================
 -- PORTABLE SCENARIO CONFIGURATION (Edit this block when porting to new scenes)
 -- ==============================================================================
 local OT_CONFIG = {
-    SuperTitle            = "PERMANENT JOINT HEADQUARTERS // OPERATIONAL DIRECTIVES",
-    CampaignTitle         = "OPERATION RECORPORATE — FALKLANDS 2027",
-    TaskForceName         = "TASK FORCE 317",
-    ShowRoyalNavyBranding = true,          -- Set false for generic/non-UK scenarios
-    PlayerSide            = "UK",          -- Leave "" to auto-detect via ScenEdit_PlayerSide()
+    SuperTitle            = "JOINT OPERATIONS HEADQUARTERS // OPERATIONAL DIRECTIVES",
+    CampaignTitle         = "OPERATION TEMPLATE",
+    TaskForceName         = "COMBINED TASK FORCE",
+    ShowRoyalNavyBranding = false,         -- Set true for UK / Royal Navy themed scenarios
+    MinimalHeader         = true,          -- true = clean centered title only; false = full banner with crest/subtitles/timestamp
+    PlayerSide            = "",            -- Leave "" to auto-detect via ScenEdit_PlayerSide()
+    EnemySide             = "",            -- Optional: set to track T=0 ship/sub/air attrition baseline
+    BaselineKey           = "OT_BASELINE", -- KVS key for optional T=0 enemy attrition baseline
+    EnableCategories      = "auto",        -- true = always show categories, false = flat list, "auto" = when #objectives >= CategoryThreshold
+    CategoryThreshold     = 10,            -- Used when EnableCategories == "auto"
+    ShowDescriptions      = true,          -- Toggle subtitle descriptions inside objective cards
+    ShowDevKeys           = false,         -- Toggle raw OBJ_* key tags in DevMode
+    DevModeKeys           = { "OT_DEV_MODE", "ESC_DEV_MODE", "FALKL_DEV_MODE" },
     DisplayMode           = "modeless",    -- "modeless" (ScenEdit_SpecialMessage) or "modal" (UI_CallAdvancedHTMLDialog)
     Objectives            = {
-        -- Mirror entries from Falklands Systems/EGS/objectives-kvs.md here:
+        -- Mirror entries from EGS/objectives-kvs.md here:
         -- { key = "OBJ_EXAMPLE_1", group = "Phase 1: Approach", title = "Example: Establish Sea Control", description = "Clear enemy naval threats in the approach corridor", hidden = false },
     }
 }
 
-OT.Config = OT_CONFIG
+M.Config = OT_CONFIG
 
 local function IsDevMode()
-    local val = ScenEdit_GetKeyValue("FALKL_DEV_MODE")
-    if val == "false" or val == "0" or val == "FALSE" then
-        return false
+    for _, key in ipairs(OT_CONFIG.DevModeKeys or {}) do
+        local ok, val = pcall(ScenEdit_GetKeyValue, key)
+        if ok and val ~= nil then
+            local s = tostring(val):lower()
+            if s == "true" or s == "1" or s == "yes" then
+                return true
+            end
+        end
     end
-    return true
+    return false
 end
 
 -- ==============================================================================
@@ -118,6 +140,214 @@ end
 
 local function Trim(s)
     return tostring(s or ""):match("^%s*(.-)%s*$")
+end
+
+-- ==============================================================================
+-- REUSABLE LIVE-EVALUATOR, FOG-OF-WAR & LIFECYCLE HELPERS
+-- ==============================================================================
+local function SafeField(obj, field, fallback)
+    if obj == nil then return fallback end
+    local ok, val = pcall(function() return obj[field] end)
+    if not ok or val == nil then return fallback end
+    return val
+end
+
+-- Returns true if the unit still has at least one non-destroyed radar sensor.
+-- Fails safe to true if the wrapper hides/omits sensor data.
+function M.HasOperationalRadar(u)
+    if u == nil then return false end
+    local sensors = SafeField(u, "sensors", nil)
+    if type(sensors) ~= "table" or #sensors == 0 then
+        return true
+    end
+    local sawAnyRadar = false
+    for _, s in ipairs(sensors) do
+        local sType = tonumber(SafeField(s, "sensor_type", 0)) or 0
+        local sName = tostring(SafeField(s, "sensor_name", "")):lower()
+        local isRadar = (sType == 2001) or (string.find(sName, "radar", 1, true) ~= nil)
+        if isRadar then
+            sawAnyRadar = true
+            local status = tostring(SafeField(s, "sensor_status", "Operational"))
+            if status ~= "Destroyed" then
+                return true
+            end
+        end
+    end
+    return not sawAnyRadar
+end
+
+-- Counts destroyed (and optionally radar-blinded) units from a named unit list.
+-- Returns: neutralized, total, destroyed, blinded
+function M.CountNeutralizedUnits(sideName, unitList, countBlindedAsDown)
+    local total = #(unitList or {})
+    local destroyed = 0
+    local blinded = 0
+    for _, uName in ipairs(unitList or {}) do
+        local okU, u = pcall(ScenEdit_GetUnit, { side = sideName, name = uName })
+        if not okU or u == nil then
+            destroyed = destroyed + 1
+        elseif countBlindedAsDown and not M.HasOperationalRadar(u) then
+            blinded = blinded + 1
+        end
+    end
+    return (destroyed + blinded), total, destroyed, blinded
+end
+
+-- Counts live units by domain ("Aircraft" includes parked+airborne; "Ship"/"Submarine" exclude hosted/based).
+function M.CountLiveUnitsByDomain(sideName, domain)
+    if not sideName or sideName == "" then return 0 end
+    local okS, sideObj = pcall(VP_GetSide, { side = sideName })
+    if not okS or sideObj == nil then return 0 end
+    local okL, list = pcall(function() return sideObj:unitsBy(domain) end)
+    if not okL or type(list) ~= "table" then return 0 end
+    if domain == "Aircraft" then
+        return #list
+    end
+    local count = 0
+    for _, desc in ipairs(list) do
+        local okU, u = pcall(ScenEdit_GetUnit, { guid = desc.guid })
+        if okU and u ~= nil then
+            if SafeField(u, "hostFacility", nil) == nil and SafeField(u, "base", nil) == nil then
+                count = count + 1
+            end
+        end
+    end
+    return count
+end
+
+-- Fog-of-war-safe status builder: hides pool totals when showTotal == false.
+-- Returns: status, badge, note
+function M.BuildCountStatus(neutralized, required, totalKnown, showTotal, detailSuffix)
+    local status = "active"
+    local badge  = "INCOMPLETE"
+    if neutralized >= required then
+        status = "completed"
+        badge  = "COMPLETED"
+    elseif neutralized > 0 then
+        status = "partial"
+        badge  = "INCOMPLETE"
+    end
+    local countText
+    if showTotal then
+        countText = string.format("%d/%d", neutralized, totalKnown)
+    else
+        countText = tostring(neutralized)
+    end
+    local note = countText .. " neutralized"
+    if detailSuffix and detailSuffix ~= "" then
+        note = note .. " (" .. detailSuffix .. ")"
+    end
+    return status, badge, note
+end
+
+local function ParseKvsOverride(key)
+    local okR, rawVal = pcall(ScenEdit_GetKeyValue, key)
+    if not okR or type(rawVal) ~= "string" or Trim(rawVal) == "" then
+        return nil
+    end
+    local statusPart, notePart = rawVal:match("^([^|]+)|(.*)$")
+    if not statusPart then
+        statusPart = rawVal
+        notePart = ""
+    end
+    statusPart = Trim(statusPart)
+    notePart = Trim(notePart)
+    local up = statusPart:upper()
+    local status, badge = "active", statusPart
+    if up == "ACTIVE" or up == "IN_PROGRESS" then
+        status, badge = "active", "ACTIVE"
+    elseif up == "SUCCESS" or up == "COMPLETED" or up == "COMPLETE" or up == "WIN" or up == "TRUE" or up == "1" then
+        status, badge = "completed", "COMPLETED"
+    elseif up == "FAILED" or up == "FAIL" or up == "LOST" or up == "FALSE" or up == "0" then
+        status, badge = "failed", "FAILED"
+    elseif up == "PARTIAL" then
+        status, badge = "partial", "PARTIAL"
+    elseif up == "PENDING" then
+        status, badge = "pending", "PENDING"
+    elseif up == "HIDDEN" or up == "LOCKED" then
+        status, badge = "hidden", "DEV: HIDDEN"
+    end
+    return { status = status, badge = badge, note = notePart }
+end
+
+-- Builds an objective card while honoring any live KVS override on `key`.
+function M.MakeObjectiveCard(key, group, title, description, status, badge, note)
+    local ov = ParseKvsOverride(key)
+    if ov then
+        return {
+            key         = key,
+            group       = group,
+            title       = title,
+            description = description,
+            status      = ov.status,
+            badge       = ov.badge,
+            note        = ov.note,
+        }
+    end
+    return {
+        key         = key,
+        group       = group,
+        title       = title,
+        description = description,
+        status      = status,
+        badge       = badge,
+        note        = note,
+    }
+end
+
+local function LoadBaseline()
+    local okR, raw = pcall(ScenEdit_GetKeyValue, OT_CONFIG.BaselineKey)
+    if okR and type(raw) == "string" and raw ~= "" then
+        local sh, sb, ar = raw:match("^(%d+)|(%d+)|(%d+)$")
+        if sh and sb and ar then
+            return { ships = tonumber(sh) or 0, subs = tonumber(sb) or 0, air = tonumber(ar) or 0 }
+        end
+    end
+    return nil
+end
+
+-- Captures T=0 ships|subs|air baseline into OT_CONFIG.BaselineKey when EnemySide is set.
+function M.CaptureBaseline(force)
+    if not OT_CONFIG.EnemySide or OT_CONFIG.EnemySide == "" then
+        return nil
+    end
+    if not force then
+        local existing = LoadBaseline()
+        if existing then return existing end
+    end
+    local ships = M.CountLiveUnitsByDomain(OT_CONFIG.EnemySide, "Ship")
+    local subs  = M.CountLiveUnitsByDomain(OT_CONFIG.EnemySide, "Submarine")
+    local air   = M.CountLiveUnitsByDomain(OT_CONFIG.EnemySide, "Aircraft")
+    pcall(ScenEdit_SetKeyValue, OT_CONFIG.BaselineKey, string.format("%d|%d|%d", ships, subs, air))
+    return { ships = ships, subs = subs, air = air }
+end
+
+-- Returns enemy attrition relative to the captured T=0 baseline.
+function M.GetEnemyAttrition()
+    local baseline = M.CaptureBaseline(false)
+    if not baseline then
+        return { shipsLost = 0, subsLost = 0, airLost = 0, baseline = nil }
+    end
+    local shipsNow = M.CountLiveUnitsByDomain(OT_CONFIG.EnemySide, "Ship")
+    local subsNow  = M.CountLiveUnitsByDomain(OT_CONFIG.EnemySide, "Submarine")
+    local airNow   = M.CountLiveUnitsByDomain(OT_CONFIG.EnemySide, "Aircraft")
+    return {
+        shipsLost = math.max(0, baseline.ships - shipsNow),
+        subsLost  = math.max(0, baseline.subs - subsNow),
+        airLost   = math.max(0, baseline.air - airNow),
+        baseline  = baseline,
+    }
+end
+
+function M.Init()
+    if OT_CONFIG.EnemySide and OT_CONFIG.EnemySide ~= "" then
+        M.CaptureBaseline(false)
+    end
+end
+
+function M.Reset()
+    pcall(ScenEdit_SetKeyValue, OT_CONFIG.BaselineKey, "")
+    print("[OT " .. M.VERSION .. "] Baseline cleared (" .. tostring(OT_CONFIG.BaselineKey) .. ").")
 end
 
 -- Local Development Paths are STRICTLY gated behind IsDevMode().
@@ -230,7 +460,7 @@ local function ParseObjectiveState(obj, devMode)
     }
 end
 
-function OT.CollectData()
+function M.CollectData()
     local cfg = OT_CONFIG
     local devMode = IsDevMode()
 
@@ -246,6 +476,7 @@ function OT.CollectData()
         active = 0,
         completed = 0,
         partial = 0,
+        incomplete = 0,
         failed = 0,
         pending = 0,
         hidden = 0
@@ -273,15 +504,27 @@ function OT.CollectData()
             end
         end
     end
+    counts.incomplete = counts.active + counts.partial + counts.pending
+
+    local useCategories = false
+    if cfg.EnableCategories == true then
+        useCategories = true
+    elseif cfg.EnableCategories == "auto" then
+        useCategories = (#objectives >= (tonumber(cfg.CategoryThreshold) or 10))
+    end
 
     return {
         superTitle = cfg.SuperTitle or "OPERATIONAL DIRECTIVES",
         campaignTitle = cfg.CampaignTitle or "CAMPAIGN OBJECTIVES",
         taskForceName = cfg.TaskForceName or "",
         showRoyalNavyBranding = (cfg.ShowRoyalNavyBranding ~= false),
+        minimalHeader = (cfg.MinimalHeader == true),
         playerSide = playerSideName,
         timestamp = BuildTimestampLabel(),
         devMode = devMode,
+        useCategories = useCategories,
+        showDescriptions = (cfg.ShowDescriptions ~= false),
+        showDevKeys = (cfg.ShowDevKeys == true),
         counts = counts,
         objectives = objectives
     }
@@ -291,7 +534,7 @@ end
 -- HTML BUILDER & DISPLAY DISPATCH
 -- ==============================================================================
 local function BuildHTMLPayload(data)
-    local rawHtml = ReadLocalFile("ot_ui.html") or OT.HTML_TEMPLATE
+    local rawHtml = ReadLocalFile("ot_ui.html") or M.HTML_TEMPLATE
     if not rawHtml or rawHtml == "" then
         return nil, "OT HTML template missing."
     end
@@ -334,8 +577,8 @@ local function DisplayHTML(title, htmlPayload, displayMode, playerSide)
     return ok
 end
 
-function OT.Open(displayMode)
-    local data = OT.CollectData()
+function M.Open(displayMode)
+    local data = M.CollectData()
     local htmlPayload, err = BuildHTMLPayload(data)
     if not htmlPayload then
         ScenEdit_MsgBox("OT Error: " .. tostring(err), 1)
@@ -344,7 +587,31 @@ function OT.Open(displayMode)
     return DisplayHTML("OT: Operational Objectives", htmlPayload, displayMode, data.playerSide)
 end
 
-function OT.PreviewMock(displayMode)
+function M.Status()
+    local data = M.CollectData()
+    local c = data.counts or {}
+    local base = LoadBaseline()
+    local baseStr = "disabled"
+    if OT_CONFIG.EnemySide and OT_CONFIG.EnemySide ~= "" then
+        if base then
+            baseStr = string.format("ships=%d subs=%d air=%d", base.ships, base.subs, base.air)
+        else
+            baseStr = "not captured"
+        end
+    end
+    print(string.format("[OT %s] Side=%s | Total=%d Completed=%d Incomplete=%d Failed=%d Hidden=%d | Baseline(%s)=%s",
+        tostring(M.VERSION),
+        tostring(data.playerSide or ""),
+        tonumber(c.total) or 0,
+        tonumber(c.completed) or 0,
+        tonumber(c.incomplete) or 0,
+        tonumber(c.failed) or 0,
+        tonumber(c.hidden) or 0,
+        tostring(OT_CONFIG.EnemySide ~= "" and OT_CONFIG.EnemySide or "none"),
+        baseStr))
+end
+
+function M.PreviewMock(displayMode)
     local mockData = {
         superTitle = OT_CONFIG.SuperTitle or "OPERATIONAL DIRECTIVES",
         campaignTitle = OT_CONFIG.CampaignTitle or "CAMPAIGN OBJECTIVES",
@@ -377,7 +644,7 @@ end
 -- ==============================================================================
 -- EMBEDDED ZERO-DEPENDENCY HTML TEMPLATE (Synchronized with ot_ui.html)
 -- ==============================================================================
-OT.HTML_TEMPLATE = [==[<!DOCTYPE html>
+M.HTML_TEMPLATE = [==[<!DOCTYPE html>
 <html lang="en">
 
 <head>
@@ -451,6 +718,26 @@ OT.HTML_TEMPLATE = [==[<!DOCTYPE html>
             align-items: center;
             justify-content: space-between;
             gap: 14px;
+            position: relative;
+        }
+
+        .header-banner.minimal .banner-top {
+            justify-content: center;
+        }
+
+        .header-banner.minimal #left-crest,
+        .header-banner.minimal #right-flag,
+        .header-banner.minimal #ui-super-title,
+        .header-banner.minimal #ui-tf-campaign,
+        .header-banner.minimal #ui-timestamp {
+            display: none;
+        }
+
+        .header-banner.minimal .right-wrap {
+            position: absolute;
+            right: 0;
+            top: 50%;
+            transform: translateY(-50%);
         }
 
         .crest-wrap {
@@ -651,6 +938,12 @@ OT.HTML_TEMPLATE = [==[<!DOCTYPE html>
             display: flex;
             flex-direction: column;
             gap: 10px;
+        }
+
+        .flat-list {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
         }
 
         details.group-box {
@@ -932,7 +1225,7 @@ OT.HTML_TEMPLATE = [==[<!DOCTYPE html>
 
         <div class="toolbar">
             <div class="filter-pills" id="ui-filters"></div>
-            <div class="group-actions">
+            <div class="group-actions" id="ui-group-actions">
                 <button type="button" class="action-btn" id="btn-expand-all">Expand All</button>
                 <button type="button" class="action-btn" id="btn-collapse-all">Collapse All</button>
             </div>
@@ -1021,6 +1314,7 @@ OT.HTML_TEMPLATE = [==[<!DOCTYPE html>
             const isRN = (m.showRoyalNavyBranding !== false);
             const banner = document.getElementById('banner-card');
             if (!isRN) banner.classList.remove('rn-accent');
+            if (m.minimalHeader === true) banner.classList.add('minimal'); else banner.classList.remove('minimal');
 
             document.getElementById('left-crest').innerHTML = isRN ? EMBLEMS.rnCrest : EMBLEMS.genericCrest;
             document.getElementById('right-flag').innerHTML = isRN ? EMBLEMS.unionFlag : '';
@@ -1037,6 +1331,11 @@ OT.HTML_TEMPLATE = [==[<!DOCTYPE html>
                 devBadge.classList.remove('visible');
             }
 
+            const actions = document.getElementById('ui-group-actions');
+            if (actions) {
+                actions.style.display = (m.useCategories !== false) ? '' : 'none';
+            }
+
             if (m.playerSide) {
                 document.getElementById('ui-footer').textContent =
                     `OT OBJECTIVE TRACKER // SIDE: ${String(m.playerSide).toUpperCase()} // KVS LIVE SNAPSHOT`;
@@ -1044,7 +1343,7 @@ OT.HTML_TEMPLATE = [==[<!DOCTYPE html>
         }
 
         function computeCounts(objs) {
-            const c = { total: objs.length, active: 0, completed: 0, partial: 0, failed: 0, pending: 0, hidden: 0 };
+            const c = { total: objs.length, active: 0, completed: 0, partial: 0, incomplete: 0, failed: 0, pending: 0, hidden: 0 };
             objs.forEach(o => {
                 const st = (o.status || 'pending').toLowerCase();
                 if (st === 'active' || st === 'custom') c.active++;
@@ -1054,20 +1353,20 @@ OT.HTML_TEMPLATE = [==[<!DOCTYPE html>
                 else if (st === 'hidden') c.hidden++;
                 else c.pending++;
             });
+            c.incomplete = c.active + c.partial + c.pending;
             return c;
         }
 
         function renderFilters(m) {
             const objs = Array.isArray(m.objectives) ? m.objectives : [];
             const c = m.counts || computeCounts(objs);
+            const incCount = (c.incomplete != null) ? c.incomplete : ((c.active || 0) + (c.partial || 0) + (c.pending || 0));
 
             const defs = [
-                { id: 'all', label: 'All', count: c.total, cls: '' },
-                { id: 'active', label: 'Active', count: c.active, cls: 'f-active' },
-                { id: 'completed', label: 'Completed', count: c.completed, cls: 'f-completed' },
-                { id: 'partial', label: 'Partial', count: c.partial, cls: 'f-partial' },
-                { id: 'failed', label: 'Failed', count: c.failed, cls: 'f-failed' },
-                { id: 'pending', label: 'Pending', count: c.pending, cls: '' }
+                { id: 'all', label: 'All', count: c.total || 0, cls: '' },
+                { id: 'completed', label: 'Completed', count: c.completed || 0, cls: 'f-completed' },
+                { id: 'incomplete', label: 'Incomplete', count: incCount, cls: '' },
+                { id: 'failed', label: 'Failed', count: c.failed || 0, cls: 'f-failed' }
             ];
 
             if (m.devMode && c.hidden > 0) {
@@ -1092,8 +1391,28 @@ OT.HTML_TEMPLATE = [==[<!DOCTYPE html>
         function matchesFilter(obj, filterId) {
             if (filterId === 'all') return true;
             const st = (obj.status || 'pending').toLowerCase();
-            if (filterId === 'active') return (st === 'active' || st === 'custom');
+            if (filterId === 'incomplete') return (st === 'active' || st === 'partial' || st === 'custom' || st === 'pending');
             return st === filterId;
+        }
+
+        function buildCardHtml(o, m) {
+            const st = (o.status || 'pending').toLowerCase();
+            const keyHtml = (m.devMode && m.showDevKeys === true) ? `<span class="dev-key-tag">${escHtml(o.key || '')}</span>` : '';
+            const descHtml = (m.showDescriptions !== false && o.description) ? `<div class="obj-desc">${escHtml(o.description)}</div>` : '';
+            const noteHtml = o.note ? `<div class="obj-note">Note: ${escHtml(o.note)}</div>` : '';
+            return `
+                <div class="obj-card ${escHtml(st)}">
+                    <div class="obj-main">
+                        <div class="obj-title-row">
+                            <span class="obj-title">${escHtml(o.title || o.key || 'Objective')}</span>
+                            ${keyHtml}
+                        </div>
+                        ${descHtml}
+                        ${noteHtml}
+                    </div>
+                    <span class="status-pill ${escHtml(st)}">${escHtml(o.badge || 'PENDING')}</span>
+                </div>
+            `;
         }
 
         function renderGroups(m) {
@@ -1108,6 +1427,11 @@ OT.HTML_TEMPLATE = [==[<!DOCTYPE html>
             const filtered = objs.filter(o => matchesFilter(o, activeFilter));
             if (filtered.length === 0) {
                 root.innerHTML = `<div class="empty-state">No objectives match filter: <strong>${escHtml(activeFilter.toUpperCase())}</strong>.</div>`;
+                return;
+            }
+
+            if (m.useCategories === false) {
+                root.innerHTML = `<div class="flat-list">${filtered.map(o => buildCardHtml(o, m)).join('')}</div>`;
                 return;
             }
 
@@ -1130,25 +1454,7 @@ OT.HTML_TEMPLATE = [==[<!DOCTYPE html>
                 if (actCount > 0) metaParts.push(`${actCount} ACTIVE`);
                 metaParts.push(`${doneCount}/${items.length} COMPLETED`);
 
-                const cardsHtml = items.map(o => {
-                    const st = (o.status || 'pending').toLowerCase();
-                    const keyHtml = m.devMode ? `<span class="dev-key-tag">${escHtml(o.key || '')}</span>` : '';
-                    const descHtml = o.description ? `<div class="obj-desc">${escHtml(o.description)}</div>` : '';
-                    const noteHtml = o.note ? `<div class="obj-note">Note: ${escHtml(o.note)}</div>` : '';
-                    return `
-                        <div class="obj-card ${escHtml(st)}">
-                            <div class="obj-main">
-                                <div class="obj-title-row">
-                                    <span class="obj-title">${escHtml(o.title || o.key || 'Objective')}</span>
-                                    ${keyHtml}
-                                </div>
-                                ${descHtml}
-                                ${noteHtml}
-                            </div>
-                            <span class="status-pill ${escHtml(st)}">${escHtml(o.badge || 'PENDING')}</span>
-                        </div>
-                    `;
-                }).join('');
+                const cardsHtml = items.map(o => buildCardHtml(o, m)).join('');
 
                 return `
                     <details class="group-box" open>
@@ -1182,10 +1488,9 @@ OT.HTML_TEMPLATE = [==[<!DOCTYPE html>
 </html>]==]
 
 -- ==============================================================================
--- AUTO-EXECUTION GUARD (Allows loading via Special Action with OT_NO_AUTORUN)
+-- INITIALIZATION (Standard subsystem init — never auto-opens UI on load)
 -- ==============================================================================
-if not _G["OT_NO_AUTORUN"] then
-    OT.Open()
-end
+OT = M
+M.Init()
 
-return OT
+return M

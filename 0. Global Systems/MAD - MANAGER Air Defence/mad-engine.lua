@@ -1,6 +1,6 @@
 -- ==============================================================================
 -- MAD: MANAGER — AIR DEFENCE (KISS ARCHITECTURE)
--- ENGINE & PORTABLE CONFIGURATION v2
+-- ENGINE & PORTABLE CONFIGURATION v11
 -- ==============================================================================
 -- USAGE & ATTRIBUTION:
 -- If you use, copy, or adapt this script or its core functions in your own
@@ -18,16 +18,24 @@
 --   2. Pillar 1 (Coordinated IADS Radar Blinking): Sector EW radars rotate on
 --      randomized timers with instant dead-radar failover. If Sector C2 is
 --      destroyed, surviving radars fall back to uncoordinated AUTONOMOUS_BLINK.
+--      If all EW radars in a sector are lost, 1 surviving long-range SAM
+--      assumes EW_FALLBACK search rotation (demoted automatically if EW recovers).
 --   3. Pillar 2 (Stay-in-Place SAM Ambushes): Batteries stay Radar=Passive &
 --      WCS=Hold until hostile aircraft enter NEZ/ambush range, snap HOT for an
 --      engagement window, then go dark in place (no buggy ground movement).
 --   4. Pillar 3 (Clutter-Hidden Pop-Up SAMs): Concealed SHORAD/MRAD sites exist
---      only in config until hostile aircraft enter pop-up range, then spawn via
---      ScenEdit_AddUnit and join the permanent stay-in-place ambush lifecycle.
+--      only in config until hostile aircraft enter pop-up range (or dynamically
+--      spawn ahead of hostile aircraft inside sovereign TerritoryPolygon via
+--      DynamicHiddenPools), then spawn via ScenEdit_AddUnit and join the
+--      permanent stay-in-place ambush lifecycle.
 --   5. Pillar 4 (Two-Node Sustainment): Destroyed SAMs/EW radars respawn via a
 --      fixed 5-hour timer at an automatic 2-5 NM dry-land offset while >= 1
 --      Logistics Hub and ReservePool remain. Low-ammo SAMs rearm on a fixed
 --      2-hour unlimited timer while >= 1 Logistics Hub lives.
+--   6. Pillar 5 (Ground EW Jamming): Radar jammers (e.g. Krasukha-4) stay
+--      OECM=Passive until threats enter sector/trigger range, then burst OECM
+--      for a timed window before going silent; strategic HF/comms jammers
+--      (e.g. Murmansk-BN) rotate on randomized duty cycles via ScenEdit_SetEMCON.
 --
 -- Editor Wiring:
 --   * Event 1 ("Scenario is Loaded", Repeatable): Load/paste mad-engine.lua
@@ -36,7 +44,7 @@
 -- ==============================================================================
 
 MAD = MAD or {}
-MAD.VERSION = "v2"
+MAD.VERSION = "v11"
 
 -- ==============================================================================
 -- 1. PORTABLE CONFIGURATION (Edit this section per scenario)
@@ -56,93 +64,352 @@ local MAD_CONFIG = {
     MaxNodeDamagePct            = 50,             -- C2 / Logistics Hub considered offline above 50% damage
     DefaultEngageWindowSec      = 90,             -- How long an ambush SAM radiates/engages once triggered
     DefaultCooldownSec          = 360,            -- How long an ambush SAM stays dark after firing (6 min)
+    DynamicHiddenGlobalMinSec   = 120,            -- Min seconds (2m) global pacing between ANY dynamic pop-up spawns
+    DynamicHiddenGlobalMaxSec   = 300,            -- Max seconds (5m) global pacing between ANY dynamic pop-up spawns
 
     -- Configure one entry per AI side you want MAD to manage.
     -- Leave Sides empty or set Enabled = false until unit names/DBIDs match your scenario.
     Sides = {
         ["Algeria"] = {
-            Enabled = false, -- Set true once unit names match your scenario
+            Enabled = true,
 
-            -- Infrastructure Target Type 1: Command Centers (C2)
-            -- Destroying all C2 nodes in a sector forces AUTONOMOUS_BLINK & short local ambush wake.
+            -- Infrastructure Target Type 1: Command Centers (C2) (empty = sector C2 treated alive)
             CommandCenters = {
-                -- { name = "Algiers IADS SOC", sector = "CENTER" },
-                -- { name = "Oran Sector C2",   sector = "WEST" },
+                { id = "ALG_C2_WEST_1", name = "DAT Western Sector Command Bunker #1 (Oran / 2nd MR)",           sector = "WEST" },
+                { id = "ALG_C2_WEST_2", name = "DAT Western Frontier C2 Bunker #2 (Tlemcen)",                    sector = "WEST" },
+                { id = "ALG_C2_CTR_1",  name = "DAT National Air Defense Command Bunker #3 (Réghaïa / Algiers)", sector = "CENTER" },
+                { id = "ALG_C2_STH_1",  name = "DAT Southern Sector Command Bunker #4 (Béchar / 3rd MR)",        sector = "SOUTH" },
             },
 
-            -- Infrastructure Target Type 2: Logistics Hubs
-            -- At least 1 alive hub (< MaxNodeDamagePct) is required for 5h replacements & 2h rearming.
+            -- Infrastructure Target Type 2: Logistics Hubs (empty = no scripted respawns)
             LogisticsHubs = {
-                -- { name = "Bousfer AD Logistics Depot" },
+                { id = "ALG_LOG_1", name = "DAT Western Missile Depot #1 (Sidi Bel Abbès)" },
+                { id = "ALG_LOG_2", name = "DAT Northwest Ordnance Complex #2 (Mascara)" },
+                { id = "ALG_LOG_3", name = "DAT Central SAM Logistics Complex #3 (Blida / Algiers)" },
+                { id = "ALG_LOG_4", name = "DAT Interior Missile Reserve Depot #4 (Ain Oussera)" },
             },
 
-            -- Finite attrition reserve counts consumed by 5-hour replacements
+            -- Finite attrition reserve counts (doubled for Algeria to force targeting of C2/Logistics enablers)
             ReservePools = {
-                S300_RESERVE = 1,
-                BUK_RESERVE  = 2,
-                TOR_RESERVE  = 2,
-                EW_RESERVE   = 2,
+                EW_RADAR  = 6,
+                SAM_LONG  = 4,
+                SAM_MED   = 8,
+                SAM_SHORT = 8,
             },
 
-            -- Sector EW radar rotation groups
+            -- Sector EW radar rotation groups (coastal Mys-M1E radars stay always active)
             Sectors = {
-                -- {
-                --     id               = "WEST",
-                --     activeEWCount    = 1,
-                --     rotateMinMinutes = 12,
-                --     rotateMaxMinutes = 25,
-                --     ewRadars         = {
-                --         { unitName = "Oran EW #1",    replacementPool = "EW_RESERVE" },
-                --         { unitName = "Tlemcen EW #2", replacementPool = "EW_RESERVE" },
-                --     },
-                -- },
+                {
+                    id               = "WEST",
+                    activeEWCount    = 2,
+                    rotateMinMinutes = 12,
+                    rotateMaxMinutes = 22,
+                    ewRadars         = {
+                        { unitName = "Rezonans-NE OTH #1 (Oran Highlands)", replacementPool = "EW_RADAR" },
+                        { unitName = "Nebo SVU Radar #1 (Oran)",            replacementPool = "EW_RADAR" },
+                        { unitName = "Nebo SVU Radar #2 (Tlemcen)",         replacementPool = "EW_RADAR" },
+                        { unitName = "Big Bird C Radar #1 (Oran)",          replacementPool = "EW_RADAR" },
+                        { unitName = "Snow Drift Radar #1 (Oran)",          replacementPool = "EW_RADAR" },
+                        { unitName = "Snow Drift Radar #2 (Tlemcen)",       replacementPool = "EW_RADAR" },
+                    },
+                },
+                {
+                    id               = "CENTER",
+                    activeEWCount    = 1,
+                    rotateMinMinutes = 15,
+                    rotateMaxMinutes = 25,
+                    ewRadars         = {
+                        { unitName = "Rezonans-NE OTH #2 (Algiers Highlands)", replacementPool = "EW_RADAR" },
+                        { unitName = "Big Bird C Radar #2 (Algiers)",          replacementPool = "EW_RADAR" },
+                    },
+                },
+                {
+                    id               = "SOUTH",
+                    activeEWCount    = 1,
+                    rotateMinMinutes = 15,
+                    rotateMaxMinutes = 25,
+                    ewRadars         = {
+                        { unitName = "Nebo SVU Radar #3 (Tindouf)", replacementPool = "EW_RADAR" },
+                    },
+                },
             },
 
             -- Map-placed SAM batteries held dark in ambush posture until triggered
+            -- (Frontier, capital, and airbase guard SAMs + coastal/SHORAD defense stay always-active)
             AmbushSites = {
-                -- {
-                --     id               = "ORAN_BUK",
-                --     unitName         = "Oran SA-17 Buk-M2E Bn",
-                --     sector           = "WEST",
-                --     ambushRangeNM    = 22,    -- Cue range via IADS contacts when sector C2 alive
-                --     localWakeRangeNM = 12,    -- Short self-defense cue range if sector C2 dead
-                --     minAltFt         = 300,
-                --     maxAltFt         = 60000,
-                --     engageWindowSec  = 90,
-                --     cooldownSec      = 360,
-                --     ignoreWeapons    = true,  -- Ignore missile/decoy tracks when classified
-                --     replacementPool  = "BUK_RESERVE",
-                -- },
+                { id = "ALG_S400_3",  unitName = "S-400 Bn #3 (Oran East / Arzew)",       sector = "WEST",   ambushRangeNM = 85, localWakeRangeNM = 40, minAltFt = 500, maxAltFt = 100000, engageWindowSec = 120, cooldownSec = 300, ignoreWeapons = true,  replacementPool = "SAM_LONG" },
+                { id = "ALG_S400_4",  unitName = "S-400 Bn #4 (Mostaganem / Alboran)",    sector = "WEST",   ambushRangeNM = 85, localWakeRangeNM = 40, minAltFt = 500, maxAltFt = 100000, engageWindowSec = 120, cooldownSec = 300, ignoreWeapons = true,  replacementPool = "SAM_LONG" },
+                { id = "ALG_S400_6",  unitName = "S-400 Bn #6 (Algiers East / Réghaïa)",  sector = "CENTER", ambushRangeNM = 85, localWakeRangeNM = 40, minAltFt = 500, maxAltFt = 100000, engageWindowSec = 120, cooldownSec = 300, ignoreWeapons = true,  replacementPool = "SAM_LONG" },
+                { id = "ALG_S300_2",  unitName = "S-300PMU-2 Bn #2 (Sidi Bel Abbès)",     sector = "WEST",   ambushRangeNM = 65, localWakeRangeNM = 30, minAltFt = 300, maxAltFt = 90000,  engageWindowSec = 120, cooldownSec = 300, ignoreWeapons = true,  replacementPool = "SAM_LONG" },
+                { id = "ALG_S300_7",  unitName = "S-300PMU-2 Bn #7 (Algiers / Blida)",     sector = "CENTER", ambushRangeNM = 65, localWakeRangeNM = 30, minAltFt = 300, maxAltFt = 90000,  engageWindowSec = 120, cooldownSec = 300, ignoreWeapons = true,  replacementPool = "SAM_LONG" },
+                { id = "ALG_S300_8",  unitName = "S-300PMU-2 Bn #8 (Jijel / Eastern Coast)", sector = "CENTER", ambushRangeNM = 65, localWakeRangeNM = 30, minAltFt = 300, maxAltFt = 90000, engageWindowSec = 120, cooldownSec = 300, ignoreWeapons = true,  replacementPool = "SAM_LONG" },
+                { id = "ALG_HQ9B_1",  unitName = "HQ-9B Bn #1 (Mecheria AB)",             sector = "WEST",   ambushRangeNM = 65, localWakeRangeNM = 30, minAltFt = 300, maxAltFt = 90000,  engageWindowSec = 120, cooldownSec = 300, ignoreWeapons = true,  replacementPool = "SAM_LONG" },
+                { id = "ALG_BUK3_1",  unitName = "Buk-M3 Plt #1 (Oran / Bousfer)",        sector = "WEST",   ambushRangeNM = 26, localWakeRangeNM = 14, minAltFt = 100, maxAltFt = 65000,  engageWindowSec = 90,  cooldownSec = 300, ignoreWeapons = true,  replacementPool = "SAM_MED" },
+                { id = "ALG_BUK3_2",  unitName = "Buk-M3 Plt #2 (Tlemcen)",               sector = "WEST",   ambushRangeNM = 26, localWakeRangeNM = 14, minAltFt = 100, maxAltFt = 65000,  engageWindowSec = 90,  cooldownSec = 300, ignoreWeapons = true,  replacementPool = "SAM_MED" },
+                { id = "ALG_BUK3_4",  unitName = "Buk-M3 Plt #4 (Algiers)",               sector = "CENTER", ambushRangeNM = 26, localWakeRangeNM = 14, minAltFt = 100, maxAltFt = 65000,  engageWindowSec = 90,  cooldownSec = 300, ignoreWeapons = true,  replacementPool = "SAM_MED" },
+                { id = "ALG_BUK2_1",  unitName = "Buk-M2E Plt #1 (Mecheria)",             sector = "WEST",   ambushRangeNM = 26, localWakeRangeNM = 14, minAltFt = 100, maxAltFt = 65000,  engageWindowSec = 90,  cooldownSec = 300, ignoreWeapons = true,  replacementPool = "SAM_MED" },
+                { id = "ALG_BUK2_2",  unitName = "Buk-M2E Plt #2 (Béchar)",               sector = "SOUTH",  ambushRangeNM = 26, localWakeRangeNM = 14, minAltFt = 100, maxAltFt = 65000,  engageWindowSec = 90,  cooldownSec = 300, ignoreWeapons = true,  replacementPool = "SAM_MED" },
+                { id = "ALG_BUK2_3",  unitName = "Buk-M2E Plt #3 (Oum El Bouaghi)",       sector = "CENTER", ambushRangeNM = 26, localWakeRangeNM = 14, minAltFt = 100, maxAltFt = 65000,  engageWindowSec = 90,  cooldownSec = 300, ignoreWeapons = true,  replacementPool = "SAM_MED" },
+                { id = "ALG_BUK2_4",  unitName = "Buk-M2E Plt #4 (Laghouat)",             sector = "SOUTH",  ambushRangeNM = 26, localWakeRangeNM = 14, minAltFt = 100, maxAltFt = 65000,  engageWindowSec = 90,  cooldownSec = 300, ignoreWeapons = true,  replacementPool = "SAM_MED" },
+                { id = "ALG_TOR_1",   unitName = "Tor-M2KM Plt #1 (Tafraoui AB)",         sector = "WEST",   ambushRangeNM = 10, localWakeRangeNM = 8,  minAltFt = 50,  maxAltFt = 35000,  engageWindowSec = 90,  cooldownSec = 240, ignoreWeapons = false, replacementPool = "SAM_SHORT" },
+                { id = "ALG_TOR_4",   unitName = "Tor-M2KM Plt #4 (Boufarik AB)",         sector = "CENTER", ambushRangeNM = 10, localWakeRangeNM = 8,  minAltFt = 50,  maxAltFt = 35000,  engageWindowSec = 90,  cooldownSec = 240, ignoreWeapons = false, replacementPool = "SAM_SHORT" },
+                -- Dedicated C2 Bunker & Logistics Depot Medium-Range Defenders (engageWeapons=false so incoming SEAD/standoff ordnance is engaged)
+                { id = "ALG_BUK3_5",  unitName = "Buk-M3 Plt #5 (Oran DAT C2)",           sector = "WEST",   ambushRangeNM = 26, localWakeRangeNM = 14, minAltFt = 100, maxAltFt = 65000,  engageWindowSec = 90,  cooldownSec = 240, ignoreWeapons = false, replacementPool = "SAM_MED" },
+                { id = "ALG_BUK2_5",  unitName = "Buk-M2E Plt #5 (Tlemcen DAT C2)",       sector = "WEST",   ambushRangeNM = 26, localWakeRangeNM = 14, minAltFt = 100, maxAltFt = 65000,  engageWindowSec = 90,  cooldownSec = 240, ignoreWeapons = false, replacementPool = "SAM_MED" },
+                { id = "ALG_BUK3_6",  unitName = "Buk-M3 Plt #6 (Réghaïa DAT HQ)",        sector = "CENTER", ambushRangeNM = 26, localWakeRangeNM = 14, minAltFt = 100, maxAltFt = 65000,  engageWindowSec = 90,  cooldownSec = 240, ignoreWeapons = false, replacementPool = "SAM_MED" },
+                { id = "ALG_BUK2_6",  unitName = "Buk-M2E Plt #6 (Béchar DAT C2)",        sector = "SOUTH",  ambushRangeNM = 26, localWakeRangeNM = 14, minAltFt = 100, maxAltFt = 65000,  engageWindowSec = 90,  cooldownSec = 240, ignoreWeapons = false, replacementPool = "SAM_MED" },
+                { id = "ALG_BUK3_7",  unitName = "Buk-M3 Plt #7 (Sidi Bel Abbès Depot)",  sector = "WEST",   ambushRangeNM = 26, localWakeRangeNM = 14, minAltFt = 100, maxAltFt = 65000,  engageWindowSec = 90,  cooldownSec = 240, ignoreWeapons = false, replacementPool = "SAM_MED" },
+                { id = "ALG_BUK2_7",  unitName = "Buk-M2E Plt #7 (Mascara Depot)",        sector = "WEST",   ambushRangeNM = 26, localWakeRangeNM = 14, minAltFt = 100, maxAltFt = 65000,  engageWindowSec = 90,  cooldownSec = 240, ignoreWeapons = false, replacementPool = "SAM_MED" },
+                { id = "ALG_BUK3_8",  unitName = "Buk-M3 Plt #8 (Blida Logistics Hub)",   sector = "CENTER", ambushRangeNM = 26, localWakeRangeNM = 14, minAltFt = 100, maxAltFt = 65000,  engageWindowSec = 90,  cooldownSec = 240, ignoreWeapons = false, replacementPool = "SAM_MED" },
+                { id = "ALG_BUK2_8",  unitName = "Buk-M2E Plt #8 (Ain Oussera Depot)",    sector = "CENTER", ambushRangeNM = 26, localWakeRangeNM = 14, minAltFt = 100, maxAltFt = 65000,  engageWindowSec = 90,  cooldownSec = 240, ignoreWeapons = false, replacementPool = "SAM_MED" },
             },
 
-            -- Clutter-hidden small/medium SAMs (not placed on editor map; spawn when triggered, stay permanently)
-            HiddenSites = {
-                -- {
-                --     id              = "ORAN_TOR_POPUP_1",
-                --     name            = "Concealed Tor-M2E #1",
-                --     dbid            = 0,     -- Exact DB3K Facility DBID
-                --     lat             = 35.720,
-                --     lon             = -0.540,
-                --     sector          = "WEST",
-                --     cueMode         = "LOCAL_PROXIMITY", -- "LOCAL_PROXIMITY" or "SIDE_CONTACTS"
-                --     triggerRangeNM  = 9,
-                --     minAltFt        = 100,
-                --     maxAltFt        = 25000,
-                --     engageWindowSec = 90,
-                --     cooldownSec     = 300,
-                --     replacementPool = "TOR_RESERVE",
-                -- },
+            -- Threat-triggered ground radar jammers (OECM=Passive until hostile air threats enter triggerRangeNM)
+            JammerSites = {
+                { id = "ALG_KRAS_1", unitName = "Krasukha-4 EW #1 (Oran)",    sector = "WEST",   triggerRangeNM = 140, minAltFt = 100, maxAltFt = 100000, burstWindowSec = 420, cooldownSec = 360, ignoreWeapons = true },
+                { id = "ALG_KRAS_2", unitName = "Krasukha-4 EW #2 (Tlemcen)", sector = "WEST",   triggerRangeNM = 130, minAltFt = 100, maxAltFt = 100000, burstWindowSec = 420, cooldownSec = 360, ignoreWeapons = true },
+                { id = "ALG_KRAS_3", unitName = "Krasukha-4 EW #3 (Algiers)", sector = "CENTER", triggerRangeNM = 140, minAltFt = 100, maxAltFt = 100000, burstWindowSec = 420, cooldownSec = 360, ignoreWeapons = true },
+            },
+
+            -- Rotating strategic HF/comms jammer duty groups
+            JammerRotations = {
+                {
+                    id               = "STRATEGIC_HF",
+                    activeCount      = 1,
+                    rotateMinMinutes = 15,
+                    rotateMaxMinutes = 25,
+                    jammers          = {
+                        { unitName = "Murmansk-BN EW #1 (Sidi Bel Abbès)" },
+                        { unitName = "Murmansk-BN EW #2 (Béchar)" },
+                    },
+                },
+            },
+
+            -- Baseline always-active radars (coastal surveillance, terminal ABM/SHORAD, frontier SAMs)
+            AlwaysActiveRadars = {
+                -- Coastal surveillance
+                { unitName = "Mys-M1E Coastal Radar #1 (Oran)",          replacementPool = "EW_RADAR" },
+                { unitName = "Mys-M1E Coastal Radar #2 (Beni Saf)",      replacementPool = "EW_RADAR" },
+                -- Terminal ABM (S-350 Vityaz)
+                { unitName = "S-350 Vityaz Bn #1 (Mers El Kébir)",       replacementPool = "SAM_LONG" },
+                { unitName = "S-350 Vityaz Bn #2 (Bousfer / Oran)",      replacementPool = "SAM_LONG" },
+                { unitName = "S-350 Vityaz Bn #3 (Algiers Naval Base)",  replacementPool = "SAM_LONG" },
+                -- Frontier & interior/airbase long/medium baseline SAMs
+                { unitName = "S-400 Bn #1 (Oran / Mers El Kébir West)",  replacementPool = "SAM_LONG" },
+                { unitName = "S-400 Bn #2 (Tlemcen / Western Belt)",     replacementPool = "SAM_LONG" },
+                { unitName = "S-400 Bn #5 (Algiers West / Boufarik)",    replacementPool = "SAM_LONG" },
+                { unitName = "S-400 Bn #7 (Tindouf)",                    replacementPool = "SAM_LONG" },
+                { unitName = "S-400 Bn #8 (Béchar)",                     replacementPool = "SAM_LONG" },
+                { unitName = "S-300PMU-2 Bn #1 (Oran / Tafraoui)",       replacementPool = "SAM_LONG" },
+                { unitName = "S-300PMU-2 Bn #3 (Ghazaouet / Maghnia)",   replacementPool = "SAM_LONG" },
+                { unitName = "S-300PMU-2 Bn #4 (Oum El Bouaghi AB)",     replacementPool = "SAM_LONG" },
+                { unitName = "S-300PMU-2 Bn #5 (Ain Oussera AB)",        replacementPool = "SAM_LONG" },
+                { unitName = "S-300PMU-2 Bn #6 (Laghouat AB)",           replacementPool = "SAM_LONG" },
+                { unitName = "HQ-9B Bn #2 (Béchar West)",                replacementPool = "SAM_LONG" },
+                { unitName = "HQ-9B Bn #3 (Tindouf North)",              replacementPool = "SAM_LONG" },
+                { unitName = "HQ-9B Bn #4 (Ouargla AB)",                 replacementPool = "SAM_LONG" },
+                { unitName = "Buk-M3 Plt #3 (Maghnia)",                  replacementPool = "SAM_MED" },
+                -- Point-defense SHORAD shield (including 2x Maghnia Pantsir-SM & C2/Depot inner-ring SHORAD)
+                { unitName = "Pantsir-SM Plt #1 (Mers El Kébir)",        replacementPool = "SAM_SHORT" },
+                { unitName = "Pantsir-SM Plt #2 (Bousfer AB)",           replacementPool = "SAM_SHORT" },
+                { unitName = "Pantsir-SM Plt #3 (Oran East / Arzew)",    replacementPool = "SAM_SHORT" },
+                { unitName = "Pantsir-SM Plt #4 (Tlemcen)",              replacementPool = "SAM_SHORT" },
+                { unitName = "Pantsir-SM Plt #5 (Beni Saf)",             replacementPool = "SAM_SHORT" },
+                { unitName = "Pantsir-SM Plt #6 (Ghazaouet)",            replacementPool = "SAM_SHORT" },
+                { unitName = "Pantsir-SM Plt #7 (Algiers West)",         replacementPool = "SAM_SHORT" },
+                { unitName = "Pantsir-SM Plt #8 (Algiers East)",         replacementPool = "SAM_SHORT" },
+                { unitName = "Pantsir-SM Plt #1 (Maghnia)",              replacementPool = "SAM_SHORT" },
+                { unitName = "Pantsir-SM Plt #2 (Maghnia)",              replacementPool = "SAM_SHORT" },
+                { unitName = "Pantsir-S1E Plt #1 (Ain Oussera AB)",      replacementPool = "SAM_SHORT" },
+                { unitName = "Pantsir-S1E Plt #2 (Oum El Bouaghi AB)",   replacementPool = "SAM_SHORT" },
+                { unitName = "Pantsir-S1E Plt #3 (Tindouf AB)",          replacementPool = "SAM_SHORT" },
+                { unitName = "Pantsir-S1E Plt #4 (Béchar AB)",           replacementPool = "SAM_SHORT" },
+                { unitName = "Tor-M2KM Plt #2 (Laghouat AB)",            replacementPool = "SAM_SHORT" },
+                { unitName = "Tor-M2KM Plt #3 (Mecheria AB)",            replacementPool = "SAM_SHORT" },
+                -- Dedicated C2 Bunker & Logistics Depot Point-Defense SHORAD
+                { unitName = "Pantsir-SM Plt #9 (Oran DAT C2)",          replacementPool = "SAM_SHORT" },
+                { unitName = "Tor-M2KM Plt #5 (Tlemcen DAT C2)",         replacementPool = "SAM_SHORT" },
+                { unitName = "Pantsir-SM Plt #10 (Réghaïa DAT HQ)",      replacementPool = "SAM_SHORT" },
+                { unitName = "Pantsir-S1E Plt #5 (Béchar DAT C2)",       replacementPool = "SAM_SHORT" },
+                { unitName = "Tor-M2KM Plt #6 (Sidi Bel Abbès Depot)",   replacementPool = "SAM_SHORT" },
+                { unitName = "Pantsir-SM Plt #11 (Mascara Depot)",       replacementPool = "SAM_SHORT" },
+                { unitName = "Pantsir-SM Plt #12 (Blida Logistics Hub)", replacementPool = "SAM_SHORT" },
+                { unitName = "Tor-M2KM Plt #7 (Ain Oussera Depot)",      replacementPool = "SAM_SHORT" },
+            },
+
+            HiddenSites = {},
+
+            -- Sovereign land territory boundary (17-vertex clockwise polygon) for DynamicHiddenPools
+            TerritoryPolygon = {
+                { 35.12, -2.18 }, { 34.80, -1.78 }, { 34.20, -1.65 }, { 32.90, -1.35 },
+                { 32.25, -1.15 }, { 32.05, -1.20 }, { 31.50, -2.60 }, { 29.80, -5.20 },
+                { 28.00, -8.65 }, { 27.20, -8.65 }, { 27.20,  8.50 }, { 36.95,  8.60 },
+                { 37.05,  5.00 }, { 36.85,  2.80 }, { 36.15,  0.10 }, { 35.80, -0.85 },
+                { 35.30, -1.55 },
+            },
+
+            -- Dynamic Forward-Projection Pop-Up Ambush Pools (spawned on-demand inside TerritoryPolygon ahead of Spanish flights)
+            DynamicHiddenPools = {
+                {
+                    id                = "MANPADS",
+                    namePrefix        = "DAT Concealed SAEK MANPADS",
+                    dbid              = 4670, -- SAM Sec (CH-SA-8 [SAEK] MANPADS x 3)
+                    count             = 12,
+                    triggerSides      = { "Spain" },
+                    minAltFt          = 50,
+                    maxAltFt          = 12000,
+                    projectMinNM      = 1.0,
+                    projectMaxNM      = 2.6,
+                    minInlandNM       = 0,
+                    allowOffshoreSearch = false,
+                    minSpacingNM      = 6.0,
+                    spawnCooldownSec  = 90,
+                    ambushRangeNM     = 3,
+                    localWakeRangeNM  = 3,
+                    engageWindowSec   = 120,
+                    ambushCooldownSec = 180,
+                    ignoreWeapons     = true,
+                },
+                {
+                    id                = "PANTSIR",
+                    namePrefix        = "DAT Concealed Pantsir-SM",
+                    dbid              = 4130, -- SAM Plt (SA-22 Greyhound [Pantsir-SM])
+                    count             = 6,
+                    triggerSides      = { "Spain" },
+                    minAltFt          = 50,
+                    maxAltFt          = 55000,
+                    projectMinNM      = 5.0,
+                    projectMaxNM      = 13.0,
+                    minInlandNM       = 3.0,
+                    allowOffshoreSearch = true,
+                    minSpacingNM      = 14.0,
+                    spawnCooldownSec  = 180,
+                    ambushRangeNM     = 16,
+                    localWakeRangeNM  = 12,
+                    engageWindowSec   = 90,
+                    ambushCooldownSec = 240,
+                    ignoreWeapons     = false,
+                },
+                {
+                    id                = "BUK",
+                    namePrefix        = "DAT Concealed Buk-M3",
+                    dbid              = 2276, -- SAM Plt (SA-27 Grizzly [9K317M Buk-M3])
+                    count             = 3,
+                    triggerSides      = { "Spain" },
+                    minAltFt          = 100,
+                    maxAltFt          = 65000,
+                    projectMinNM      = 12.0,
+                    projectMaxNM      = 22.0,
+                    minInlandNM       = 8.0,
+                    allowOffshoreSearch = true,
+                    minSpacingNM      = 24.0,
+                    spawnCooldownSec  = 300,
+                    ambushRangeNM     = 28,
+                    localWakeRangeNM  = 16,
+                    engageWindowSec   = 105,
+                    ambushCooldownSec = 300,
+                    ignoreWeapons     = true,
+                },
+                {
+                    id                = "LR_SAM",
+                    namePrefix        = "DAT Concealed S-300PMU-2",
+                    dbid              = 2027, -- SAM Bn (SA-20b Gargoyle [S-300PMU-2 Favorit])
+                    count             = 1,
+                    triggerSides      = { "Spain" },
+                    minAltFt          = 300,
+                    maxAltFt          = 85000,
+                    projectMinNM      = 22.0,
+                    projectMaxNM      = 40.0,
+                    minInlandNM       = 16.0,
+                    allowOffshoreSearch = true,
+                    minSpacingNM      = 30.0,
+                    spawnCooldownSec  = 600,
+                    ambushRangeNM     = 70,
+                    localWakeRangeNM  = 35,
+                    engageWindowSec   = 120,
+                    ambushCooldownSec = 300,
+                    ignoreWeapons     = true,
+                },
             },
         },
 
         ["Morocco"] = {
-            Enabled        = false,
-            CommandCenters = {},
-            LogisticsHubs  = {},
-            ReservePools   = {},
-            Sectors        = {},
-            AmbushSites    = {},
-            HiddenSites    = {},
+            Enabled         = true,
+            CommandCenters  = {
+                { id = "MOR_C2_NAT_1", name = "RMAF National Air Defense C2 Bunker #1 (Rabat / Salé)", sector = "NATIONAL" },
+                { id = "MOR_C2_NAT_2", name = "RMAF Eastern Sector AD C2 Bunker #2 (Taza / Guercif)", sector = "NATIONAL" },
+                { id = "MOR_C2_NAT_3", name = "RMAF Central Sector AD C2 Bunker #3 (Meknes / Fez)",   sector = "NATIONAL" },
+            },
+            LogisticsHubs   = {
+                { id = "MOR_LOG_1", name = "RMAF Central SAM Ordnance Depot #1 (Khemisset)" },
+                { id = "MOR_LOG_2", name = "RMAF Southern Air Defense Logistics Depot #2 (Ben Guerir)" },
+            },
+            ReservePools    = {
+                EW_RADAR  = 1,
+                SAM_LONG  = 1,
+                SAM_MED   = 2,
+                SAM_SHORT = 3,
+            },
+            Sectors         = {
+                {
+                    id               = "NATIONAL",
+                    activeEWCount    = 2,
+                    rotateMinMinutes = 15,
+                    rotateMaxMinutes = 25,
+                    ewRadars         = {
+                        { unitName = "GM 403 Radar #1 (Northern / Tetouan)",   replacementPool = "EW_RADAR" },
+                        { unitName = "GM 403 Radar #2 (Eastern / Taourirt)",   replacementPool = "EW_RADAR" },
+                        { unitName = "GM 403 Radar #3 (Central / Ben Guerir)", replacementPool = "EW_RADAR" },
+                    },
+                },
+            },
+            AmbushSites     = {
+                { id = "MOR_MICA_1", unitName = "VL MICA Plt #1 (Ksar Sghir Naval Base)", sector = "NATIONAL", ambushRangeNM = 14, localWakeRangeNM = 10, minAltFt = 50,  maxAltFt = 45000, engageWindowSec = 90, cooldownSec = 240, ignoreWeapons = false, replacementPool = "SAM_MED" },
+                { id = "MOR_MICA_2", unitName = "VL MICA Plt #2 (Ben Guerir AB)",         sector = "NATIONAL", ambushRangeNM = 14, localWakeRangeNM = 10, minAltFt = 50,  maxAltFt = 45000, engageWindowSec = 90, cooldownSec = 240, ignoreWeapons = false, replacementPool = "SAM_MED" },
+                { id = "MOR_MICA_3", unitName = "VL MICA Plt #3 (Sidi Slimane AB)",       sector = "NATIONAL", ambushRangeNM = 14, localWakeRangeNM = 10, minAltFt = 50,  maxAltFt = 45000, engageWindowSec = 90, cooldownSec = 240, ignoreWeapons = false, replacementPool = "SAM_MED" },
+                { id = "MOR_MICA_4", unitName = "VL MICA Plt #4 (Meknes AB)",             sector = "NATIONAL", ambushRangeNM = 14, localWakeRangeNM = 10, minAltFt = 50,  maxAltFt = 45000, engageWindowSec = 90, cooldownSec = 240, ignoreWeapons = false, replacementPool = "SAM_MED" },
+                { id = "MOR_SKYD_2", unitName = "Sky Dragon 50 Bty #2 (Casablanca)",      sector = "NATIONAL", ambushRangeNM = 26, localWakeRangeNM = 16, minAltFt = 100, maxAltFt = 65000, engageWindowSec = 90, cooldownSec = 300, ignoreWeapons = true,  replacementPool = "SAM_MED" },
+                -- Dedicated C2 Bunker & Logistics Depot Medium-Range Defenders
+                { id = "MOR_MICA_5", unitName = "VL MICA Plt #5 (Rabat AD C2)",           sector = "NATIONAL", ambushRangeNM = 16, localWakeRangeNM = 10, minAltFt = 50,  maxAltFt = 45000, engageWindowSec = 90, cooldownSec = 240, ignoreWeapons = false, replacementPool = "SAM_MED" },
+                { id = "MOR_SKYD_3", unitName = "Sky Dragon 50 Bty #3 (Guercif AD C2)",   sector = "NATIONAL", ambushRangeNM = 26, localWakeRangeNM = 16, minAltFt = 100, maxAltFt = 65000, engageWindowSec = 90, cooldownSec = 240, ignoreWeapons = false, replacementPool = "SAM_MED" },
+                { id = "MOR_MICA_6", unitName = "VL MICA Plt #6 (Meknes-Fez AD C2)",      sector = "NATIONAL", ambushRangeNM = 16, localWakeRangeNM = 10, minAltFt = 50,  maxAltFt = 45000, engageWindowSec = 90, cooldownSec = 240, ignoreWeapons = false, replacementPool = "SAM_MED" },
+                { id = "MOR_SKYD_4", unitName = "Sky Dragon 50 Bty #4 (Khemisset Depot)", sector = "NATIONAL", ambushRangeNM = 26, localWakeRangeNM = 16, minAltFt = 100, maxAltFt = 65000, engageWindowSec = 90, cooldownSec = 240, ignoreWeapons = false, replacementPool = "SAM_MED" },
+                { id = "MOR_MICA_7", unitName = "VL MICA Plt #7 (Ben Guerir AD Depot)",   sector = "NATIONAL", ambushRangeNM = 16, localWakeRangeNM = 10, minAltFt = 50,  maxAltFt = 45000, engageWindowSec = 90, cooldownSec = 240, ignoreWeapons = false, replacementPool = "SAM_MED" },
+            },
+            AlwaysActiveRadars = {
+                { unitName = "FD-2000B Bn #1 (Kenitra / Rabat North)",  replacementPool = "SAM_LONG" },
+                { unitName = "FD-2000B Bn #2 (Sidi Slimane AB)",        replacementPool = "SAM_LONG" },
+                { unitName = "FD-2000B Bn #3 (Meknes AB)",              replacementPool = "SAM_LONG" },
+                { unitName = "FD-2000B Bn #4 (Nador / Taza Corridor)",  replacementPool = "SAM_LONG" },
+                { unitName = "Barak MX Bty #1 (Rabat)",                 replacementPool = "SAM_MED" },
+                { unitName = "Barak MX Bty #2 (Ben Guerir AB)",         replacementPool = "SAM_MED" },
+                { unitName = "Barak MX Bty #3 (Ksar Sghir / Strait)",   replacementPool = "SAM_MED" },
+                { unitName = "Sky Dragon 50 Bty #1 (Oujda)",            replacementPool = "SAM_MED" },
+                { unitName = "Dog Ear Radar #1 (Oujda)",                replacementPool = "EW_RADAR" },
+                { unitName = "Dog Ear Radar #2 (Nador)",                replacementPool = "EW_RADAR" },
+                { unitName = "Tunguska-M1 Plt #1 (Oujda North)",        replacementPool = "SAM_SHORT" },
+                { unitName = "Tunguska-M1 Plt #2 (Oujda South)",        replacementPool = "SAM_SHORT" },
+                { unitName = "Tunguska-M1 Plt #3 (Nador)",              replacementPool = "SAM_SHORT" },
+                { unitName = "Tunguska-M1 Plt #4 (Meknes AB)",          replacementPool = "SAM_SHORT" },
+                { unitName = "Tunguska-M1 Plt #5 (Sidi Slimane AB)",    replacementPool = "SAM_SHORT" },
+                { unitName = "Tunguska-M1 Plt #6 (Ben Guerir AB)",      replacementPool = "SAM_SHORT" },
+                { unitName = "Chaparral Plt #1 (Ksar Sghir)",           replacementPool = "SAM_SHORT" },
+                { unitName = "Chaparral Plt #2 (Kenitra AB)",           replacementPool = "SAM_SHORT" },
+                { unitName = "Chaparral Plt #3 (Casablanca)",           replacementPool = "SAM_SHORT" },
+                { unitName = "Chaparral Plt #4 (Oujda)",                replacementPool = "SAM_SHORT" },
+                { unitName = "Chaparral Plt #5 (Laayoune AB)",          replacementPool = "SAM_SHORT" },
+                { unitName = "Chaparral Plt #6 (Ben Guerir AB)",        replacementPool = "SAM_SHORT" },
+                -- Dedicated C2 Bunker & Logistics Depot Point-Defense SHORAD
+                { unitName = "Tunguska-M1 Plt #7 (Rabat AD C2)",        replacementPool = "SAM_SHORT" },
+                { unitName = "Tunguska-M1 Plt #8 (Guercif AD C2)",      replacementPool = "SAM_SHORT" },
+                { unitName = "Chaparral Plt #7 (Meknes-Fez AD C2)",     replacementPool = "SAM_SHORT" },
+                { unitName = "Tunguska-M1 Plt #9 (Khemisset Depot)",    replacementPool = "SAM_SHORT" },
+                { unitName = "Chaparral Plt #8 (Ben Guerir AD Depot)",  replacementPool = "SAM_SHORT" },
+            },
+            JammerSites        = {},
+            JammerRotations    = {},
+            HiddenSites        = {},
+            DynamicHiddenPools = {},
         },
     },
 }
@@ -234,6 +501,64 @@ local function FindDryLandOffset(origLat, origLon, minNM, maxNM)
         end
     end
     return origLat, origLon
+end
+
+local function PointInPolygon(lat, lon, poly)
+    if type(poly) ~= "table" or #poly < 3 then return true end
+    local inside = false
+    local j = #poly
+    for i = 1, #poly do
+        local yi, xi = poly[i][1], poly[i][2]
+        local yj, xj = poly[j][1], poly[j][2]
+        local intersect = ((yi > lat) ~= (yj > lat))
+            and (lon < ((xj - xi) * (lat - yi)) / ((yj - yi) ~= 0 and (yj - yi) or 1e-12) + xi)
+        if intersect then
+            inside = not inside
+        end
+        j = i
+    end
+    return inside
+end
+
+local function ComputePolygonBBox(poly, padNM)
+    if type(poly) ~= "table" or #poly == 0 then
+        return -90, 90, -180, 180
+    end
+    local minLat, maxLat, minLon, maxLon = 90, -90, 180, -180
+    for _, v in ipairs(poly) do
+        local lat, lon = v[1], v[2]
+        if lat < minLat then minLat = lat end
+        if lat > maxLat then maxLat = lat end
+        if lon < minLon then minLon = lon end
+        if lon > maxLon then maxLon = lon end
+    end
+    local padLat = (padNM or 0) / 60.0 + 0.1
+    local padLon = padLat * 1.65
+    return minLat - padLat, maxLat + padLat, minLon - padLon, maxLon + padLon
+end
+
+local function IsValidTerritoryPoint(lat, lon, poly, minInlandNM)
+    if type(poly) == "table" and #poly >= 3 and not PointInPolygon(lat, lon, poly) then
+        return false
+    end
+    local ok, elev = pcall(World_GetElevation, { latitude = lat, longitude = lon })
+    if not (ok and type(elev) == "number" and elev > 0) then
+        return false
+    end
+    local inland = tonumber(minInlandNM) or 0
+    if inland > 0 then
+        for _, brg in ipairs({ 0, 315, 270, 45 }) do
+            local iLat, iLon = DestinationPoint(lat, lon, brg, inland)
+            if type(poly) == "table" and #poly >= 3 and not PointInPolygon(iLat, iLon, poly) then
+                return false
+            end
+            local okI, elevI = pcall(World_GetElevation, { latitude = iLat, longitude = iLon })
+            if not (okI and type(elevI) == "number" and elevI > 0) then
+                return false
+            end
+        end
+    end
+    return true
 end
 
 local function GetDamagePercent(u)
@@ -490,6 +815,20 @@ local function ApplyRadarEMCON(guid, activeBool, rec)
     return ok
 end
 
+local function ApplyOecmEMCON(guid, activeBool, rec)
+    if not guid or guid == "" then return false end
+    local target = activeBool and "ACTIVE" or "PASSIVE"
+    if rec and rec.lastOecm == target then
+        return false
+    end
+    local modeStr = activeBool and "OECM=Active" or "OECM=Passive"
+    local ok = pcall(ScenEdit_SetEMCON, "Unit", guid, modeStr)
+    if ok and rec then
+        rec.lastOecm = target
+    end
+    return ok
+end
+
 local function ApplyAmbushMode(sideName, guid, isHot, rec)
     if not guid or guid == "" then return false end
     local target = isHot and "HOT" or "PASSIVE"
@@ -533,7 +872,12 @@ local function BuildFreshSideState(sideName, sideCfg, now)
         logHubs             = {},
         sectors             = {},
         ambush              = {},
-        hidden              = {},
+        alwaysActive        = {},
+        jammers             = {},
+        jammerGroups              = {},
+        hidden                    = {},
+        dynamicHidden             = {},
+        dynamicHiddenNextSpawnAt  = 0,
     }
 
     -- Copy finite reserve pools
@@ -652,6 +996,100 @@ local function BuildFreshSideState(sideName, sideCfg, now)
         })
     end
 
+    -- Resolve Threat-Triggered Ground Radar Jammers (start OECM=Passive)
+    for jIdx, jCfg in ipairs(sideCfg.JammerSites or {}) do
+        local u = SafeGetUnitByGuidOrName(sideName, jCfg.guid, jCfg.unitName)
+        local rec = {
+            id             = jCfg.id or ("JAMMER_" .. jIdx),
+            origName       = jCfg.unitName or (u and u.name or ""),
+            guid           = u and u.guid or (jCfg.guid or ""),
+            origLat        = u and SafeField(u, "latitude", nil) or nil,
+            origLon        = u and SafeField(u, "longitude", nil) or nil,
+            sector         = jCfg.sector,
+            triggerRangeNM = jCfg.triggerRangeNM or 130,
+            minAltFt       = jCfg.minAltFt or 100,
+            maxAltFt       = jCfg.maxAltFt or 100000,
+            burstWindowSec = jCfg.burstWindowSec or 420,
+            cooldownSec    = jCfg.cooldownSec or 360,
+            ignoreWeapons  = (jCfg.ignoreWeapons ~= false),
+            status         = "DORMANT",
+            stateEnteredAt = now,
+            cooldownUntil  = 0,
+            lastOecm       = nil,
+            dead           = (u == nil),
+        }
+        if u ~= nil then
+            ApplyOecmEMCON(u.guid, false, rec)
+        end
+        table.insert(state.jammers, rec)
+    end
+
+    -- Resolve Rotating Ground EW/Comms Jammer Duty Groups
+    for gIdx, gCfg in ipairs(sideCfg.JammerRotations or {}) do
+        local grpId = gCfg.id or ("JAMGRP_" .. gIdx)
+        local grpState = {
+            id               = grpId,
+            activeCount      = gCfg.activeCount or 1,
+            rotateMinMinutes = gCfg.rotateMinMinutes or 15,
+            rotateMaxMinutes = gCfg.rotateMaxMinutes or 25,
+            nextRotateAt     = now + RandRange(gCfg.rotateMinMinutes or 15, gCfg.rotateMaxMinutes or 25) * 60,
+            jammers          = {},
+        }
+        for kIdx, kCfg in ipairs(gCfg.jammers or {}) do
+            local kObj = (type(kCfg) == "table") and kCfg or { unitName = tostring(kCfg) }
+            local u = SafeGetUnitByGuidOrName(sideName, kObj.guid, kObj.unitName)
+            local jRec = {
+                id       = kObj.id or (grpId .. "_J_" .. kIdx),
+                origName = kObj.unitName or (u and u.name or ""),
+                guid     = u and u.guid or (kObj.guid or ""),
+                active   = false,
+                lastOecm = nil,
+                dead     = (u == nil),
+            }
+            if u ~= nil then
+                ApplyOecmEMCON(u.guid, false, jRec)
+            end
+            table.insert(grpState.jammers, jRec)
+        end
+        table.insert(state.jammerGroups, grpState)
+    end
+
+    -- Resolve Baseline Always-Active Radars (force Radar=Active immediately + sustainment metadata)
+    for rIdx, aCfg in ipairs(sideCfg.AlwaysActiveRadars or {}) do
+        local aObj = (type(aCfg) == "table") and aCfg or { unitName = tostring(aCfg) }
+        local u = SafeGetUnitByGuidOrName(sideName, aObj.guid, aObj.unitName)
+        local rec = {
+            id              = aObj.id or ("ALWAYS_" .. rIdx),
+            origName        = aObj.unitName or (u and u.name or ""),
+            guid            = u and u.guid or (aObj.guid or ""),
+            dbid            = u and SafeField(u, "dbid", aObj.dbid or 0) or (aObj.dbid or 0),
+            origLat         = u and SafeField(u, "latitude", nil) or nil,
+            origLon         = u and SafeField(u, "longitude", nil) or nil,
+            gen             = 0,
+            replacementPool = aObj.replacementPool,
+            replaceDueAt    = nil,
+            resupplyDueAt   = nil,
+            lastEmcon       = nil,
+            dead            = (u == nil),
+        }
+        if u ~= nil then
+            ApplyRadarEMCON(u.guid, true, rec)
+        end
+        table.insert(state.alwaysActive, rec)
+    end
+
+    -- Copy Dynamic Forward-Projection Pop-Up Ambush Pools
+    for pIdx, pCfg in ipairs(sideCfg.DynamicHiddenPools or {}) do
+        table.insert(state.dynamicHidden, {
+            id            = pCfg.id or ("DYN_" .. tostring(pIdx)),
+            total         = pCfg.count or 0,
+            remaining     = pCfg.count or 0,
+            spawnedCount  = 0,
+            cooldownUntil = 0,
+            spawnedCoords = {},
+        })
+    end
+
     return state
 end
 
@@ -729,6 +1167,38 @@ local function AuditLogistics(sideCfg, state)
     end
 end
 
+local function RotateStandbyDutyGroup(operational, targetActive, applyFn)
+    local standby, prevActive = {}, {}
+    for _, rec in ipairs(operational) do
+        if rec.active then table.insert(prevActive, rec) else table.insert(standby, rec) end
+    end
+    for i = #standby, 2, -1 do
+        local j = math.random(i)
+        standby[i], standby[j] = standby[j], standby[i]
+    end
+    local chosen = {}
+    local chosenCount = 0
+    for _, rec in ipairs(standby) do
+        if chosenCount < targetActive then
+            chosen[rec] = true
+            chosenCount = chosenCount + 1
+        end
+    end
+    if chosenCount < targetActive then
+        for _, rec in ipairs(prevActive) do
+            if chosenCount < targetActive then
+                chosen[rec] = true
+                chosenCount = chosenCount + 1
+            end
+        end
+    end
+    for _, rec in ipairs(operational) do
+        rec.active = (chosen[rec] == true)
+        applyFn(rec.guid, rec.active, rec)
+    end
+    return chosenCount
+end
+
 local function EnforceSectorRadarSchedule(sideName, secState, c2Alive, now, forceRotate)
     local operational = {}
     local currentActiveCount = 0
@@ -754,6 +1224,7 @@ local function EnforceSectorRadarSchedule(sideName, secState, c2Alive, now, forc
         end
     end
 
+    secState.operationalEWCount = #operational
     if #operational == 0 then return true end
 
     if not c2Alive then
@@ -779,35 +1250,10 @@ local function EnforceSectorRadarSchedule(sideName, secState, c2Alive, now, forc
     local needsFailover = (currentActiveCount < targetActive)
 
     if needsRotation then
-        -- Shift duty: prefer currently standby radars first so coverage rotates cleanly
-        local standby, prevActive = {}, {}
-        for _, r in ipairs(operational) do
-            if r.active then table.insert(prevActive, r) else table.insert(standby, r) end
-        end
-
-        local chosen = {}
-        -- Shuffle standby
-        for i = #standby, 2, -1 do
-            local j = math.random(i)
-            standby[i], standby[j] = standby[j], standby[i]
-        end
-        for _, r in ipairs(standby) do
-            if #chosen < targetActive then chosen[r] = true; table.insert(chosen, r) end
-        end
-        if #chosen < targetActive then
-            for _, r in ipairs(prevActive) do
-                if #chosen < targetActive then chosen[r] = true; table.insert(chosen, r) end
-            end
-        end
-
-        for _, r in ipairs(operational) do
-            r.active = (chosen[r] == true)
-            ApplyRadarEMCON(r.guid, r.active, r)
-        end
-
+        local chosenCount = RotateStandbyDutyGroup(operational, targetActive, ApplyRadarEMCON)
         local nextMin = RandRange(secState.rotateMinMinutes or 12, secState.rotateMaxMinutes or 25)
         secState.nextRotateAt = now + nextMin * 60
-        Log(sideName .. " [" .. secState.id .. "] IADS rotated (" .. tostring(#chosen) .. " active, next in "
+        Log(sideName .. " [" .. secState.id .. "] IADS rotated (" .. tostring(chosenCount) .. " active, next in "
             .. string.format("%.1f", nextMin) .. "m).", false)
     elseif needsFailover then
         -- Activate standby radars immediately to cover destroyed duty radar
@@ -832,6 +1278,214 @@ local function EnforceSectorRadarSchedule(sideName, secState, c2Alive, now, forc
         end
     end
     return true
+end
+
+local function EnforceJammerRotationSchedule(sideName, grpState, now, forceRotate)
+    local operational = {}
+    local currentActiveCount = 0
+
+    for _, jRec in ipairs(grpState.jammers or {}) do
+        if not jRec.dead then
+            local u = SafeGetUnitByGuidOrName(sideName, jRec.guid, nil)
+            if u == nil then
+                jRec.dead = true
+                jRec.active = false
+                Log(sideName .. " Rotating EW Jammer lost: " .. tostring(jRec.origName), false)
+            else
+                table.insert(operational, jRec)
+                if jRec.active then
+                    currentActiveCount = currentActiveCount + 1
+                end
+            end
+        end
+    end
+
+    if #operational == 0 then return true end
+
+    local targetActive = math.min(grpState.activeCount or 1, #operational)
+    local needsRotation = forceRotate or (now >= (grpState.nextRotateAt or 0))
+    local needsFailover = (currentActiveCount < targetActive)
+
+    if needsRotation then
+        local chosenCount = RotateStandbyDutyGroup(operational, targetActive, ApplyOecmEMCON)
+        local nextMin = RandRange(grpState.rotateMinMinutes or 15, grpState.rotateMaxMinutes or 25)
+        grpState.nextRotateAt = now + nextMin * 60
+        Log(sideName .. " [" .. grpState.id .. "] EW jammer duty rotated (" .. tostring(chosenCount) .. " OECM active, next in "
+            .. string.format("%.1f", nextMin) .. "m).", false)
+    elseif needsFailover then
+        local standby = {}
+        for _, jRec in ipairs(operational) do
+            if not jRec.active then table.insert(standby, jRec) end
+        end
+        for i = #standby, 2, -1 do
+            local j = math.random(i)
+            standby[i], standby[j] = standby[j], standby[i]
+        end
+        local needed = targetActive - currentActiveCount
+        for i = 1, math.min(needed, #standby) do
+            standby[i].active = true
+            ApplyOecmEMCON(standby[i].guid, true, standby[i])
+            Log(sideName .. " [" .. grpState.id .. "] EW jammer failover activated: " .. standby[i].origName, false)
+        end
+    else
+        for _, jRec in ipairs(operational) do
+            ApplyOecmEMCON(jRec.guid, jRec.active, jRec)
+        end
+    end
+    return true
+end
+
+local function EnforceAlwaysActiveRadars(sideName, state)
+    for _, rec in ipairs(state.alwaysActive or {}) do
+        if not rec.dead then
+            local u = SafeGetUnitByGuidOrName(sideName, rec.guid, nil)
+            if u == nil then
+                rec.dead = true
+                Log(sideName .. " Always-Active Radar/SAM lost: " .. tostring(rec.origName), false)
+            else
+                ApplyRadarEMCON(rec.guid, true, rec)
+            end
+        end
+    end
+end
+
+local function EnforceZeroEwSamFallback(sideName, secState, state, now)
+    local secId = secState.id
+    local ewAlive = secState.operationalEWCount or 0
+
+    local sectorSams = {}
+    local currentFallback = nil
+    for _, rec in ipairs(state.ambush or {}) do
+        if rec.sector == secId then
+            table.insert(sectorSams, rec)
+            if rec.status == "EW_FALLBACK" then
+                currentFallback = rec
+            end
+        end
+    end
+
+    if ewAlive > 0 then
+        for _, rec in ipairs(sectorSams) do
+            if rec.status == "EW_FALLBACK" then
+                rec.status = "DORMANT"
+                rec.stateEnteredAt = now
+                if not rec.dead then
+                    local u = SafeGetUnitByGuidOrName(sideName, rec.guid, nil)
+                    if u ~= nil then
+                        ApplyAmbushMode(sideName, rec.guid, false, rec)
+                    else
+                        rec.dead = true
+                    end
+                end
+                Log(sideName .. " [" .. secId .. "] EW radar restored (" .. tostring(ewAlive)
+                    .. " online): demoting SAM '" .. tostring(rec.origName) .. "' from EW_FALLBACK -> DORMANT.", false)
+            end
+        end
+        secState.samFallbackNextRotateAt = nil
+        return
+    end
+
+    -- Zero operational EW radars remain in this sector: validate any active fallback first
+    if currentFallback ~= nil then
+        local uCur = SafeGetUnitByGuidOrName(sideName, currentFallback.guid, nil)
+        if uCur == nil or not HasOperationalRadar(uCur) then
+            if uCur == nil then
+                currentFallback.dead = true
+            else
+                ApplyAmbushMode(sideName, currentFallback.guid, false, currentFallback)
+            end
+            currentFallback.status = "DORMANT"
+            currentFallback.stateEnteredAt = now
+            Log(sideName .. " [" .. secId .. "] EW_FALLBACK SAM unavailable: '"
+                .. tostring(currentFallback.origName) .. "', selecting replacement.", false)
+            currentFallback = nil
+        end
+    end
+
+    -- Gather alive radar-capable SAM candidates in this sector & find longest-range tier
+    local eligible = {}
+    local maxRange = -1
+    for _, rec in ipairs(sectorSams) do
+        if not rec.dead then
+            local u = SafeGetUnitByGuidOrName(sideName, rec.guid, nil)
+            if u == nil then
+                rec.dead = true
+            elseif HasOperationalRadar(u) then
+                local rNM = rec.ambushRangeNM or 0
+                if rNM > maxRange then maxRange = rNM end
+                table.insert(eligible, rec)
+            end
+        end
+    end
+
+    if #eligible == 0 then
+        secState.samFallbackNextRotateAt = nil
+        return
+    end
+
+    local tierThreshold = maxRange - 15
+    local topTier = {}
+    for _, rec in ipairs(eligible) do
+        if (rec.ambushRangeNM or 0) >= tierThreshold then
+            table.insert(topTier, rec)
+        end
+    end
+
+    local curBelowTopTier = (currentFallback ~= nil) and ((currentFallback.ambushRangeNM or 0) < tierThreshold)
+    local timerExpired = (now >= (secState.samFallbackNextRotateAt or 0))
+    local needsSelect = (currentFallback == nil) or curBelowTopTier or (timerExpired and #topTier > 1)
+
+    if not needsSelect and currentFallback ~= nil then
+        ApplyAmbushMode(sideName, currentFallback.guid, true, currentFallback)
+        return
+    end
+
+    -- Prefer idle (DORMANT/COOLDOWN) candidates other than currentFallback; avoid disrupting an active HOT site if alternatives exist
+    local pool = {}
+    for _, rec in ipairs(topTier) do
+        if rec ~= currentFallback and rec.status ~= "HOT" then
+            table.insert(pool, rec)
+        end
+    end
+    if #pool == 0 then
+        for _, rec in ipairs(topTier) do
+            if rec ~= currentFallback then
+                table.insert(pool, rec)
+            end
+        end
+    end
+    if #pool == 0 and currentFallback ~= nil and not curBelowTopTier then
+        -- Only 1 top-tier candidate exists and it is already EW_FALLBACK
+        local durMin = RandRange(12, 18)
+        secState.samFallbackNextRotateAt = now + durMin * 60
+        ApplyAmbushMode(sideName, currentFallback.guid, true, currentFallback)
+        return
+    end
+    if #pool == 0 then
+        pool = topTier
+    end
+
+    local chosen = pool[math.random(#pool)]
+    if chosen.status == "HOT" and currentFallback == nil then
+        -- Already radiating as HOT; wait until next pass rather than cutting its engagement timer
+        return
+    end
+
+    if currentFallback ~= nil and currentFallback ~= chosen then
+        currentFallback.status = "DORMANT"
+        currentFallback.stateEnteredAt = now
+        ApplyAmbushMode(sideName, currentFallback.guid, false, currentFallback)
+    end
+
+    chosen.status = "EW_FALLBACK"
+    chosen.stateEnteredAt = now
+    ApplyAmbushMode(sideName, chosen.guid, true, chosen)
+
+    local durMin = RandRange(12, 18)
+    secState.samFallbackNextRotateAt = now + durMin * 60
+    Log(sideName .. " [" .. secId .. "] ZERO EW RADARS -> SAM EW_FALLBACK: '"
+        .. tostring(chosen.origName) .. "' searching (next rotate in "
+        .. string.format("%.1f", durMin) .. "m).", true)
 end
 
 -- ==============================================================================
@@ -893,22 +1547,277 @@ local function SpawnHiddenSite(sideName, hRec, state, now)
     return true
 end
 
+local function InferSectorForCoords(sideCfg, lat, lon)
+    local sectors = sideCfg.Sectors or {}
+    if #sectors == 0 then return nil end
+    local hasWest, hasCenter, hasSouth = false, false, false
+    for _, sec in ipairs(sectors) do
+        if sec.id == "WEST" then hasWest = true
+        elseif sec.id == "CENTER" then hasCenter = true
+        elseif sec.id == "SOUTH" then hasSouth = true end
+    end
+    if hasWest and hasCenter then
+        if hasSouth and lat < 32.5 then return "SOUTH" end
+        if lon < 1.0 then return "WEST" end
+        return "CENTER"
+    end
+    return sectors[1].id
+end
+
+local function CollectDynamicTriggerAircraft(sideName, targetSides, minLat, maxLat, minLon, maxLon)
+    local out = {}
+    for _, tSide in ipairs(targetSides) do
+        local okP, posture = pcall(ScenEdit_GetSidePosture, sideName, tSide)
+        if okP and posture == "H" then
+            local okS, sObj = pcall(VP_GetSide, { side = tSide })
+            if okS and sObj then
+                local acList = GetSideUnitsBy(sObj, "Aircraft")
+                for _, desc in ipairs(acList) do
+                    local okU, u = pcall(ScenEdit_GetUnit, { guid = desc.guid })
+                    if okU and u then
+                        local cond = tostring(SafeField(u, "condition", ""))
+                        local altM = tonumber(SafeField(u, "altitude", 0)) or 0
+                        if cond == "Airborne" or altM > 15 then
+                            local lat = tonumber(SafeField(u, "latitude", nil))
+                            local lon = tonumber(SafeField(u, "longitude", nil))
+                            if lat and lon and lat >= minLat and lat <= maxLat and lon >= minLon and lon <= maxLon then
+                                local hdg = tonumber(SafeField(u, "heading", 150)) or 150
+                                table.insert(out, {
+                                    side    = tSide,
+                                    lat     = lat,
+                                    lon     = lon,
+                                    altFt   = altM * M_TO_FT,
+                                    heading = hdg,
+                                })
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+    return out
+end
+
+local function FindDynamicAmbushPoint(ac, pCfg, pState, poly)
+    local hdg = ac.heading or 150
+    local bearings = {
+        (hdg + RandRange(-12, 12)) % 360,
+        (hdg + 22) % 360,
+        (hdg - 22) % 360,
+    }
+    if pCfg.allowOffshoreSearch then
+        table.insert(bearings, (hdg + 45) % 360)
+        table.insert(bearings, (hdg - 45) % 360)
+        table.insert(bearings, (hdg + 75) % 360)
+        table.insert(bearings, (hdg - 75) % 360)
+        table.insert(bearings, 170) -- South-southeast inland fallback for offshore coastal flights
+    end
+
+    local minSpacing = tonumber(pCfg.minSpacingNM) or 0
+    for _, brg in ipairs(bearings) do
+        local dist = RandRange(pCfg.projectMinNM or 2.0, pCfg.projectMaxNM or 5.0)
+        local cLat, cLon = DestinationPoint(ac.lat, ac.lon, brg, dist)
+        if IsValidTerritoryPoint(cLat, cLon, poly, pCfg.minInlandNM) then
+            local tooClose = false
+            if minSpacing > 0 then
+                for _, prev in ipairs(pState.spawnedCoords or {}) do
+                    if DistNM(cLat, cLon, prev[1], prev[2]) < minSpacing then
+                        tooClose = true
+                        break
+                    end
+                end
+            end
+            if not tooClose then
+                return cLat, cLon
+            end
+        end
+    end
+    return nil, nil
+end
+
+local function SpawnDynamicHiddenUnit(sideName, sideCfg, pCfg, pState, lat, lon, state, now)
+    if not pCfg.dbid or pCfg.dbid <= 0 then return false end
+    local nextNum = (pState.spawnedCount or 0) + 1
+    local unitName = (pCfg.namePrefix or pCfg.id or "DAT Concealed SAM") .. " #" .. tostring(nextNum)
+
+    local ok, u = pcall(ScenEdit_AddUnit, {
+        side           = sideName,
+        type           = "Facility",
+        name           = unitName,
+        dbid           = pCfg.dbid,
+        latitude       = lat,
+        longitude      = lon,
+        autodetectable = false,
+    })
+    if not ok or u == nil then
+        Log(sideName .. " [DYNAMIC POP-UP] spawn failed for " .. tostring(unitName), true)
+        return false
+    end
+
+    pState.remaining = math.max(0, (pState.remaining or 1) - 1)
+    pState.spawnedCount = nextNum
+    pState.cooldownUntil = now + (pCfg.spawnCooldownSec or 120)
+    pState.spawnedCoords = pState.spawnedCoords or {}
+    table.insert(pState.spawnedCoords, { lat, lon })
+
+    local sector = InferSectorForCoords(sideCfg, lat, lon)
+    local ambushRec = {
+        id               = tostring(pState.id) .. "_" .. tostring(nextNum),
+        origName         = unitName,
+        guid             = u.guid,
+        dbid             = pCfg.dbid,
+        origLat          = lat,
+        origLon          = lon,
+        gen              = 0,
+        sector           = sector,
+        ambushRangeNM    = pCfg.ambushRangeNM or 15,
+        localWakeRangeNM = pCfg.localWakeRangeNM or 10,
+        minAltFt         = pCfg.minAltFt or 0,
+        maxAltFt         = pCfg.maxAltFt or 85000,
+        engageWindowSec  = pCfg.engageWindowSec or MAD_CONFIG.DefaultEngageWindowSec,
+        cooldownSec      = pCfg.ambushCooldownSec or MAD_CONFIG.DefaultCooldownSec,
+        ignoreWeapons    = (pCfg.ignoreWeapons ~= false),
+        requireC2        = false,
+        replacementPool  = nil,
+        status           = "HOT",
+        stateEnteredAt   = now,
+        cooldownUntil    = 0,
+        lastEmcon        = nil,
+        replaceDueAt     = nil,
+        resupplyDueAt    = nil,
+        dead             = false,
+    }
+    ApplyAmbushMode(sideName, u.guid, true, ambushRec)
+    table.insert(state.ambush, ambushRec)
+    Log(string.format("%s [DYNAMIC POP-UP %s]: '%s' spawned at %.4f, %.4f -> HOT! (%d left in pool)",
+        sideName, tostring(pState.id), unitName, lat, lon, pState.remaining), true)
+    return true
+end
+
+local function ProcessDynamicHiddenPools(sideName, sideCfg, state, now)
+    local poolCfgs = sideCfg.DynamicHiddenPools or {}
+    if #poolCfgs == 0 then return false end
+    if now < (state.dynamicHiddenNextSpawnAt or 0) then
+        return false
+    end
+
+    local dynById = {}
+    for _, pState in ipairs(state.dynamicHidden or {}) do
+        dynById[pState.id] = pState
+    end
+
+    local readyPools = {}
+    local maxProjNM = 0
+    local sideSet, targetSides = {}, {}
+    for pIdx, pCfg in ipairs(poolCfgs) do
+        local pid = pCfg.id or ("DYN_" .. tostring(pIdx))
+        local pState = dynById[pid]
+        if pState and (pState.remaining or 0) > 0 and now >= (pState.cooldownUntil or 0) then
+            table.insert(readyPools, { cfg = pCfg, state = pState })
+            if (pCfg.projectMaxNM or 0) > maxProjNM then
+                maxProjNM = pCfg.projectMaxNM or 0
+            end
+            local tList = (type(pCfg.triggerSides) == "table" and #pCfg.triggerSides > 0)
+                and pCfg.triggerSides
+                or (MAD._runtime.hostileCache[sideName] or RefreshHostileSidesCache(sideName))
+            for _, tSide in ipairs(tList) do
+                if not sideSet[tSide] then
+                    sideSet[tSide] = true
+                    table.insert(targetSides, tSide)
+                end
+            end
+        end
+    end
+
+    if #readyPools == 0 or #targetSides == 0 then
+        return false
+    end
+
+    -- Shuffle ready pools so multi-tier matches do not always trigger the same SAM tier first
+    for i = #readyPools, 2, -1 do
+        local j = math.random(i)
+        readyPools[i], readyPools[j] = readyPools[j], readyPools[i]
+    end
+
+    local minLat, maxLat, minLon, maxLon = ComputePolygonBBox(sideCfg.TerritoryPolygon, maxProjNM + 5)
+    local acList = CollectDynamicTriggerAircraft(sideName, targetSides, minLat, maxLat, minLon, maxLon)
+    if #acList == 0 then
+        return false
+    end
+
+    -- Shuffle aircraft so one lead fighter does not soak every pool deterministically
+    for i = #acList, 2, -1 do
+        local j = math.random(i)
+        acList[i], acList[j] = acList[j], acList[i]
+    end
+
+    local poly = sideCfg.TerritoryPolygon
+    for _, entry in ipairs(readyPools) do
+        local pCfg, pState = entry.cfg, entry.state
+        local allowedSides = nil
+        if type(pCfg.triggerSides) == "table" and #pCfg.triggerSides > 0 then
+            allowedSides = {}
+            for _, ts in ipairs(pCfg.triggerSides) do allowedSides[ts] = true end
+        end
+        for _, ac in ipairs(acList) do
+            if (not allowedSides or allowedSides[ac.side])
+                and ac.altFt >= (pCfg.minAltFt or 0)
+                and ac.altFt <= (pCfg.maxAltFt or 100000)
+            then
+                local sLat, sLon = FindDynamicAmbushPoint(ac, pCfg, pState, poly)
+                if sLat and sLon then
+                    if SpawnDynamicHiddenUnit(sideName, sideCfg, pCfg, pState, sLat, sLon, state, now) then
+                        local gMin = sideCfg.DynamicHiddenGlobalMinSec or MAD_CONFIG.DynamicHiddenGlobalMinSec or 120
+                        local gMax = sideCfg.DynamicHiddenGlobalMaxSec or MAD_CONFIG.DynamicHiddenGlobalMaxSec or 300
+                        local waitSec = RandRange(gMin, gMax)
+                        state.dynamicHiddenNextSpawnAt = now + waitSec
+                        Log(string.format("%s [DYNAMIC POP-UP] Global pacing cooldown set: %.1fm.",
+                            sideName, waitSec / 60.0), false)
+                        return true
+                    end
+                    break -- Stop attempting this pool this tick if spawn failed
+                end
+            end
+        end
+    end
+
+    return false
+end
+
 -- ==============================================================================
 -- 8. PASS 1: ZERO-LAG 30-SECOND TACTICAL PASS
 -- ==============================================================================
-local function IsContactValidAirThreat(c, now, maxAgeSec, ignoreWeapons)
-    if SafeField(c, "posture", nil) ~= "H" then return false end
-    local cType = tostring(SafeField(c, "type", ""))
-    if cType ~= "Aircraft" and cType ~= "Air" then return false end
-    local age = tonumber(SafeField(c, "age", 0)) or 0
-    if age > maxAgeSec then return false end
-    if ignoreWeapons then
-        local desc = tostring(SafeField(c, "type_description", "")):lower()
-        if string.find(desc, "missile", 1, true) or string.find(desc, "decoy", 1, true) or string.find(desc, "mald", 1, true) then
-            return false
+local function ClassifyAirThreatContact(c, maxAgeSec)
+    local ok, entry, isNonWeapon = pcall(function()
+        if c.posture ~= "H" then return nil, false end
+        local cType = tostring(c.type or ""):lower()
+        local typed = tonumber(c.typed) or -1
+        local isAir = (cType == "aircraft" or cType == "air" or typed == 0)
+        local isWeapon = (cType == "weapon" or cType == "missile" or typed == 1)
+        if not isAir and not isWeapon then return nil, false end
+        local age = tonumber(c.age) or 0
+        if age > maxAgeSec then return nil, false end
+        local lat = tonumber(c.latitude)
+        local lon = tonumber(c.longitude)
+        if not (lat and lon) then return nil, false end
+        local altFt = (tonumber(c.altitude) or 0) * M_TO_FT
+        local nonWpn = false
+        if isAir then
+            local desc = tostring(c.type_description or ""):lower()
+            if not (string.find(desc, "missile", 1, true)
+                or string.find(desc, "decoy", 1, true)
+                or string.find(desc, "mald", 1, true))
+            then
+                nonWpn = true
+            end
         end
+        return { lat = lat, lon = lon, altFt = altFt }, nonWpn
+    end)
+    if ok and entry ~= nil then
+        return entry, isNonWeapon
     end
-    return true
+    return nil, false
 end
 
 local function CollectHostileAirborneAircraft(sideName, minLat, maxLat, minLon, maxLon)
@@ -961,20 +1870,42 @@ local function RunTacticalPass(sideName, sideCfg, state, now)
     local changed = false
     local maxAge = MAD_CONFIG.MaxContactAgeSec or 600
 
-    -- Single CMO contact query per AI side (zero ScenEdit_GetUnit overhead)
-    local okC, rawContacts = pcall(ScenEdit_GetContacts, sideName)
+    -- Only query & scan CMO contacts when at least one DORMANT ambush/jammer or IADS-cued hidden site needs them
+    local needContacts = false
+    for _, rec in ipairs(state.ambush) do
+        if not rec.dead and rec.status == "DORMANT" then
+            needContacts = true
+            break
+        end
+    end
+    if not needContacts then
+        for _, rec in ipairs(state.jammers or {}) do
+            if not rec.dead and rec.status == "DORMANT" then
+                needContacts = true
+                break
+            end
+        end
+    end
+    if not needContacts then
+        for _, hRec in ipairs(state.hidden) do
+            if not hRec.spawned and (hRec.cueMode or "LOCAL_PROXIMITY") ~= "LOCAL_PROXIMITY" then
+                needContacts = true
+                break
+            end
+        end
+    end
+
+    -- Single-pass contact scan (zero per-field SafeField closures)
     local allAirContacts = {}
     local nonWpnAirContacts = {}
-    if okC and type(rawContacts) == "table" then
-        for _, c in ipairs(rawContacts) do
-            if IsContactValidAirThreat(c, now, maxAge, false) then
-                local lat = tonumber(SafeField(c, "latitude", nil))
-                local lon = tonumber(SafeField(c, "longitude", nil))
-                if lat and lon then
-                    local altFt = (tonumber(SafeField(c, "altitude", 0)) or 0) * M_TO_FT
-                    local entry = { lat = lat, lon = lon, altFt = altFt }
+    if needContacts then
+        local okC, rawContacts = pcall(ScenEdit_GetContacts, sideName)
+        if okC and type(rawContacts) == "table" then
+            for _, c in ipairs(rawContacts) do
+                local entry, isNonWeapon = ClassifyAirThreatContact(c, maxAge)
+                if entry ~= nil then
                     table.insert(allAirContacts, entry)
-                    if IsContactValidAirThreat(c, now, maxAge, true) then
+                    if isNonWeapon then
                         table.insert(nonWpnAirContacts, entry)
                     end
                 end
@@ -1032,6 +1963,50 @@ local function RunTacticalPass(sideName, sideCfg, state, now)
         end
     end
 
+    -- Step Threat-Triggered Ground Radar Jammers (DORMANT -> ACTIVE -> COOLDOWN -> DORMANT)
+    for _, rec in ipairs(state.jammers or {}) do
+        if not rec.dead then
+            if rec.status == "ACTIVE" then
+                if now >= (rec.stateEnteredAt or 0) + (rec.burstWindowSec or 420) then
+                    local u = SafeGetUnitByGuidOrName(sideName, rec.guid, nil)
+                    if u == nil then
+                        rec.dead = true
+                        changed = true
+                        Log(sideName .. " EW Jammer destroyed while ACTIVE: " .. tostring(rec.origName), false)
+                    else
+                        rec.status = "COOLDOWN"
+                        rec.stateEnteredAt = now
+                        rec.cooldownUntil = now + (rec.cooldownSec or 360)
+                        ApplyOecmEMCON(rec.guid, false, rec)
+                        changed = true
+                        Log(sideName .. " EW Jammer -> COOLDOWN (OECM OFF): " .. tostring(rec.origName), false)
+                    end
+                end
+            elseif rec.status == "COOLDOWN" then
+                if now >= (rec.cooldownUntil or 0) then
+                    rec.status = "DORMANT"
+                    rec.stateEnteredAt = now
+                    changed = true
+                end
+            elseif rec.status == "DORMANT" then
+                local pool = rec.ignoreWeapons and nonWpnAirContacts or allAirContacts
+                if MatchAnyTrackInEnvelope(pool, rec.origLat, rec.origLon, rec.triggerRangeNM or 130, rec.minAltFt or 100, rec.maxAltFt or 100000) then
+                    local u = SafeGetUnitByGuidOrName(sideName, rec.guid, nil)
+                    if u == nil then
+                        rec.dead = true
+                        changed = true
+                    else
+                        rec.status = "ACTIVE"
+                        rec.stateEnteredAt = now
+                        ApplyOecmEMCON(rec.guid, true, rec)
+                        changed = true
+                        Log(sideName .. " EW JAMMER TRIGGERED (OECM ACTIVE): " .. tostring(rec.origName), false)
+                    end
+                end
+            end
+        end
+    end
+
     -- Check unspawned Clutter-Hidden Pop-Up SAMs
     local minLat, maxLat, minLon, maxLon = 90, -90, 180, -180
     local hasProxHidden = false
@@ -1073,6 +2048,10 @@ local function RunTacticalPass(sideName, sideCfg, state, now)
         end
     end
 
+    if ProcessDynamicHiddenPools(sideName, sideCfg, state, now) then
+        changed = true
+    end
+
     return changed
 end
 
@@ -1080,11 +2059,17 @@ end
 -- 9. PASS 2: IADS RADAR BLINKING (5-MIN CADENCE)
 -- ==============================================================================
 local function RunRotationPass(sideName, sideCfg, state, now)
+    RefreshHostileSidesCache(sideName)
     AuditC2(sideName, sideCfg, state)
     for secId, secState in pairs(state.sectors) do
         local c2Alive = (state.sectorC2Alive[secId] ~= false)
         EnforceSectorRadarSchedule(sideName, secState, c2Alive, now, false)
+        EnforceZeroEwSamFallback(sideName, secState, state, now)
     end
+    for _, grpState in ipairs(state.jammerGroups or {}) do
+        EnforceJammerRotationSchedule(sideName, grpState, now, false)
+    end
+    EnforceAlwaysActiveRadars(sideName, state)
     state.lastRotationCheck = now
 end
 
@@ -1177,22 +2162,24 @@ local function TrySpawnReplacement(sideName, rec, state, now)
     return true
 end
 
-local function HandleAttritionQueue(sideName, rec, state, now, replaceDelaySec, isAmbush)
-    -- Verify alive state if not yet marked dead
+local function HandleAttritionQueue(sideName, rec, state, now, replaceDelaySec, unitMode)
+    -- Verify alive state if not yet marked dead and return unit handle to avoid re-fetching
+    local u = nil
     if not rec.dead then
-        local u = SafeGetUnitByGuidOrName(sideName, rec.guid, nil)
+        u = SafeGetUnitByGuidOrName(sideName, rec.guid, nil)
         if u == nil then
             rec.dead = true
             rec.resupplyDueAt = nil
+        else
+            return u
         end
     end
-    if not rec.dead then return end
 
     if not rec.replacementPool or (state.reserves[rec.replacementPool] or 0) <= 0 then
-        return
+        return nil
     end
     if state.aliveLogHubs <= 0 then
-        return
+        return nil
     end
 
     if not rec.replaceDueAt then
@@ -1200,13 +2187,50 @@ local function HandleAttritionQueue(sideName, rec, state, now, replaceDelaySec, 
         Log(sideName .. " queued 5h replacement for " .. tostring(rec.origName) .. ".", false)
     elseif now >= rec.replaceDueAt then
         if TrySpawnReplacement(sideName, rec, state, now) then
-            if isAmbush then
+            if unitMode == "AMBUSH" then
                 ApplyAmbushMode(sideName, rec.guid, false, rec)
+            elseif unitMode == "ALWAYS_ACTIVE" then
+                ApplyRadarEMCON(rec.guid, true, rec)
             else
                 rec.active = false
                 ApplyRadarEMCON(rec.guid, false, rec)
             end
         end
+    end
+    return nil
+end
+
+local function CheckSamRearm(sideName, rec, u, state, now, resupplyDelaySec, threshPct)
+    if u == nil then
+        u = SafeGetUnitByGuidOrName(sideName, rec.guid, nil)
+    end
+    if u == nil then
+        rec.dead = true
+        rec.resupplyDueAt = nil
+        return
+    end
+    local cur, maxCap, reloadList = ComputeUnitSAMAmmo(u)
+    if maxCap <= 0 then return end
+    if rec.resupplyDueAt then
+        if now >= rec.resupplyDueAt then
+            local added = 0
+            for _, item in ipairs(reloadList) do
+                local okR = pcall(ScenEdit_AddReloadsToUnit, {
+                    side       = sideName,
+                    guid       = rec.guid,
+                    mount_guid = item.mount_guid,
+                    wpn_dbid   = item.wpn_dbid,
+                    number     = item.missing,
+                })
+                if okR then added = added + item.missing end
+            end
+            rec.resupplyDueAt = nil
+            Log(sideName .. " 2h REARMING COMPLETE: " .. tostring(rec.origName) .. " (+" .. tostring(added) .. " missiles).", true)
+        end
+    elseif (cur / maxCap) <= threshPct and #reloadList > 0 then
+        rec.resupplyDueAt = now + resupplyDelaySec
+        Log(sideName .. " queued 2h rearming for low-ammo SAM: " .. tostring(rec.origName)
+            .. " (" .. tostring(cur) .. "/" .. tostring(maxCap) .. ").", false)
     end
 end
 
@@ -1220,45 +2244,25 @@ local function RunSustainmentPass(sideName, sideCfg, state, now)
     -- 1. Check EW Radars for 5h Attrition Replacements
     for _, secState in pairs(state.sectors) do
         for _, r in ipairs(secState.ewRadars) do
-            HandleAttritionQueue(sideName, r, state, now, replaceDelaySec, false)
+            HandleAttritionQueue(sideName, r, state, now, replaceDelaySec, "EW")
         end
     end
 
     -- 2. Check Ambush SAMs (including promoted HiddenSites) for 5h Replacement & 2h Unlimited Rearming
     for _, rec in ipairs(state.ambush) do
-        HandleAttritionQueue(sideName, rec, state, now, replaceDelaySec, true)
+        local u = HandleAttritionQueue(sideName, rec, state, now, replaceDelaySec, "AMBUSH")
 
-        if not rec.dead and state.aliveLogHubs > 0 and rec.status ~= "HOT" then
-            local u = SafeGetUnitByGuidOrName(sideName, rec.guid, nil)
-            if u == nil then
-                rec.dead = true
-                rec.resupplyDueAt = nil
-            else
-                local cur, maxCap, reloadList = ComputeUnitSAMAmmo(u)
-                if maxCap > 0 then
-                    if rec.resupplyDueAt then
-                        if now >= rec.resupplyDueAt then
-                            local added = 0
-                            for _, item in ipairs(reloadList) do
-                                local okR = pcall(ScenEdit_AddReloadsToUnit, {
-                                    side       = sideName,
-                                    guid       = rec.guid,
-                                    mount_guid = item.mount_guid,
-                                    wpn_dbid   = item.wpn_dbid,
-                                    number     = item.missing,
-                                })
-                                if okR then added = added + item.missing end
-                            end
-                            rec.resupplyDueAt = nil
-                            Log(sideName .. " 2h REARMING COMPLETE: " .. tostring(rec.origName) .. " (+" .. tostring(added) .. " missiles).", true)
-                        end
-                    elseif (cur / maxCap) <= threshPct and #reloadList > 0 then
-                        rec.resupplyDueAt = now + resupplyDelaySec
-                        Log(sideName .. " queued 2h rearming for low-ammo SAM: " .. tostring(rec.origName)
-                            .. " (" .. tostring(cur) .. "/" .. tostring(maxCap) .. ").", false)
-                    end
-                end
-            end
+        if not rec.dead and state.aliveLogHubs > 0 and rec.status ~= "HOT" and rec.status ~= "EW_FALLBACK" then
+            CheckSamRearm(sideName, rec, u, state, now, resupplyDelaySec, threshPct)
+        end
+    end
+
+    -- 3. Check Always-Active SAMs & Coastal Radars for 5h Replacement & 2h Unlimited Rearming
+    for _, rec in ipairs(state.alwaysActive or {}) do
+        local u = HandleAttritionQueue(sideName, rec, state, now, replaceDelaySec, "ALWAYS_ACTIVE")
+
+        if not rec.dead and state.aliveLogHubs > 0 then
+            CheckSamRearm(sideName, rec, u, state, now, resupplyDelaySec, threshPct)
         end
     end
 
@@ -1289,6 +2293,10 @@ function MAD.Init()
             for secId, secState in pairs(state.sectors) do
                 EnforceSectorRadarSchedule(sideName, secState, (state.sectorC2Alive[secId] ~= false), now, not (loaded and loaded.version == MAD.VERSION))
             end
+            for _, grpState in ipairs(state.jammerGroups or {}) do
+                EnforceJammerRotationSchedule(sideName, grpState, now, not (loaded and loaded.version == MAD.VERSION))
+            end
+            EnforceAlwaysActiveRadars(sideName, state)
             MAD._runtime.states[sideName] = state
             RefreshHostileSidesCache(sideName)
             SaveSideState(sideName, state)
@@ -1371,9 +2379,11 @@ function MAD.Status()
         else
             print(string.format("  Side '%s': NatC2=%s | AliveLogHubs=%d/%d",
                 sideName, tostring(state.nationalC2Alive), state.aliveLogHubs or 0, #(state.logHubs or {})))
+            local counts = { DORMANT = 0, HOT = 0, COOLDOWN = 0, EW_FALLBACK = 0, DEAD = 0, REP_Q = 0, REARM_Q = 0 }
             for secId, secState in pairs(state.sectors) do
                 local aliveR, activeR = 0, 0
                 for _, r in ipairs(secState.ewRadars) do
+                    if r.replaceDueAt then counts.REP_Q = counts.REP_Q + 1 end
                     if not r.dead then
                         aliveR = aliveR + 1
                         if r.active then activeR = activeR + 1 end
@@ -1382,7 +2392,6 @@ function MAD.Status()
                 print(string.format("    Sector %-10s C2=%s | EW=%d/%d active (%d alive)",
                     secId, tostring(state.sectorC2Alive[secId]), activeR, secState.activeEWCount or 1, aliveR))
             end
-            local counts = { DORMANT = 0, HOT = 0, COOLDOWN = 0, DEAD = 0, REP_Q = 0, REARM_Q = 0 }
             for _, a in ipairs(state.ambush) do
                 if a.dead then
                     counts.DEAD = counts.DEAD + 1
@@ -1396,10 +2405,55 @@ function MAD.Status()
             for _, h in ipairs(state.hidden) do
                 if not h.spawned then unspawnedH = unspawnedH + 1 end
             end
-            print(string.format("    Ambush SAMs: DORMANT=%d HOT=%d COOLDOWN=%d DEAD=%d | HiddenUnspawned=%d",
-                counts.DORMANT, counts.HOT, counts.COOLDOWN, counts.DEAD, unspawnedH))
-            print(string.format("    Queues: Pending5hReplace=%d | Pending2hRearm=%d",
-                counts.REP_Q, counts.REARM_Q))
+            print(string.format("    Ambush SAMs: DORMANT=%d HOT=%d COOLDOWN=%d EW_FALLBACK=%d DEAD=%d | HiddenUnspawned=%d",
+                counts.DORMANT, counts.HOT, counts.COOLDOWN, counts.EW_FALLBACK, counts.DEAD, unspawnedH))
+            if #(state.jammers or {}) > 0 then
+                local jCounts = { DORMANT = 0, ACTIVE = 0, COOLDOWN = 0, DEAD = 0 }
+                for _, j in ipairs(state.jammers) do
+                    if j.dead then jCounts.DEAD = jCounts.DEAD + 1
+                    else jCounts[j.status] = (jCounts[j.status] or 0) + 1 end
+                end
+                print(string.format("    EW Jammers (Burst): DORMANT=%d ACTIVE=%d COOLDOWN=%d DEAD=%d",
+                    jCounts.DORMANT, jCounts.ACTIVE, jCounts.COOLDOWN, jCounts.DEAD))
+            end
+            for _, grpState in ipairs(state.jammerGroups or {}) do
+                local aliveJ, activeJ = 0, 0
+                for _, j in ipairs(grpState.jammers or {}) do
+                    if not j.dead then
+                        aliveJ = aliveJ + 1
+                        if j.active then activeJ = activeJ + 1 end
+                    end
+                end
+                print(string.format("    EW JammerGrp %-12s OECM=%d/%d active (%d alive)",
+                    grpState.id, activeJ, grpState.activeCount or 1, aliveJ))
+            end
+            if #(state.alwaysActive or {}) > 0 then
+                local aliveA = 0
+                for _, rec in ipairs(state.alwaysActive) do
+                    if rec.replaceDueAt then counts.REP_Q = counts.REP_Q + 1 end
+                    if rec.resupplyDueAt then counts.REARM_Q = counts.REARM_Q + 1 end
+                    if not rec.dead then aliveA = aliveA + 1 end
+                end
+                print(string.format("    Always-Active Radars/SAMs: %d/%d alive", aliveA, #state.alwaysActive))
+            end
+            local resKeys, resParts = {}, {}
+            for k in pairs(state.reserves or {}) do table.insert(resKeys, k) end
+            table.sort(resKeys)
+            for _, k in ipairs(resKeys) do
+                table.insert(resParts, string.format("%s=%d", k, state.reserves[k]))
+            end
+            print(string.format("    Queues: Pending5hReplace=%d | Pending2hRearm=%d | Reserves: %s",
+                counts.REP_Q, counts.REARM_Q, (#resParts > 0 and table.concat(resParts, ", ") or "none")))
+            if #(state.dynamicHidden or {}) > 0 then
+                local dynParts = {}
+                for _, pState in ipairs(state.dynamicHidden) do
+                    table.insert(dynParts, string.format("%s=%d/%d",
+                        tostring(pState.id), pState.remaining or 0, pState.total or 0))
+                end
+                local waitLeftSec = (state.dynamicHiddenNextSpawnAt or 0) - Now()
+                local paceStr = (waitLeftSec > 0) and string.format("%.1fm", waitLeftSec / 60.0) or "ready"
+                print("    DynamicHidden: " .. table.concat(dynParts, ", ") .. " | GlobalPacing=" .. paceStr)
+            end
         end
     end
     print("=================================================================")

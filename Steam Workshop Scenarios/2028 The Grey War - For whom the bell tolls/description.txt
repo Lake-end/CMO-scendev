@@ -1,0 +1,31 @@
+This is a "outbreak of armed conflict" scenario in a larger collection of scenarios for "2028 The Grey War".
+
+Note! This requires db518 (currently available in MP beta)
+
+Scenarios for The Grey War (in play order): 
+[list]
+[*] "2028 The Grey War: In the sky with diamonds"  https://steamcommunity.com/sharedfiles/filedetails/?id=3656017839
+[*] "2028 The Grey War: I´m still standing" https://steamcommunity.com/sharedfiles/filedetails/?id=3690301374
+[*] "2028 The Grey War: When the Levee Breaks" https://steamcommunity.com/sharedfiles/filedetails/?id=3691026954
+[*] "2028 The Grey War: For whom the bell tolls" 
+https://steamcommunity.com/sharedfiles/filedetails/?id=3797374945
+[/list]
+
+[i]<with more to come?>[/i]
+
+[h2]The Grey War campaign [/h2]
+In 2026, a peace treaty was signed between Moscow and Kyiv, but this didn't signal peace, but instead rearmament. In 2027 with transatlantic relations at their lowest point in decades USA formally withdrew from NATO, with European NATO countries and Canada left in the treaty organization under the same name but very different balance of power.
+
+Now, in the autumn of 2028, both NATO and Russia has been rearming and reinforcing. Canada and European nations have invested heavily on defense and some procurement programs have actually finished on time and few even ahead of schedule. Russia still constrained by sanctions has nevertheless made significant efforts to replace its losses from the war in Ukraine.
+
+Russia is facing mounting internal turmoil with unrest spreading across multiple regions, and the Kremlin faces rising instability at home. Does the Moscow do what they often do in these situations and look for common enemy outside? 
+
+[h2]2028 The Grey War: For whom the bell tolls [/h2]
+
+Baltic states represent a vital and vulnerable eastern flank whose defence is an ultimate test of alliance credibility and collective deterrence against external aggression. Russia on the other hand views the region as a critical strategic buffer zone and major theater of friction where reclaiming regional dominance and breaking Western military encirclement remain primary geopolitical objectives. 
+
+For the third year running since the end of war in Ukraine Russia and Belarus are starting their military exercises near the Baltic countries eastern border. This year the war games are even larger and more complex than before.
+
+Take command of combined Baltic defence operation Baltic Sentinel, in your command you have a multi-domain deterrence force consisting of Baltics Air Policing (BAP) mission, integrated Baltic radar and air defense network, multinational force of attack helicopters and long range fires. Your orders are to monitor the exercises and keep your forces ready and alert to show NATO is ready for anything.
+
+Can the fragment alliance still guarantee the Baltics safety? The battlefield awaits your orders.

@@ -1,0 +1,30 @@
+This is a "outbreak of armed conflict" scenario in a larger collection of scenarios for "2028 The Grey War".
+
+Note! This requires db518 (currently available in MP beta)
+
+Scenarios for The Grey War (in play order): 
+[list]
+[*] "2028 The Grey War: In the sky with diamonds"  https://steamcommunity.com/sharedfiles/filedetails/?id=3656017839
+[*] "2028 The Grey War: I´m still standing" https://steamcommunity.com/sharedfiles/filedetails/?id=3690301374
+[*] "2028 The Grey War: When the Levee Breaks" https://steamcommunity.com/sharedfiles/filedetails/?id=3691026954
+[*] "2028 The Grey War: For whom the bell tolls" 
+https://steamcommunity.com/sharedfiles/filedetails/?id=3797374945
+[/list]
+
+
+[h2]The Grey War campaign [/h2]
+In 2026, a peace treaty was signed between Moscow and Kyiv, but this didn't signal peace, but instead rearmament. In 2027 with transatlantic relations at their lowest point in decades USA formally withdrew from NATO, with European NATO countries and Canada left in the treaty organization under the same name but very different balance of power.
+
+Now, in the autumn of 2028, both NATO and Russia has been rearming and reinforcing. Canada and European nations have invested heavily on defense and some procurement programs have actually finished on time and few even ahead of schedule. Russia still constrained by sanctions has nevertheless made significant efforts to replace its losses from the war in Ukraine.
+
+Russia is facing mounting internal turmoil with unrest spreading across multiple regions, and the Kremlin faces mounting instability at home. Does the Moscow do what they often do in these situations and look for common enemy outside? 
+
+[h2]2028 The Grey War: I´m still standing [/h2]
+
+Finnish defense doctrine is based on two cornerstones:
+1) Maintaining credible defense which promises heavy losses to the aggressor should Russia try on invade, making the risk reward calculation skewed heavily on the risk column
+2) Doctrine of "Hajautus" meaning dispersion of everything, this includes among other things lots of forward operating highway bases for the air force, every big Finnish building having its own bunker for every civilian in the country, diversified stocks of fuel, food and medicines to last months of conflict, robust and well defined chain of command and of course the citizen soldier army that can mobilize and equip 280 000 men in just few weeks and the burden of defending the homeland is shared equally by the collective.
+
+This scenario examines what it means on the kinetic side of things. The air force dispersion strategy is rather rare since WW2 .Born out of necessity against an opponent who does not have trouble of attacking all of military airfields in Finland in one opening salvo of the war. Same goes for the navy, instead of relying to big expensive ships the navy consist of small ships designed for hit and run tactics in the closed waters of Gulfof Finland and Baltic Sea.
+
+Your mission is to make this "Hajautus" a reality, Finland is following the honed and practised plan of total defense and gears are already moving, its now just a matter of executing the dispersion of vulnerable military assets.

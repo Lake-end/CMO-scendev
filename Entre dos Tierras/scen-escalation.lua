@@ -1,6 +1,6 @@
 -- ==============================================================================
 -- ENTRE DOS TIERRAS (2028) — SCENARIO ESCALATION & TIMELINE SCHEDULER
--- ENGINE & PORTABLE CONFIGURATION v26
+-- ENGINE & PORTABLE CONFIGURATION v39
 -- ==============================================================================
 -- USAGE & ATTRIBUTION:
 -- If you use, copy, or adapt this script or its core functions in your own
@@ -25,7 +25,7 @@
 --     * Optional custom Lua callback hooks (onFire)
 --
 -- Escalation Timeline (T=0 = 05 Oct 2028, 15:30Z):
---   T+1m   (15:31Z) : Morocco fires opening SEAD rocket barrage (24x each): HIMARS Bty #1 -> S-400 Bn #2 (Tlemcen), PHL-03 Bty #2 -> S-300PMU-2 Bn #3 (Maghnia), PHL-03 Bty #1 -> Buk-M3 Plt #3 (Maghnia).
+--   T+1m   (15:31Z) : Morocco fires multi-axis opening SEAD rocket barrage (HIMARS Bty #1, PHL-03 Bty #2, PHL-03 Bty #1 each fire 2x rockets at S-400 Bn #2, S-300PMU-2 Bn #3 & Buk-M3 Plt #3 = 6x per battery / 6x per SAM).
 --   T+5m   (15:35Z) : Algeria launches strike against Moroccan HQ-9B ("ALG HQ-9B STRIKE").
 --   T+10m  (15:40Z) : Algeria opens artillery salvo 1 ("ALG ART STRIKE 1" WCS Land -> Tight).
 --   T+12m  (15:42Z) : INTEL Update 01: border artillery & SAM engagements erupting along Algeria-Morocco frontier.
@@ -35,6 +35,7 @@
 --   T+27m  (15:57Z) : Morocco opens artillery salvo 2 ("MOR ART STRIKE 2" WCS Land -> Tight).
 --   T+28m  (15:58Z) : FRAGO 01 sets Spain->Algeria Unfriendly ("U"), authorizes MEZ self-defense for F-85/P-47, and orders Melilla convoy clear toward Almeria at best speed.
 --   Event-driven    : Catastrophic Convoy Loss FLASH dispatches if BOTH "F-85 Navarra" and "A-06 Ysabel" are sunk after T+23m (checked inside ESC.Tick()).
+--   Event-driven    : Reactive "MOR NFLZ" lift triggers once >= 7/10 Western Algerian LR SAM batteries are destroyed or radar-blinded (checked every 5m inside ESC.Tick()).
 --   Event-driven    : Algeria shifts posture toward Spain to Hostile ("H") ONLY when Spain destroys an Algerian Ship, Submarine, or Facility (via ESC.OnAlgerianUnitDestroyed()).
 --   T+45m  (16:15Z) : Algeria enables "ALG BASE STRIKE 1" (vs Morocco) and opens "ALG NAVAL STRIKE 1" (vs Morocco, WCS Surface -> Tight).
 --   T+48m  (16:18Z) : Morocco opens maritime strike 1 ("MOR NAVAL STRIKE 1" WCS Surface -> Tight).
@@ -42,6 +43,8 @@
 --   T+77m  (16:47Z) : FRAGO 02 declares de facto state of war (Spain->Algeria Hostile, Spain->Morocco Friendly / unintegrated).
 --   T+85m  (16:55Z) : All "Spain NPC" forces transfer to "Spain", FRAGO 03 dispatches, and repeatable Special Action "FRAGO 03 - Mission Briefing" is added.
 --   T+87m  (16:57Z) : Algerian OOB & escalation INTEL briefing dispatches, and repeatable Special Action "Algerian INTEL briefing" is added.
+--   T+90m  (17:00Z) : INTEL Supplement: Algerian IADS Command Bunkers & SAM Logistics Depots (SEAD/DEAD targeting guidance).
+--   T+92m  (17:02Z) : FRAGO 04: Logistics Tasking (Ceuta, Melilla, L-61 F-35B UNREP, optional EF-18M rebasing & OT reminder), repeatable Special Action "FRAGO 04 - Logistics Tasking".
 --   T+104m (17:14Z) : Morocco opens artillery salvo 3 ("MOR ART STRIKE 3" WCS Land -> Tight).
 --   T+120m (17:30Z) : Algeria opens artillery salvo 3 ("ALG ART STRIKE 3" WCS Land -> Tight), transfers Kilos to "ALG SUB STRIKE 1..4" (WCS Land -> Free, Runway WRA unlocked), and allocates manual Kalibr salvos.
 --   T+125m (17:35Z) : INTEL Update 03: third-wave frontier salvos, suspected Kilo runway cruise-missile launches & Algerian ASuW sortie surge.
@@ -67,7 +70,7 @@
 -- ==============================================================================
 
 local M = {}
-M.VERSION = "v26"
+M.VERSION = "v40"
 
 -- ==============================================================================
 -- 1. SCENARIO TIMELINE CONFIGURATION
@@ -83,8 +86,10 @@ local ESC_CONFIG = {
         {
             id          = "T001_MOR_OPENING_SEAD_BARRAGE",
             atMinutes   = 1,
-            label       = "Morocco opening SEAD rocket barrage vs Tlemcen S-400, Maghnia S-300PMU-2 & Buk-M3 (24x each)",
+            label       =
+            "Morocco opening multi-axis SEAD rocket barrage vs Tlemcen S-400, Maghnia S-300PMU-2 & Buk-M3 (2x per battery per target = 6x each)",
             directFires = {
+                -- HIMARS Bty #1 (Oujda / Eastern Border): 2x each across all 3 targets (6x total)
                 {
                     side        = "Morocco",
                     shooterGuid = "W8V2DT-0HNQFLN2BC7QQ",
@@ -92,7 +97,35 @@ local ESC_CONFIG = {
                     targetSide  = "Algeria",
                     targetGuid  = "W8V2DT-0HNQGA5LJUBHF",
                     targetName  = "S-400 Bn #2 (Tlemcen / Western Belt)",
-                    qty         = 24,
+                    qty         = 2,
+                },
+                {
+                    side        = "Morocco",
+                    shooterGuid = "W8V2DT-0HNQFLN2BC7QQ",
+                    shooterName = "HIMARS Bty #1 (Oujda / Eastern Border)",
+                    targetSide  = "Algeria",
+                    targetGuid  = "W8V2DT-0HNQGA5LJUBRF",
+                    targetName  = "S-300PMU-2 Bn #3 (Ghazaouet / Maghnia)",
+                    qty         = 2,
+                },
+                {
+                    side        = "Morocco",
+                    shooterGuid = "W8V2DT-0HNQFLN2BC7QQ",
+                    shooterName = "HIMARS Bty #1 (Oujda / Eastern Border)",
+                    targetSide  = "Algeria",
+                    targetGuid  = "W8V2DT-0HNQGA5LJUCHG",
+                    targetName  = "Buk-M3 Plt #3 (Maghnia)",
+                    qty         = 2,
+                },
+                -- PHL-03 Bty #2 (Oujda West): 2x each across all 3 targets (6x total)
+                {
+                    side        = "Morocco",
+                    shooterGuid = "W8V2DT-0HNQFLN2BC80I",
+                    shooterName = "PHL-03 Bty #2 (Oujda West)",
+                    targetSide  = "Algeria",
+                    targetGuid  = "W8V2DT-0HNQGA5LJUBHF",
+                    targetName  = "S-400 Bn #2 (Tlemcen / Western Belt)",
+                    qty         = 2,
                 },
                 {
                     side        = "Morocco",
@@ -101,7 +134,35 @@ local ESC_CONFIG = {
                     targetSide  = "Algeria",
                     targetGuid  = "W8V2DT-0HNQGA5LJUBRF",
                     targetName  = "S-300PMU-2 Bn #3 (Ghazaouet / Maghnia)",
-                    qty         = 24,
+                    qty         = 2,
+                },
+                {
+                    side        = "Morocco",
+                    shooterGuid = "W8V2DT-0HNQFLN2BC80I",
+                    shooterName = "PHL-03 Bty #2 (Oujda West)",
+                    targetSide  = "Algeria",
+                    targetGuid  = "W8V2DT-0HNQGA5LJUCHG",
+                    targetName  = "Buk-M3 Plt #3 (Maghnia)",
+                    qty         = 2,
+                },
+                -- PHL-03 Bty #1 (Oujda East): 2x each across all 3 targets (6x total)
+                {
+                    side        = "Morocco",
+                    shooterGuid = "W8V2DT-0HNQFLN2BC7VG",
+                    shooterName = "PHL-03 Bty #1 (Oujda East)",
+                    targetSide  = "Algeria",
+                    targetGuid  = "W8V2DT-0HNQGA5LJUBHF",
+                    targetName  = "S-400 Bn #2 (Tlemcen / Western Belt)",
+                    qty         = 2,
+                },
+                {
+                    side        = "Morocco",
+                    shooterGuid = "W8V2DT-0HNQFLN2BC7VG",
+                    shooterName = "PHL-03 Bty #1 (Oujda East)",
+                    targetSide  = "Algeria",
+                    targetGuid  = "W8V2DT-0HNQGA5LJUBRF",
+                    targetName  = "S-300PMU-2 Bn #3 (Ghazaouet / Maghnia)",
+                    qty         = 2,
                 },
                 {
                     side        = "Morocco",
@@ -110,7 +171,7 @@ local ESC_CONFIG = {
                     targetSide  = "Algeria",
                     targetGuid  = "W8V2DT-0HNQGA5LJUCHG",
                     targetName  = "Buk-M3 Plt #3 (Maghnia)",
-                    qty         = 24,
+                    qty         = 2,
                 },
             },
         },
@@ -551,7 +612,8 @@ local ESC_CONFIG = {
     <H2 style="FONT-SIZE: 20px; BORDER-BOTTOM: #57606f 1px solid; TEXT-TRANSFORM: uppercase; COLOR: #f39c12; PADDING-BOTTOM: 8px">2. ALGERIA&ndash;MOROCCO WAR STATUS &amp; ESCALATION OUTLOOK</H2>
     <P style="FONT-SIZE: 16.5px; MARGIN-BOTTOM: 10px">Fighting across the Algerian&ndash;Moroccan frontier is climbing rapidly up the escalation ladder. What began as long-range BVR fighter skirmishes and limited short-range border artillery has already expanded through heavier MLRS salvos, one-way attack drones, and strikes against frontier military zones and maritime targets.</P>
     <P style="FONT-SIZE: 16.5px; MARGIN-BOTTOM: 10px">At the current tempo, CIFAS assesses that Algerian strike targeting will widen well inland shortly &mdash; expanding to major Moroccan airbases, military logistics depots, broader naval engagements, and <B>Iskander-E ballistic missile</B> strikes against critical strategic facilities.</P>
-    <P style="FONT-SIZE: 16.5px; MARGIN-BOTTOM: 16px">While Moroccan air defense and frontier forces have absorbed the opening blows, intelligence estimates that <B>without Spanish intervention, Morocco will lose the war within 1 to 3 weeks</B> once Algeria commits its fully mobilized army.</P>
+    <P style="FONT-SIZE: 16.5px; MARGIN-BOTTOM: 10px">While Moroccan air defense and frontier forces have absorbed the opening blows, CIFAS does <B>not expect a full-scale Algerian mechanized push across the border until Algiers secures air superiority over the frontier</B> (estimated <B>2 to 5 days</B> at current attrition rates). Once Algeria commits its fully mobilized army, however, intelligence estimates that <B>without Spanish intervention, Morocco will lose the war within 1 to 3 weeks</B>.</P>
+    <P style="FONT-SIZE: 16.5px; MARGIN-BOTTOM: 16px">At the strategic level, CIFAS and allied assessments judge that this confrontation has been <B>deliberately engineered and enabled by Moscow</B> to draw Spanish and broader NATO attention and maritime capacity toward Europe's southern flank &mdash; evidenced by Russia's UN Security Council veto collapsing MINURSO and its accelerated 2027&ndash;2028 deliveries of Su-57E, S-400, Project 20382 corvettes, and non-export Kalibr-armed Improved Kilo submarines to Algiers.</P>
 
     <DIV style="FONT-SIZE: 16px; BACKGROUND: #353b48; COLOR: #dcdde1; PADDING: 16px 20px; BORDER-LEFT: #f39c12 4px solid; border-radius: 4px; MARGIN-TOP: 10px">
         <H3 style="FONT-SIZE: 18px; TEXT-TRANSFORM: uppercase; COLOR: #f39c12; MARGIN: 0px 0px 8px">3. ASSESSED ALGERIAN INTENT TOWARD SPAIN</H3>
@@ -561,6 +623,134 @@ local ESC_CONFIG = {
 
     <DIV style="FONT-SIZE: 16px; MARGIN-TOP: 25px; FONT-WEIGHT: bold; COLOR: #f39c12; TEXT-ALIGN: right">CIFAS / MOPS INTEL DIVISION MADRID<BR>TOP SECRET // REL ESP // EYES ONLY</DIV>
 </DIV>]=],
+            },
+        },
+        {
+            id        = "T090_INTEL_DAT_IADS_NODES",
+            atMinutes = 90,
+            label     = "INTEL Supplement: Algerian IADS Command Bunkers & SAM Ordnance Depots (SEAD/DEAD guidance)",
+            message   = {
+                side         = "Spain",
+                style        = "INTEL",
+                accentColor  = "#e85d04",
+                headingColor = "#ff7b00",
+                noteBg       = "#9e3b00",
+                noteColor    = "#fff6e5",
+                noteBorder   = "#ff9f1c",
+                title        = "IMPORTANT INTEL SUPPLEMENT &mdash; ALGERIAN IADS COMMAND &amp; LOGISTICS ARCHITECTURE",
+                subject      = "SUBJECT: DAT SECTOR COMMAND BUNKERS &amp; SAM ORDNANCE DEPOTS // SEAD/DEAD TARGETING GUIDANCE",
+                sections     = {
+                    {
+                        heading    = "1. ALGERIAN IADS STRUCTURAL NODES",
+                        paragraphs = {
+                            "Pre-war overhead imagery and Allied SIGINT correlation have confirmed and fixed the structural command and sustainment backbone of Algeria's <B>D&eacute;fense A&eacute;rienne du Territoire (DAT)</B> on your tactical display. Attrition against individual forward TELs alone will not collapse the integrated air defense network while these rear nodes remain operational.",
+                        },
+                        bullets    = {
+                            "<B>Sector &amp; National Air Defense Command Bunkers (Oran, Tlemcen, R&eacute;gha&iuml;a, B&eacute;char):</B> Neutralizing regional command bunkers fractures sector-level emission discipline and failover, forcing surviving radar crews into isolated, uncoordinated transmissions with exploitable blind spots.",
+                            "<B>Air Defense Missile Depots &amp; Logistics Complexes (Sidi Bel Abb&egrave;s, Mascara, Blida, Ain Oussera):</B> Leaving these logistics hubs intact enables Algeria to reload depleted frontline launchers and reconstitute lost air-defense coverage over time.",
+                        },
+                    },
+                    {
+                        heading    = "2. WEAPONEERING &amp; POINT-DEFENSE WARNING",
+                        paragraphs = {
+                            "Both command bunkers and missile ordnance depots are heavily reinforced concrete structures defended by dedicated overlapping medium- and short-range SAM rings (<B>Buk-M3/M2E</B>, <B>Tor-M2KM</B>, and <B>Pantsir-SM/S1E</B>). Allocate heavy standoff penetrators (<B>Taurus KEPD-350</B>) or <B>2,000-lb class precision munitions</B>.",
+                        },
+                    },
+                },
+                note         =
+                "<B>STRIKE PRIORITIZATION:</B> Degrading Western Sector command bunkers (<B>Oran</B>, <B>Tlemcen</B>) breaks early-warning synchronization over the Alboran Sea and Melilla corridor, while interdicting <B>Sidi Bel Abb&egrave;s</B>, <B>Mascara</B>, and central missile depots cuts off frontline SAM reloads and replacements.",
+                footer       = "CIFAS / MOPS INTEL DIVISION MADRID<BR>TOP SECRET // REL ESP // PRIORITY",
+            },
+        },
+        {
+            id             = "T092_FRAGO_LOGISTICS_TASKING",
+            atMinutes      = 92,
+            label          = "FRAGO 04: Joint Logistics Tasking (Ceuta, Melilla, L-61 UNREP, EF-18M rebasing & OT tracker)",
+            specialActions = {
+                {
+                    side            = "Spain",
+                    name            = "FRAGO 04 - Logistics Tasking",
+                    description     =
+                    "Re-open FRAGO 04: Ceuta & Melilla reinforcement, L-61 Juan Carlos I F-35B UNREP, optional EF-18M forward rebasing, and Objective Tracker guidance.",
+                    repeatable      = true,
+                    useStageMessage = true,
+                },
+            },
+            message        = {
+                side = "Spain",
+                html = [=[
+<DIV
+        style="FONT-SIZE: 16px; MAX-WIDTH: 800px; BORDER-TOP: #7f8c8d 1px solid; FONT-FAMILY: 'Segoe UI', Arial, sans-serif; BORDER-RIGHT: #7f8c8d 1px solid; BACKGROUND: #2f3640; BORDER-BOTTOM: #7f8c8d 1px solid; COLOR: #dcdde1; PADDING-BOTTOM: 25px; PADDING-TOP: 25px; PADDING-LEFT: 25px; BORDER-LEFT: #f1bf00 6px solid; LINE-HEIGHT: 1.6; PADDING-RIGHT: 25px">
+        <DIV style="MARGIN-BOTTOM: 22px; BORDER-BOTTOM: #f1bf00 2px solid; PADDING-BOTTOM: 14px">
+            <H1 style="FONT-SIZE: 24px; TEXT-TRANSFORM: uppercase; COLOR: #f1bf00; MARGIN: 0px; LETTER-SPACING: 1px">
+                FRAGO 04 &mdash; JOINT LOGISTICS &amp; SUSTAINMENT TASKING</H1>
+            <P style="FONT-SIZE: 17px; COLOR: #a4b0be; FONT-STYLE: italic; MARGIN: 5px 0px 0px">SUBJECT: EXCLAVE
+                REINFORCEMENT, AT-SEA F-35B UNREP &amp; FORWARD AIRBASE REBASING &bull; MOPS LOGISTICS MADRID</P>
+        </DIV>
+
+        <DIV
+            style="MARGIN-BOTTOM: 22px; BACKGROUND: #353b48; COLOR: #dcdde1; PADDING: 16px 20px; BORDER-LEFT: #f1bf00 4px solid; border-radius: 4px">
+            <H3 style="FONT-SIZE: 18px; TEXT-TRANSFORM: uppercase; COLOR: #f1bf00; MARGIN: 0px 0px 8px">1. PRIMARY
+                LOGISTICS OBJECTIVES</H3>
+            <P style="FONT-SIZE: 16px; MARGIN: 0px 0px 10px">Breaking Algeria's Maritime Exclusion Zone is only half the
+                mandate. Once enemy A2/AD coverage over the Strait and Alboran Sea is degraded enough to open safe
+                transit corridors, execute the following <B>three sustainment operations</B>:</P>
+            <UL style="FONT-SIZE: 15.5px; MARGIN: 0px; PADDING-LEFT: 22px">
+                <LI style="MARGIN-BOTTOM: 10px"><B style="COLOR: #74b9ff">REINFORCE &amp; RESUPPLY CEUTA (<I>L-52
+                            Castilla, GCE Dédalo TF</I>):</B> Embarked with <B>BRIMAR mechanized infantry</B>,
+                    <B>Mistral III
+                        MANPADS/ATLAS</B> air defenses, and <B>10&times; ISO 10ft supply containers</B> (food, water,
+                    field hospital, generators, Hesco barriers, ammo, SAM reloads, and civil defense shelters). Escort
+                    <I>L-52 Castilla</I> to <B>Ceuta</B> and unload troops, GBAD, and all ten containers ashore.
+                </LI>
+                <LI style="MARGIN-BOTTOM: 10px"><B style="COLOR: #74b9ff">REINFORCE &amp; RESUPPLY MELILLA (<I>A-06
+                            Ysabel</I>):</B> If the Army RO/RO survives the opening MEZ extraction, escort <I>A-06
+                        Ysabel</I> back to <B>Melilla</B> once threats are suppressed and unload her embarked <B>Army
+                        mechanized infantry</B>, <B>Mistral III</B>, <B>NASAMS II</B> battery, and <B>10&times; ISO 10ft
+                        supply containers</B> (ashore or into Melilla Forward Airfield).</LI>
+                <LI style="MARGIN-BOTTOM: 4px"><B style="COLOR: #74b9ff">L-61 <I>JUAN CARLOS I</I> F-35B UNREP (<I>A-15
+                            Cantabria</I>):</B> <I>A-15 Cantabria</I> is docked at <B>Base Naval de Rota</B>. Load all
+                    <B>10&times; ISO 10ft 9&ordf; Escuadrilla / F-35B containers</B> aboard <I>Cantabria</I>, sail to
+                    rendezvous within <B>2 NM of <I>L-61 Juan Carlos I</I></B>, and complete underway replenishment to
+                    replenish AIM-120D, AIM-9X, AARGM-ER, GBU-53 SDB-II, GBU-32/12/49, and 25mm GAU-22/A magazines.
+                    (<I>Note:</I> <B>CH-47F Chinooks</B> at Colmenar Viejo AB may also be flown south to Rota or the
+                    amphibious ships to assist with ship-to-shore troop and light-equipment lift.)
+                </LI>
+            </UL>
+        </DIV>
+
+        <H2
+            style="FONT-SIZE: 19px; BORDER-BOTTOM: #57606f 1px solid; TEXT-TRANSFORM: uppercase; COLOR: #00d2ff; PADDING-BOTTOM: 6px; MARGIN-BOTTOM: 10px">
+            2. OPTIONAL &mdash; FORWARD EF-18M REBASING</H2>
+        <P style="FONT-SIZE: 15.5px; MARGIN: 0px 0px 10px">Rebasing EF-18M planes sharply cuts sortie turnaround times
+            into the Alboran Sea and Algeria:</P>
+        <UL style="FONT-SIZE: 15.5px; MARGIN: 0px 0px 18px; PADDING-LEFT: 22px">
+            <LI style="MARGIN-BOTTOM: 8px"><B>Ala 15 EF-18M Package (<I>Zaragoza AB</I>):</B> Airlift all <B>5&times;
+                    ISO 10ft containers</B> (Ground Crew &amp; GSE, Spares &amp; Avionics, 3&times; Ordnance) using
+                <B>A.400M Atlas</B> transports to <B>San Javier AB (Cartagena)</B> or <B>Mor&oacute;n AB (Ala 11)</B>.
+            </LI>
+            <LI style="MARGIN-BOTTOM: 4px"><B>Ala 12 EF-18M Package (<I>Torrej&oacute;n AB</I>):</B> Same <B>5&times;
+                    ISO 10ft containers</B> airlifted to <B>San Javier AB</B> or <B>Mor&oacute;n AB</B>.</LI>
+            <LI style="MARGIN-BOTTOM: 0px"><B>Effect:</B> Once all five containers for a wing arrive at either southern
+                base, EF-18M aircraft can operate lot closer to frontline.</LI>
+        </UL>
+
+        <DIV
+            style="FONT-SIZE: 15.5px; BACKGROUND: #1e2d3d; COLOR: #f0f4f8; PADDING: 14px 18px; BORDER-LEFT: #00d2ff 4px solid; border-radius: 4px; MARGIN-BOTTOM: 18px">
+            <B style="COLOR: #00d2ff">LIVE OBJECTIVE TRACKING:</B> Special Action <B>&quot;Operational Objectives
+                (MOPS)&quot;</B> available.
+        </DIV>
+
+        <DIV
+            style="FONT-SIZE: 15.5px; BACKGROUND: #1e4620; COLOR: #e8f5e9; PADDING: 14px 18px; BORDER-LEFT: #00e676 4px solid; border-radius: 4px">
+            <B style="COLOR: #00e676">STRATEGIC ENDSTATE:</B> Achieving operational superiority across the Alboran Sea,
+            degrading Algeria's coastal A2/AD network, and sustaining Spanish forces ashore and afloat will compel
+            <B>Algiers to sue for a ceasefire</B>.
+        </DIV>
+
+        <DIV style="FONT-SIZE: 15px; MARGIN-TOP: 22px; FONT-WEIGHT: bold; COLOR: #f1bf00; TEXT-ALIGN: right">MOPS
+            LOGISTICS / EMAD MADRID<BR>SECRET // REL ESP // PRIORITY</DIV>
+    </DIV>]=],
             },
         },
         {
@@ -701,7 +891,8 @@ local ESC_CONFIG = {
         {
             id               = "T155_ALG_NAVAL_STRIKE_3",
             atMinutes        = 155,
-            label            = "Algeria maritime strike 3 vs Morocco & Spain (WCS Surface -> Tight) + Kilos return to patrol (WCS Land & Surface -> Tight)",
+            label            =
+            "Algeria maritime strike 3 vs Morocco & Spain (WCS Surface -> Tight) + Kilos return to patrol (WCS Land & Surface -> Tight)",
             missions         = {
                 { side = "Algeria", name = "ALG NAVAL STRIKE 3", active = true },
             },
@@ -759,7 +950,7 @@ local ESC_CONFIG = {
         afterStageId      = "T023_FLASH_NAVARRA_HIT",
         requiredLostUnits = {
             { side = "Spain", name = "F-85 Navarra" },
-            { side = "Spain", name = "A-06 Ysabel" },
+            { side = "Spain", name = "A-06 Ysabel (army BTL RO/RO)", aliases = { "A-06 Ysabel" } },
         },
         message           = {
             side     = "Spain",
@@ -781,6 +972,53 @@ local ESC_CONFIG = {
             callout  =
             "NATIONAL MOURNING DECLARED. SURVIVING FORCES MAINTAIN MAXIMUM FORCE PROTECTION &mdash; FULL RESPONSE AUTHORIZED PER ACTIVE FRAGO.",
             footer   = "EMAD / MOPS MADRID // TOP SECRET // FLASH",
+        },
+    },
+
+    -- Event-driven reactive lift of Morocco's border No-Fly Zone ("MOR NFLZ") once
+    -- Algeria's Western Sector LR SAM umbrella is sufficiently suppressed (destroyed OR
+    -- zero operational radar sensors). Algeria's Spain-mainland NFZ stays permanently ON.
+    MorNfzLift      = {
+        enabled            = true,
+        flagId             = "EVT_MOR_NFLZ_LIFTED",
+        zoneSide           = "Morocco",
+        zoneName           = "MOR NFLZ",
+        zoneType           = 0, -- 0 = NoNavZone per CMO_FuncAndClasses.lua
+        checkIntervalSec   = 300,
+        minSuppressedCount = 7,
+        samSide            = "Algeria",
+        watchedSams        = {
+            "S-400 Bn #1 (Oran / Mers El Kébir West)",
+            "S-400 Bn #2 (Tlemcen / Western Belt)",
+            "S-400 Bn #3 (Oran East / Arzew)",
+            "S-400 Bn #4 (Mostaganem / Alboran)",
+            "S-400 Bn #8 (Béchar)",
+            "S-300PMU-2 Bn #1 (Oran / Tafraoui)",
+            "S-300PMU-2 Bn #2 (Sidi Bel Abbès)",
+            "S-300PMU-2 Bn #3 (Ghazaouet / Maghnia)",
+            "HQ-9B Bn #1 (Mecheria AB)",
+            "HQ-9B Bn #2 (Béchar West)",
+        },
+        message            = {
+            side     = "Spain",
+            style    = "INTEL",
+            title    = "INTEL UPDATE &mdash; ALGERIAN WESTERN SAM BELT DEGRADED",
+            subject  = "SUBJECT: RMAF LIFTING BORDER AIRSPACE RESTRICTIONS FOR CROSS-BORDER STRIKES",
+            sections = {
+                {
+                    heading    = "1. SEAD/DEAD BATTLE DAMAGE ASSESSMENT",
+                    paragraphs = {
+                        "Sustained SEAD and strike operations have destroyed or blinded the majority of Algeria's Western Sector long-range S-400, S-300PMU-2, and HQ-9B umbrella across the Oran, Tlemcen, Mecheria, and B&eacute;char corridors.",
+                    },
+                    bullets    = {
+                        "<B>Moroccan Air Force Posture Shift:</B> Moroccan military liaison has formally informed Madrid of what Rabat characterizes as Moroccan operational success in suppressing Algeria's western air defenses, announcing that the RMAF has lifted its border airspace restriction and cleared F-16V/CJ, Mirage F.1, F-5E, and UCAV strike packages to push into western Algeria.",
+                        "<B>Remaining Air-Defense Threat:</B> Short- and medium-range mobile SAMs (Buk-M3, Pantsir-SM, Tor-M2KM) and concealed point-defense batteries remain active around Algerian airbases, bunkers, and depots.",
+                    },
+                },
+            },
+            note     =
+            "<B>DECONFLICTION REMINDER:</B> Maintain standard IFF/visual deconfliction over western Algeria as RMAF strike packages push east. Algeria continues to restrict strikes from entering mainland Iberian airspace.",
+            footer   = "CIFAS / COVAM CARTAGENA<BR>SECRET // REL ESP // PRIORITY",
         },
     },
 }
@@ -963,8 +1201,8 @@ local function BuildHtmlMessage(spec)
 
     -- FRAGO / INTEL slate-dark card
     local isIntel = (style == "INTEL")
-    local accent  = isIntel and "#f39c12" or "#c0392b"
-    local hColor  = isIntel and "#f39c12" or "#e74c3c"
+    local accent  = spec.accentColor or (isIntel and "#f39c12" or "#c0392b")
+    local hColor  = spec.headingColor or (isIntel and "#f39c12" or "#e74c3c")
 
     table.insert(out,
         string.format(
@@ -1005,8 +1243,8 @@ local function BuildHtmlMessage(spec)
         if sec.heading then
             table.insert(out,
                 string.format(
-                    '<H2 style="FONT-SIZE: 20px; BORDER-BOTTOM: #57606f 1px solid; TEXT-TRANSFORM: uppercase; COLOR: #f39c12; PADDING-BOTTOM: 8px">%s</H2>',
-                    tostring(sec.heading)))
+                    '<H2 style="FONT-SIZE: 20px; BORDER-BOTTOM: #57606f 1px solid; TEXT-TRANSFORM: uppercase; COLOR: %s; PADDING-BOTTOM: 8px">%s</H2>',
+                    tostring(spec.headingColor or "#f39c12"), tostring(sec.heading)))
         end
         for _, p in ipairs(sec.paragraphs or {}) do
             table.insert(out, '<P style="FONT-SIZE: 17px; MARGIN-BOTTOM: 10px">' .. tostring(p) .. '</P>')
@@ -1021,9 +1259,13 @@ local function BuildHtmlMessage(spec)
     end
 
     if spec.note then
+        local noteBg = tostring(spec.noteBg or "#353b48")
+        local noteBorder = tostring(spec.noteBorder or "#f39c12")
+        local noteColor = spec.noteColor and ("COLOR: " .. tostring(spec.noteColor) .. "; ") or ""
         table.insert(out,
-            '<P style="FONT-SIZE: 17px; BACKGROUND: #353b48; PADDING-BOTTOM: 15px; PADDING-TOP: 15px; PADDING-LEFT: 15px; BORDER-LEFT: #f39c12 4px solid; PADDING-RIGHT: 15px; border-radius: 4px">'
-            .. tostring(spec.note) .. '</P>')
+            string.format(
+                '<P style="FONT-SIZE: 17px; BACKGROUND: %s; %sPADDING-BOTTOM: 15px; PADDING-TOP: 15px; PADDING-LEFT: 15px; BORDER-LEFT: %s 4px solid; PADDING-RIGHT: 15px; border-radius: 4px">%s</P>',
+                noteBg, noteColor, noteBorder, tostring(spec.note)))
     end
 
     if spec.roe then
@@ -1610,6 +1852,7 @@ local function ApplyDirectFire(fSpec)
     local remaining = requestedQty
     local totalAllocated = 0
     local modeUsed = "none"
+    local lastWpnDbid = nil
 
     for _, b in ipairs(bucketList) do
         if remaining <= 0 then break end
@@ -1620,9 +1863,10 @@ local function ApplyDirectFire(fSpec)
                 local opts = { mode = "1", weapon = b.wDbid, qty = fireQty }
                 if b.mDbid > 0 then opts.mount = b.mDbid end
                 local okCall, resCall = pcall(ScenEdit_AttackContact, u.guid, contactGuid, opts)
-                if okCall and resCall ~= false then
+                if okCall and resCall == true then
                     okAtk = true
                     modeUsed = "contact"
+                    lastWpnDbid = b.wDbid
                 end
             end
             if (not okAtk) and tLat and tLon then
@@ -1635,9 +1879,10 @@ local function ApplyDirectFire(fSpec)
                 }
                 if b.mDbid > 0 then opts.mount = b.mDbid end
                 local okCall, resCall = pcall(ScenEdit_AttackContact, u.guid, "BOL", opts)
-                if okCall and resCall ~= false then
+                if okCall and resCall == true then
                     okAtk = true
                     modeUsed = "BOL"
+                    lastWpnDbid = b.wDbid
                 end
             end
             if okAtk then
@@ -1647,11 +1892,13 @@ local function ApplyDirectFire(fSpec)
         end
     end
 
-    Log(string.format("Direct fire (%s): '%s' -> '%s' allocated %d/%d round(s) [mode=%s]",
+    Log(string.format("Direct fire (%s): '%s' -> '%s' allocated %d/%d round(s) [mode=%s, contact=%s, wpn=%s]",
         tostring(sideName),
         tostring(SafeField(u, "name", fSpec.shooterName or "?")),
         tostring(SafeField(tu, "name", fSpec.targetName or "?")),
-        totalAllocated, requestedQty, modeUsed), true)
+        totalAllocated, requestedQty, modeUsed,
+        contactGuid and "yes" or "no",
+        tostring(lastWpnDbid or "none")), true)
     return totalAllocated > 0
 end
 
@@ -2100,12 +2347,22 @@ local function CheckConvoyLossFlash()
     if cfg.afterStageId and not RUNTIME.state.fired[cfg.afterStageId] then return false end
 
     for _, uSpec in ipairs(cfg.requiredLostUnits or {}) do
-        local okU, u = pcall(ScenEdit_GetUnit, {
-            side = uSpec.side or ESC_CONFIG.PlayerSide,
-            name = uSpec.name or uSpec.unitname,
-        })
-        if okU and u ~= nil then
-            return false
+        local candidates = {}
+        local primaryName = uSpec.name or uSpec.unitname
+        if primaryName then table.insert(candidates, primaryName) end
+        if type(uSpec.aliases) == "table" then
+            for _, alias in ipairs(uSpec.aliases) do
+                table.insert(candidates, alias)
+            end
+        end
+        for _, candName in ipairs(candidates) do
+            local okU, u = pcall(ScenEdit_GetUnit, {
+                side = uSpec.side or ESC_CONFIG.PlayerSide,
+                name = candName,
+            })
+            if okU and u ~= nil then
+                return false
+            end
         end
     end
 
@@ -2124,10 +2381,115 @@ local function CheckConvoyLossFlash()
     return true
 end
 
+local function HasOperationalRadar(u)
+    if u == nil then return false end
+    local sensors = SafeField(u, "sensors", nil)
+    if type(sensors) ~= "table" or #sensors == 0 then
+        return true -- Fail safe if wrapper hides sensors
+    end
+    local sawAnyRadar = false
+    for _, s in ipairs(sensors) do
+        local sType = tonumber(SafeField(s, "sensor_type", 0)) or 0
+        local sName = tostring(SafeField(s, "sensor_name", "")):lower()
+        local isRadar = (sType == 2001) or (string.find(sName, "radar", 1, true) ~= nil)
+        if isRadar then
+            sawAnyRadar = true
+            local status = tostring(SafeField(s, "sensor_status", "Operational"))
+            if status ~= "Destroyed" then
+                return true
+            end
+        end
+    end
+    return not sawAnyRadar
+end
+
+local function SetNoNavZoneActive(sideName, zoneName, activeBool)
+    local okZ, changed = pcall(ScenEdit_SetZone, sideName, 0, {
+        description = zoneName,
+        isActive    = activeBool,
+    })
+    if okZ and changed ~= nil then
+        return true
+    end
+    local okS, sideObj = pcall(VP_GetSide, { side = sideName })
+    if okS and sideObj ~= nil and sideObj.getnonavzone then
+        local okG, z = pcall(function() return sideObj:getnonavzone(zoneName) end)
+        if okG and z ~= nil then
+            local okSet = pcall(function() z.isactive = activeBool end)
+            if okSet then return true end
+        end
+    end
+    return false
+end
+
+local function CountSuppressedWatchedSams(cfg)
+    local watched = cfg.watchedSams or {}
+    local total = #watched
+    local destroyed = 0
+    local blinded = 0
+    for _, uName in ipairs(watched) do
+        local okU, u = pcall(ScenEdit_GetUnit, {
+            side = cfg.samSide or "Algeria",
+            name = uName,
+        })
+        if not okU or u == nil then
+            destroyed = destroyed + 1
+        elseif not HasOperationalRadar(u) then
+            blinded = blinded + 1
+        end
+    end
+    return (destroyed + blinded), total, destroyed, blinded
+end
+
+local function CheckMorNfzLift()
+    local cfg = ESC_CONFIG.MorNfzLift
+    if not cfg or not cfg.enabled or not RUNTIME.state then return false end
+    if RUNTIME.state.fired[cfg.flagId] then return false end
+
+    local now = NowEpoch()
+    local interval = tonumber(cfg.checkIntervalSec) or 300
+    local lastCheck = tonumber(RUNTIME.lastNfzCheckEpoch) or 0
+    if lastCheck > 0 and (now - lastCheck) < interval then
+        return false
+    end
+    RUNTIME.lastNfzCheckEpoch = now
+
+    local suppressed, total, destroyed, blinded = CountSuppressedWatchedSams(cfg)
+    local threshold = tonumber(cfg.minSuppressedCount) or 7
+    if suppressed < threshold then
+        return false
+    end
+
+    local okZone = SetNoNavZoneActive(cfg.zoneSide or "Morocco", cfg.zoneName or "MOR NFLZ", false)
+    if not okZone then
+        Log(
+            "WARNING: Failed to deactivate No-Nav Zone '" ..
+            tostring(cfg.zoneName) .. "' on side '" .. tostring(cfg.zoneSide) .. "'.", true)
+    end
+
+    RUNTIME.state.fired[cfg.flagId] = true
+    SaveState(RUNTIME.state)
+
+    if cfg.message then
+        local targetSide = (type(cfg.message) == "table" and cfg.message.side) or ESC_CONFIG.PlayerSide
+        local html = BuildHtmlMessage(cfg.message)
+        local okMsg = pcall(ScenEdit_SpecialMessage, targetSide, html)
+        if not okMsg then
+            Log("WARNING: ScenEdit_SpecialMessage failed for MorNfzLift.", true)
+        end
+    end
+
+    Log(string.format(
+        "EVENT TRIGGERED: Algerian Western LR SAM belt degraded (%d/%d suppressed: %d destroyed, %d radar-blinded) -> '%s' lifted & INTEL dispatched.",
+        suppressed, total, destroyed, blinded, tostring(cfg.zoneName)), true)
+    return true
+end
+
 function M.Tick()
     if not ESC_CONFIG.Enabled then return end
     if not RUNTIME.ready then M.Init() end
     CheckConvoyLossFlash()
+    CheckMorNfzLift()
     if RUNTIME.allDone then return end
 
     local now = NowEpoch()
@@ -2199,6 +2561,16 @@ function M.PreviewConvoySunkFlash()
     local html = BuildHtmlMessage(cfg.message)
     local okMsg = pcall(ScenEdit_SpecialMessage, targetSide, html)
     Log("PreviewConvoySunkFlash -> " .. tostring(okMsg) .. " (" .. tostring(#html) .. " chars)", true)
+    return okMsg
+end
+
+function M.PreviewMorNfzLift()
+    local cfg = ESC_CONFIG.MorNfzLift
+    if not cfg or not cfg.message then return false end
+    local targetSide = (type(cfg.message) == "table" and cfg.message.side) or ESC_CONFIG.PlayerSide
+    local html = BuildHtmlMessage(cfg.message)
+    local okMsg = pcall(ScenEdit_SpecialMessage, targetSide, html)
+    Log("PreviewMorNfzLift -> " .. tostring(okMsg) .. " (" .. tostring(#html) .. " chars)", true)
     return okMsg
 end
 
@@ -2296,12 +2668,17 @@ function M.Reset()
             })
         end
     end
-    RUNTIME.ready            = false
-    RUNTIME.state            = nil
-    RUNTIME.startEpoch       = 0
-    RUNTIME.nextIdx          = 1
-    RUNTIME.nextTriggerEpoch = 0
-    RUNTIME.allDone          = false
+    local nfzCfg = ESC_CONFIG.MorNfzLift
+    if nfzCfg and nfzCfg.zoneSide and nfzCfg.zoneName then
+        SetNoNavZoneActive(nfzCfg.zoneSide, nfzCfg.zoneName, true)
+    end
+    RUNTIME.ready             = false
+    RUNTIME.state             = nil
+    RUNTIME.startEpoch        = 0
+    RUNTIME.nextIdx           = 1
+    RUNTIME.nextTriggerEpoch  = 0
+    RUNTIME.lastNfzCheckEpoch = 0
+    RUNTIME.allDone           = false
     Log("Reset escalation state (" .. ESC_CONFIG.StateKey .. " cleared).", true)
 end
 
@@ -2328,6 +2705,17 @@ function M.Status()
         local mark = (st.id and state.fired[st.id]) and "DONE" or "WAIT"
         print(string.format("  [%s] T+%3dm | %-28s | %s",
             mark, tonumber(st.atMinutes) or 0, tostring(st.id), tostring(st.label or "")))
+    end
+    local nfzCfg = ESC_CONFIG.MorNfzLift
+    if nfzCfg then
+        if state.fired[nfzCfg.flagId] then
+            print(string.format("  [LIFTED] %s (%s) -> deactivated", tostring(nfzCfg.zoneName), tostring(nfzCfg.zoneSide)))
+        else
+            local sup, tot, des, bld = CountSuppressedWatchedSams(nfzCfg)
+            print(string.format("  [ACTIVE] %s (%s) -> %d/%d suppressed (%d destroyed, %d blinded; lifts at %d)",
+                tostring(nfzCfg.zoneName), tostring(nfzCfg.zoneSide), sup, tot, des, bld,
+                tonumber(nfzCfg.minSuppressedCount) or 7))
+        end
     end
     print("=================================================================")
 end

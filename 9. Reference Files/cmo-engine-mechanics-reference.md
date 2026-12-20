@@ -2395,11 +2395,13 @@ Verified live during `Entre Dos Tierras` `Spain` ↔ `Spain NPC` split testing (
 
 - **Moving a parent Ship/Airbase does NOT move embarked/hosted children:** Reassigning a carrier, LPD, frigate, submarine, or airbase to another side in the Scenario Editor UI (or via `ScenEdit_SetUnitSide`) leaves all hosted aircraft, embarked boats (`RHIB`/`LCM`), and docked ROVs inside `u.hostedUnits` / `u.embarkedUnits` still owned by the **original** side (`Spain` kept `Aircraft=263`, `32` boats, `12` ROVs while `Spain NPC` reported `Aircraft=0` even though `L-61` had `ac=16, boats=7` and `Morón AB` had `ac=45`). Children must be explicitly queried via `u.hostedUnits` / `u.embarkedUnits` and transferred individually.
 - **`u.hostFacility` is NOT the parent Ship/Airbase unit:** On a parked/docked aircraft or boat, `u.hostFacility` points to the internal Hangar/Dock sub-component (e.g. `Hangar (8x Very Large Aircraft (26.1-75m))`), whereas `u.base` points to the actual parent Airbase or Ship unit wrapper (`u.base.guid` / `u.base.name`). Passing `u.hostFacility.guid` to `ScenEdit_HostUnitToParent` fails — always use `u.hostFacility ~= nil` strictly as a boolean "is docked/parked" check and pass `u.base.guid` (or parent unit GUID from `hostedUnits`/`embarkedUnits`) to `ScenEdit_HostUnitToParent`.
+- **Composite/Grouped Airbase Zombie-`Group` Trap (`u.base.side == oldSide`):** Aircraft hosted at a grouped airbase have `u.base` bound to the **Airbase `Group` wrapper** (`type == "Group"`), whereas shipboard aircraft have `u.base` bound directly to the **`Ship` hull** (`type == "Ship"` — immune even when the ship belongs to a Task Group). Transferring member facilities individually dissolves the old-side `Group` into an orphaned zombie `Group` on `fromSide`. Even after transferring the aircraft to `toSide`, `u.hostFacility` stays non-nil while `u.base` remains glued to the zombie `fromSide` `Group` GUID, graying out all Air Ops operational buttons (`Launch individually`, `Ready / Arm`, `Assign to mission`) and blanking `Loadout Details`.
+- **`ScenEdit_SetUnit({ base = ... })` Silently No-Ops on Parked Aircraft (Verified Live):** Calling `ScenEdit_SetUnit({ guid = ac.guid, base = newGroupGuid })` on a parked aircraft with a stale cross-side `Group` `.base` returns `ok=true` without modifying `.base`. Only **`ScenEdit_HostUnitToParent({ HostedUnitNameOrID = ac.guid, SelectedHostNameOrID = newGroupGuid })`** rebinds `.base` to the rebuilt `toSide` Group GUID—and preserves `condition = "Parked"`, `readytime = 0`, and hangar hosting cleanly. Reserve `ScenEdit_SetUnit({ base = ... })` for airborne/underway units.
 - **`ScenEdit_SetUnitSide` drops old-side Groups and requires `side`:** Passing `ScenEdit_SetUnitSide({ side = curSide, guid = ..., newside = ... })` (per `CMO__SideDescription`, where `side` is required by LuaLS) breaks old-side group membership (`GCE Dédalo`, MCM groups, composite bases) and can clear `.base` on airborne flights. Safe multi-domain side transfer pattern:
-  1. Snapshot all units, `group.name`, `group.lead`, `isHosted`, `u.base.guid`, and recursive `hostedUnits`/`embarkedUnits` before any transfer.
+  1. Snapshot all units, `group.name`, `group.lead`, `isHosted`, `u.base` (`guid`, `name`, `type`), and recursive `hostedUnits`/`embarkedUnits` before any transfer.
   2. Transfer host platforms (`Facility` → `Ship` → `Submarine`) before `Aircraft` / docked boats / ROVs.
-  3. Re-host any dislodged children (`isHosted` and `hostFacility == nil`) via `ScenEdit_HostUnitToParent`, and restore missing `.base` on airborne flights via `ScenEdit_SetUnit({ guid = ..., base = parentGuid })`.
-  4. Rebuild unhosted groups (`ScenEdit_SetUnit({ guid = ..., group = groupName })`) with the original group lead assigned first, then run a final straggler sweep on `fromSide`.
+  3. Rebuild unhosted groups (`ScenEdit_SetUnit({ guid = ..., group = groupName })`) with the original group lead assigned first, recording each rebuilt group's new `toSide` GUID (`u.group.guid`) by group name.
+  4. Re-host any parked/docked child (`isHosted`) whose `hostFacility == nil`, `base == nil`, or `base.side ~= toSide` via `ScenEdit_HostUnitToParent` pointing at the rebuilt `toSide` Group GUID (or `parentGuid` for single-unit hosts). For airborne/underway units with missing or stale `.base`, restore via `ScenEdit_SetUnit({ guid = ..., base = resolvedParentGuid })`. Run a final straggler sweep on `fromSide`.
 
 ### 35.5 NLua `userdata` Wrappers on `ScenEdit_UnitY()` and Trigger Objects
 
@@ -2438,11 +2440,64 @@ Verified live during `Entre Dos Tierras` `Spain` ↔ `Spain NPC` split testing (
 
 ### 35.7 Dynamic Strike Missions (`StrikeAutoPlanner`), ATGM UCAVs, & `ScenEdit_SpecialMessage` Observer Isolation
 
-- **CMO Strike Auto-Planner Ghost Flightplan Errors (`StrikeAutoPlanner = false`):**
-  - When dynamically creating tactical Strike missions via `ScenEdit_AddMission(..., "Strike", ...)` for slow ATGM UCAVs (e.g., `Orion-E`, `CH-5`, `Wing Loong II`), CMO's default `StrikeAutoPlanner = true` generates pre-planned flights whose flightplans frequently stall or log `"has one or more flightplan errors that prevents it from taking off!"` / `"The flightpan for aircraft ... is set to land at a unit that no longer exists"` every simulation minute (`~600` log entries per 3 hours in `Entre Dos Tierras`).
-  - **The Fix:** Set `StrikeAutoPlanner = false` inside `ScenEdit_SetMission(sideName, mName, opts)` whenever a dynamic strike drafts UCAVs (`IsUcavRecord(rec)`).
+- **CMO Strike Auto-Planner & Composite-Airbase Ghost Flightplan Spam (`StrikeAutoPlanner`):**
+  - **CRITICAL WARNING (`StrikeAutoPlanner = false` = Pre-Generated Only):** In CMO Bv1.10+ (Build 1900.27), `StrikeAutoPlanner = false` corresponds to checking **"Use pre-generated flightplans only (no auto-generation by Mission AI)"**. NEVER set `StrikeAutoPlanner = false` on dynamic Lua `Strike` missions unless flightplans have been manually pre-generated, or aircraft will never launch! Leave `StrikeAutoPlanner` enabled/unset (`true` default) so Mission AI generates flightplans automatically.
+  - **Composite-Airbase Ghost Flightplan Spam:** On strikes flying out of composite airbases (e.g., `ALG BASE STRIKE 1` from Mecheria AB, `OMG_ALGERI_LAND_03` from Bousfer, `OMG_ALGERI_WAVE_04` from Laghouat/Tindouf), CMO Bv1.10 frequently logs `"The flightpan for aircraft ... is set to land at a unit that no longer exists"` at takeoff and spams `"Flight ... has one or more flightplan errors that prevents it from taking off!"` every simulation minute even **while the flights are already airborne** (`Flight Rouge38`, `Flight Sword57`, `Bousfer Su-30MKA #17-#18`, `Laghouat Su-34ME #5-#8`, `Tindouf Su-30MKA #13-#14` all departed and flew normally).
+  - **Fix for Slow ATGM UCAVs:** Fixed-wing ATGM UCAVs (`Orion-E`, `CH-5`, `Wing Loong II`) should use a localized `Patrol` (`type = "Land"`) 4-RP box (`CreateUcavLandPatrolAndAssign`) rather than a `Strike` mission, avoiding Strike planner stalls completely.
+- **Exclude ARM/`SEAD` Loadouts From Non-Emitter `GROUND_STRIKE` Targets:**
+  - Never draft `SEAD`-only ARM loadouts (e.g., `Su-35S` with `Kh-31PD ARM`) onto `GROUND_STRIKE` missions targeting non-radar structures like composite AirBases (`OMG_ALGERI_LAND_03`). CMO immediately rejects launch with `"cannot launch! Reason: No contacts can be engaged by the available weapons ... (Weapon Release Authorization - Target Type)"`. Gate `{ "STRIKE", "SEAD" }` behind `isSamOrRadar` so non-emitter strikes draft `{ "STRIKE" }` only.
 - **Isolate `"UCAV"` Role From `"STRIKE"`:**
   - Never give ATGM UCAVs or attack helicopters dual `roles = { "UCAV", "STRIKE" }`. If `"STRIKE"` is included, any fallback call `DraftUnitsForRole(inv, { "STRIKE", "SEAD" }, ...)` silently drafts UCAVs anyway, bypassing `UcavMaxRangeNM` caps and `isBaseTarget` exclusions and mixing 120 kt drones into Mach 2 fast-jet strikes. Keep UCAVs solely on `"UCAV"` and draft manned `"STRIKE"` packages separately.
 - **`ScenEdit_SpecialMessage("playerside", ...)` Pauses Hands-Off Observer Runs:**
   - Calling `ScenEdit_SpecialMessage("playerside", html)` routes to whichever side the editor/player is currently viewing (such as `"Nature"` during hands-off soak tests), popping up and pausing simulation playback.
   - **The Fix:** When `DWE_CONFIG.PlayerSide` is configured explicitly (e.g., `"Spain"`), send `ScenEdit_SpecialMessage(playerSide, html)` with NO fallback to `"playerside"`.
+
+### 35.8 Benchmarking Findings: Lua Overhead, Biologics & `DevMode`/`DWE` Confounder (`perf-profiler.lua`)
+
+- **Controlled 20-Sim-Minute A/B Benchmarks (`Entre dos Tierras`, CMO Bv1.10 Build 1900.27, ~1,900 units):**
+  - **Direct Lua CPU across all 5 subsystems (`MAD v11`, `OMG v19`, `NSAP v19`, `ESC v36`, `DWE v7`):** Only **`2.86–3.67 s`** total over `140–179 s` wall time (`~1.8–2.1%` of runtime). Lua script execution is negligible.
+  - **Biologics Test (`DevMode` event OFF on both runs):** Run 9 (`0` biologics, `Sub=23`) took **`144 s` (`8.3x`)** vs Run 13 (`8` biologics, `Sub=31`) **`140 s` (`8.6x`)** — proving `0` vs `8` biologics in a 20-min window caused **no measurable slowdown** (the earlier Run 9 vs Run 7/10 gap came from a hidden `DevMode` confounder).
+  - **The Real `+28 s` (`+20%`) Confounder (`T+1s` `devmode.lua` / `releasemode.lua` Sequence — SOLVED):**
+    - Every run where `"DevMode"` fired at `T+1s` (Runs 7, 8, 10, 12) took **`166–179 s` (avg `170.3 s`, `7.0x`)**, whereas steady-state runs with `"DevMode"` OFF (Runs 9, 13, 14, 15) averaged **`143.0 s` (`8.4x`)**.
+    - Isolated component tests (`"DevMode"` OFF):
+      - `MAD.Reset()` (IADS/OECM): **`146 s` (`8.2x`)** — cleared.
+      - `DWE.Reset(); DWE.Init()` (Rain `3–7 mm/h`, Clouds `0.2–0.5`, 3 CEZ polygons): **`96 s` (`12.5x`, `Wpn=9`)** — cleared.
+      - **`NSAP.Cleanup(); NSAP.Init()` (28 fresh ships + 14 air + 3 bio spawned):** **`159 s` (`7.5x`, `42 s` in `0–5m` vs `30 s` baseline)** — **confirmed primary cause (`+16 s`, `+12 s` in `0–5m` alone)** due to simultaneous C# A\* maritime pathfinding around coastlines/NFZs and fresh contact classification of 45 new Neutral/Nature units. The remaining `~11 s` in `"DevMode"` ON runs is the live `T+1s` reset running inside the timed window plus brief modal-close delay.
+    - This `NSAP` re-seed hit is strictly a **one-time `T+1s` startup burst**, not an ongoing steady-state drag.
+  - **Benchmarking Discipline:** Always verify `devmode` / `releasemode` one-shot `T+1s` events match identical states across every A/B run (and verify the exact event Description in Editor, e.g., `"DevMode"` vs `"EVT_DevMode"`), otherwise an accidental mismatch introduces a `~20%` systematic shift.
+
+### 35.9 Cargo 2.0 Lua API Mechanics (`createUnitCargo`, `unit.cargo`, Naming & Container Proxies)
+
+Verified live against **CMO Build v1.10 / DB3K v519** on `Zaragoza AB (Ala 15 / Ala 31)`:
+
+- **`unit:createUnitCargo(type, dbid, customname)` Verified Type Enum:**
+  | `type` | DB Table | Honors `customname`? | Live Probe Notes |
+  | :---: | :--- | :---: | :--- |
+  | `1` | `DataMount` | **No** | Uses DB name (e.g., `dbid=4186` → `'Generic Cargo (1 ton)'`, `mass=1, area=1, pax=0`). |
+  | `2` | `DataGroundUnit` | **Yes** | Real `mass`/`area`/`pax` (e.g., `dbid=3` `AAVP-7A1` → `29.1t, 25.9638 m²`). |
+  | `3` | `DataFacility` | **Yes** | Real `mass`/`area`/`pax` (e.g., `dbid=4186` `SAM Sec` → `0.9t, 1.44 m², pax=9, paradrop=True`). |
+  | `4` | `DataContainer` | **No** | e.g., `dbid=1` `ISO 10ft Container` (`1.2t, 7.314 m²`). `.name` is read-only (`Property set method not found`), `ScenEdit_SetUnit` throws a `.NET exception`, and container userdata has **no** nested `c.cargo` or `c:createUnitCargo(...)` method. |
+  | `5, 7, 8` | *(unused / invalid)* | — | Return `nil` on `dbid=1`. |
+  | `6` | `DataAircraft` | **Yes** | Reports `mass=0, area=0, pax=0` (aircraft cargo entry). |
+
+- **`unit.cargo` Structure Quirk (Do NOT iterate `unit.cargo` directly as items!):**
+  - `unit.cargo` is an **array of host wrapper tables**, NOT a flat list of cargo items. For a single-unit host like an airbase or ship:
+    - `unit.cargo[1]` is a snapshot table with the host's own `name` and `guid` (mutating `unit.cargo[1].name` only mutates the Lua copy, NOT the unit!).
+    - `unit.cargo[1].cargo` holds the actual array of `{ name, guid, dbid, ... }` cargo items.
+  - To inspect or delete safely:
+    ```lua
+    local list = (u.cargo and u.cargo[1] and u.cargo[1].cargo) or {}
+    for _, entry in ipairs(list) do
+        local obj = u:getUnitCargo(entry.guid) -- live CMO__CargoItem userdata
+        u:deleteUnitCargo(entry.guid)
+    end
+    ```
+  - **Note on `print()`:** CMO's `print()` accepts **only one argument**; passing multiple comma-separated arguments raises `Invalid arguments to method call`. Always concatenate with `..` or `string.format(...)`.
+
+- **`ScenEdit_UpdateUnitCargo` for Mounts:**
+  - `ScenEdit_UpdateUnitCargo({ guid = u.guid, mode = "add_cargo", cargo = { { qty, mountDbid } } })` works cleanly for `DataMount` items (e.g., `3595` `Mistral III MANPADS`, `3674` `Mistral III ATLAS`, `2884` `Infantry Section`), and `mode = "remove_cargo"` removes them.
+
+- **Narrative ISO 10ft Container Proxy Pattern:**
+  - Because `type = 4` (`ISO 10ft Container`) ignores `customname`, cannot be renamed after creation, and cannot nest items via Lua, use **`type = 2`, `dbid = 326` (`Generic Pickup Truck`: `5.0t, 7.87 m², 1 crew`)** with `customname = "ISO 10ft: <Narrative Label>"`!
+  - Fits realistically inside **A.400M Atlas [T.23]** (`Cargo, 37t / 70 m² / 24 crew` → 4–7 containers per sortie) and **A-15 Cantabria** (`3,900t / 800 m² / 12 crew` → up to 12 containers because `Cargo_Crew = 12` is the binding cap).
+  - **Composite Group Quirk:** Calling `unit:createUnitCargo(...)` on a Composite Group (e.g., `Base Naval de Rota`) throws a `.NET exception`. Always target a single-unit airfield, a specific member facility, or the ship itself (e.g., `A-15 Cantabria`).

@@ -1,5 +1,5 @@
 -- ==============================================================================
--- CMO GLOBAL SYSTEMS — RELEASE MODE CLEAN-START ORCHESTRATOR v5
+-- CMO GLOBAL SYSTEMS — RELEASE MODE CLEAN-START ORCHESTRATOR v8
 -- ==============================================================================
 -- USAGE & ATTRIBUTION:
 -- If you use, copy, or adapt this script or its core functions in your own
@@ -28,7 +28,7 @@
 -- ==============================================================================
 
 local M = {}
-M.VERSION = "v5"
+M.VERSION = "v8"
 
 local RELEASEMODE_CONFIG = {
     Enabled             = true,
@@ -43,6 +43,9 @@ local ALL_DEV_FLAG_KEYS = {
     "OMG_DEV_MODE",
     "MAD_DEV_MODE",
     "ESC_DEV_MODE",
+    "ET_DEV_MODE",
+    "LOL_DEV_MODE",
+    "OT_DEV_MODE",
     "FALKL_DEV_MODE",
     "CONVOY28_DEV_MODE",
 }
@@ -143,6 +146,30 @@ function M.Run()
         SafeClearKVS("ESC_STATE")
     end
 
+    local et = _G["ET"]
+    if et and et.Reset then
+        et.Reset()
+    else
+        SafeClearKVS("ET_STATE")
+    end
+
+    local lol = _G["LOL"]
+    if lol and lol.Reset then
+        lol.Reset()
+    else
+        SafeClearKVS("LOL_STATE")
+        SafeClearKVS("OBJ_LOG_CEUTA")
+        SafeClearKVS("OBJ_LOG_MELILLA")
+        SafeClearKVS("OBJ_LOG_L61_UNREP")
+    end
+
+    local ot = _G["OT"]
+    if ot and ot.Reset then
+        ot.Reset()
+    else
+        SafeClearKVS("OT_BASELINE_EDT")
+    end
+
     SafeClearKVS("EGS_LOSS_LOG")
 
     -- 3. Re-seed fresh T=0 baseline silently for players
@@ -150,6 +177,9 @@ function M.Run()
     if DWE and DWE.Init then DWE.Init() end
     if MAD and MAD.Init then MAD.Init() end
     if esc and esc.Init then esc.Init() end
+    if et and et.Init then et.Init() end
+    if lol and lol.Init then lol.Init() end
+    if ot and ot.Init then ot.Init() end
 
     -- 4. Reset any leftover test losses/scores and clear the in-game message log last
     if RELEASEMODE_CONFIG.ResetLossesAndScore then

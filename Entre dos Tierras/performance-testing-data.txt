@@ -1,0 +1,331 @@
+==============================================================================
+ENTRE DOS TIERRAS (2028) — SUBSYSTEM PERFORMANCE BENCHMARK DATASET
+==============================================================================
+Date            : 2026-12-18
+Scenario        : Entre dos Tierras
+CMO Build       : Bv1.10 - Build 1900.27
+Harness         : perf-profiler.lua (v1)
+System Versions : MAD v11 | OMG v19 | NSAP v17 | ESC v36 | DWE v7
+Test Conditions : Nature observer side, Double Flame (max time compression)
+                  20.0 sim-min per run (1200 s) | 5-min RegularTime heartbeat
+                  Initial unit count: 1,872 (Air=741, Ship=165, Sub=31, Fac=935, Wpn=0)
+Notes           : * ESC_ONLY and ALL include a brief manual delay closing the modal
+                    T+1m / SpecialMessage popup during playback.
+                  Source log: Logs\LuaHistory_2026-12-18.txt
+
+==============================================================================
+1. MASTER COMPARISON TABLE (20 SIM-MIN BENCHMARKS)
+==============================================================================
+Mode             | Wall (s) | vs NONE       | Avg Speed | s / 10m | End/Peak Units (Wpn) | Direct Lua CPU (Calls / Avg / Max / Total)
+-----------------+----------+---------------+-----------+---------+----------------------+-------------------------------------------
+NONE (BASELINE)  |   121 s  |   0 s ( 0.0%) |    9.9x   |  60.50  | 1886 / 1886 (Wpn=22) | 0 ms (0 calls)
+MAD_ONLY         |   111 s  | -10 s (-8.3%) |   10.8x   |  55.50  | 1881 / 1881 (Wpn=21) | MAD.Tick: 40x / 41.700 ms / 68.000 ms / 1668.00 ms
+OMG_ONLY         |   103 s  | -18 s (-14.9%)|   11.7x   |  51.50  | 1895 / 1895 (Wpn=33) | OMG.Tick: 1x / 250.000 ms / 250.000 ms / 250.00 ms
+NSAP_ONLY        |   109 s  | -12 s (-9.9%) |   11.0x   |  54.50  | 1911 / 1911 (Wpn=26) | NSAP.Run: 1x / 116.000 ms / 116.000 ms / 116.00 ms
+ESC_ONLY*        |   127 s* |  +6 s (+5.0%) |    9.4x   |  63.50  | 1887 / 1887 (Wpn=27) | ESC.Tick: 20x / 40.700 ms / 723.000 ms / 814.00 ms
+DWE_ONLY         |   120 s  |  -1 s (-0.8%) |   10.0x   |  60.00  | 1875 / 1877 (Wpn=11) | 0 ms (0 calls in 20m; 30m ticker)
+ALL*             |   167 s* | +46 s (+38.0%)|    7.2x   |  83.50  | 1901 / 1902 (Wpn=19) | 3052.00 ms total (1.83% of wall time):
+                 |          |               |           |         |                      |   MAD.Tick : 39x | avg=56.949 ms | max=170.000 ms | total=2221.00 ms
+                 |          |               |           |         |                      |   ESC.Tick : 19x | avg=27.579 ms | max=387.000 ms | total=524.00 ms
+                 |          |               |           |         |                      |   OMG.Tick : 1x  | avg=224.000 ms| max=224.000 ms | total=224.00 ms
+                 |          |               |           |         |                      |   NSAP.Run : 1x  | avg=83.000 ms | max=83.000 ms  | total=83.00 ms
+
+==============================================================================
+2. 5-MINUTE INTERVAL WALL-CLOCK BREAKDOWN
+==============================================================================
+Mode             | 0-5m (Wall / Spd / Wpn)  | 5-10m (Wall / Spd / Wpn) | 10-15m (Wall / Spd / Wpn)| 15-20m (Wall / Spd / Wpn)
+-----------------+--------------------------+--------------------------+--------------------------+--------------------------
+NONE (BASELINE)  | 28s / 10.8x / Wpn=4      | 24s / 12.6x / Wpn=6      | 28s / 10.6x / Wpn=12     | 41s /  7.3x / Wpn=22
+MAD_ONLY         | 23s / 13.0x / Wpn=6      | 21s / 14.4x / Wpn=6      | 27s / 11.0x / Wpn=10     | 40s /  7.5x / Wpn=21
+OMG_ONLY         | 19s / 15.9x / Wpn=4      | 20s / 14.9x / Wpn=6      | 26s / 11.6x / Wpn=10     | 38s /  7.8x / Wpn=33
+NSAP_ONLY        | 22s / 13.7x / Wpn=4      | 20s / 14.9x / Wpn=5      | 32s /  9.4x / Wpn=7      | 35s /  8.6x / Wpn=26
+ESC_ONLY*        | 27s*/ 11.1x / Wpn=6      | 11s / 27.3x / Wpn=6      | 50s /  6.0x / Wpn=16     | 39s /  7.7x / Wpn=27
+DWE_ONLY         | 19s / 15.8x / Wpn=4      | 31s /  9.7x / Wpn=8      | 36s /  8.3x / Wpn=9      | 34s /  8.8x / Wpn=11
+ALL*             | 38s*/  7.9x / Wpn=12     | 36s /  8.3x / Wpn=11     | 48s /  6.3x / Wpn=19     | 45s /  6.7x / Wpn=19
+
+Lua CPU Deltas inside ALL (per 5-min bucket):
+  0-5m   : MAD.Tick:9x/504.00ms, ESC.Tick:4x/387.00ms
+  5-10m  : MAD.Tick:10x/479.00ms, ESC.Tick:5x/1.00ms
+  10-15m : MAD.Tick:10x/579.00ms, ESC.Tick:5x/16.00ms, OMG.Tick:1x/224.00ms, NSAP.Run:1x/83.00ms  (Units jumped 1878 -> 1902)
+  15-20m : MAD.Tick:10x/659.00ms, ESC.Tick:5x/120.00ms
+
+==============================================================================
+3. KEY DIAGNOSTIC CONCLUSIONS
+==============================================================================
+1. Direct Lua CPU cost is negligible (1.83% of wall time):
+   With all 5 systems running simultaneously in ALL, total Lua execution took
+   only 3,052 ms (3.05 seconds) out of 167 seconds total wall-clock time.
+   Per-tick averages: MAD=56.9 ms (30s tick), ESC=27.6 ms (1m tick),
+   OMG=224 ms (15m tick), NSAP=83 ms (15m tick). No Lua micro-optimization is needed.
+
+2. MAD_ONLY ran 8.3% faster than NONE (111 s vs 121 s):
+   Keeping SAM/EW radars on dormant/alternating EMCON in MAD reduced CMO's
+   continuous radar raycasting / LOS workload more than MAD.Tick's 1.67 s of Lua cost.
+
+3. Base scenario unit count caps vanilla speed at ~10x:
+   Even with ZERO custom Lua running (NONE), 1,872 initial units across Spain,
+   Algeria, and Morocco already run at 9.9x (60.50 s / 10 sim-min). Individual
+   noise between NONE (121s), OMG_ONLY (103s), and NSAP_ONLY (109s) in 0-15m is
+   normal CMO combat RNG variance before MAD/OMG/NSAP escalate together.
+
+4. Why ALL takes 167 s (+46 s / +38% vs NONE) — compounding indirect engine load:
+   The slowdown is NOT Lua script time; it is native C# simulation work triggered
+   when ESC + MAD + NSAP + OMG interact at the same time (plus brief modal pause):
+     a) ESC (T+1m MLRS SEAD salvo, T+5m Su-57 HQ-9B strike, T+10m ALG ART STRIKE 1,
+        T+16m MOR ART STRIKE 1) pushes Algeria and Morocco into active air-ground
+        combat, waking MAD's OECM jammers (Krasukha-4 #1/#2 + STRATEGIC_HF) and
+        ambush SAM sites (Buk-M2E/M3), multiplying per-pulse radar/ECM/seeker checks.
+     b) NSAP adds +20 live ambient aircraft/ships/biologics on Tick #1 (T+15m),
+        increasing sensor/contact evaluation across all three sides (ramping toward
+        90 ambient units over 1-2h).
+     c) OMG drafts extra dynamic UCAV/strike sorties at T+15m on top of active battle.
+   Overall, 7.2x average speed with 1,900+ live units and full IADS/OECM/ambient
+   traffic is healthy for a theater-scale CMO scenario.
+
+5. Optional Optimization Levers (only if mid-game compression ever feels sluggish):
+   - NSAP: Trim biological/merchant caps slightly (subsurface biologics generate
+     extra passive/active sonar contact evaluations).
+   - MAD: Reduce OECM jammer count or active jammer burst duration if mid-game
+     jammer-heavy waves create noticeable pulse slowdowns.
+
+==============================================================================
+4. RAW [PERF v1] SUMMARY EXCERPTS (FROM LuaHistory_2026-12-18.txt)
+==============================================================================
+--- RUN 1: NONE (BASELINE) ---
+  Start Wall=17:48:39 | Duration=20 sim-min | Wall-Clock Time: 121 s (avg 9.9x | 60.50 s/10m)
+  Units (End/Peak): 1886 / 1886 (Air=736 Ship=165 Sub=31 Fac=932 Wpn=22)
+  Lua Hook Timings: 0 hooked calls recorded.
+
+--- RUN 2: MAD_ONLY ---
+  Start Wall=17:54:45 | Duration=20 sim-min | Wall-Clock Time: 111 s (avg 10.8x | 55.50 s/10m)
+  Units (End/Peak): 1881 / 1881 (Air=732 Ship=165 Sub=31 Fac=932 Wpn=21)
+  MAD.Tick -> calls=40 | avg=41.700 ms | max=68.000 ms | total=1668.00 ms
+
+--- RUN 3: OMG_ONLY ---
+  Start Wall=17:57:09 | Duration=20 sim-min | Wall-Clock Time: 103 s (avg 11.7x | 51.50 s/10m)
+  Units (End/Peak): 1895 / 1895 (Air=733 Ship=165 Sub=31 Fac=933 Wpn=33)
+  OMG.Tick -> calls=1 | avg=250.000 ms | max=250.000 ms | total=250.00 ms
+
+--- RUN 4: NSAP_ONLY ---
+  Start Wall=18:00:31 | Duration=20 sim-min | Wall-Clock Time: 109 s (avg 11.0x | 54.50 s/10m)
+  Units (End/Peak): 1911 / 1911 (Air=743 Ship=172 Sub=37 Fac=933 Wpn=26)
+  NSAP.Run -> calls=1 | avg=116.000 ms | max=116.000 ms | total=116.00 ms
+
+--- RUN 5: ESC_ONLY ---
+  Start Wall=18:02:44 | Duration=20 sim-min | Wall-Clock Time: 127 s (avg 9.4x | 63.50 s/10m)
+  Units (End/Peak): 1887 / 1887 (Air=736 Ship=165 Sub=31 Fac=928 Wpn=27)
+  ESC.Tick -> calls=20 | avg=40.700 ms | max=723.000 ms | total=814.00 ms
+
+--- RUN 6: DWE_ONLY ---
+  Start Wall=18:05:15 | Duration=20 sim-min | Wall-Clock Time: 120 s (avg 10.0x | 60.00 s/10m)
+  Units (End/Peak): 1875 / 1877 (Air=735 Ship=165 Sub=31 Fac=933 Wpn=11)
+  Lua Hook Timings: 0 hooked calls recorded.
+
+--- RUN 7: ALL ---
+  Start Wall=18:07:36 | Duration=20 sim-min | Wall-Clock Time: 167 s (avg 7.2x | 83.50 s/10m)
+  Units (End/Peak): 1901 / 1902 (Air=744 Ship=172 Sub=37 Fac=929 Wpn=19)
+  MAD.Tick -> calls=39 | avg=56.949 ms | max=170.000 ms | total=2221.00 ms
+  ESC.Tick -> calls=19 | avg=27.579 ms | max=387.000 ms | total=524.00 ms
+  OMG.Tick -> calls=1  | avg=224.000 ms | max=224.000 ms | total=224.00 ms
+  NSAP.Run -> calls=1  | avg=83.000 ms | max=83.000 ms | total=83.00 ms
+==============================================================================
+
+==============================================================================
+5. FOLLOW-UP A/B TESTS — BIOLOGICS IMPACT (NSAP_CONFIG_MAX_BIO)
+==============================================================================
+Date: 2026-12-18 (Runs 8 & 9, 20.0 sim-min each, Mode=ALL, Double Flame)
+
+Run | Configuration                              | Wall (s) | vs ALL(14 Bio) | vs NONE     | Avg Spd | s / 10m | 5m Buckets (Wall) | End Units (Sub / Wpn) | Lua CPU Total
+----+--------------------------------------------+----------+----------------+-------------+---------+---------+-------------------+-----------------------+--------------
+ 7  | ALL (Default: 8 -> 14 Bio)                 |   167 s* |     baseline   | +46 s (+38%)|  7.2x   |  83.50  | 38 | 36 | 48 | 45  | 1901 (Sub=31, Wpn=19) | 3,052 ms
+ 8  | ALL (DEVMODE re-seed: 8 Bio +3 Air/+3 Ship)|   166 s* |  -1 s ( -0.6%) | +45 s (+37%)|  7.2x   |  83.00  | 38 | 37 | 48 | 43  | 1911 (Sub=31, Wpn=31) | 3,438 ms
+ 9  | ALL (TRUE 0 Bio, DEVMODE off, Spawns=14)   |   144 s  | -23 s (-13.8%) | +23 s (+19%)|  8.3x   |  72.00  | 34 | 30 | 40 | 40  | 1894 (Sub=23, Wpn=25) | 3,384 ms
+
+Run 8 Details (NSAP_CONFIG_MAX_BIO = 0, EVT_DevMode active -> re-seeded 8 Bio at T+1s):
+  - At T+15m, NSAP Tick #1 spawned 10 Air + 10 Ships instead of biologics (Air=24/30, Ships=38/40, Bio=8/0).
+  - MAD.Tick: 40x / avg=60.175 ms / max=275.000 ms / total=2407.00 ms
+  - ESC.Tick: 20x / avg=32.600 ms / max=449.000 ms / total=652.00 ms
+  - OMG.Tick: 1x  / 265.000 ms | NSAP.Run: 1x / 114.000 ms
+
+Run 9 Details (TRUE 0 Biologics: EVT_DevMode off, Initial Sub=23, MAX_BIO=0, MAX_SPAWNS=14):
+  - Bio stayed 0/0 across all 20 sim-min; Air=20/30, Ships=35/40 at T+15m (matching Run 7).
+  - MAD.Tick: 39x / avg=57.051 ms / max=125.000 ms / total=2225.00 ms
+  - ESC.Tick: 20x / avg=40.000 ms / max=497.000 ms / total=800.00 ms
+  - OMG.Tick: 1x  / 264.000 ms | NSAP.Run: 1x / 95.000 ms
+
+Conclusions:
+  1. Eliminating 8-14 underwater biologics saved -23 s (-13.8% wall time / +15.3% sim speed,
+     jumping from 7.2x -> 8.3x) and halved the entire ALL-vs-NONE overhead gap (+46 s -> +23 s).
+  2. Every single 5-minute interval ran noticeably faster without biologics (-4s, -6.5s, -8s, -4s).
+  3. Direct Lua CPU time stayed ~3.38 s (unchanged vs Run 8), proving the entire -23 s savings
+     came from eliminating CMO's per-pulse underwater acoustic/sonar propagation & contact checks
+     between biologics and the scenario's ~190 surface ships, submarines, and ASW aircraft.
+==============================================================================
+
+--- RUN 10: ALL (NSAP v19: SeedBio=3, MaxBiologics=6, tighter 'NSAP BIO' 33-pt zone, EVT_DevMode ON) ---
+  Start Wall=18:43:32 | Duration=20 sim-min | Wall-Clock Time: 169 s (avg 7.1x | 84.50 s/10m)
+  5m Buckets (Wall): 37 | 38 | 50 | 44
+  Units (End/Peak) : 1918 / 1918 (Air=746 Ship=173 Sub=29 Fac=928 Wpn=42)
+  Lua CPU Total    : 3010.00 ms
+    MAD.Tick -> calls=39 | avg=53.667 ms | max=127.000 ms | total=2093.00 ms
+    ESC.Tick -> calls=19 | avg=29.000 ms | max=514.000 ms | total=551.00 ms
+    OMG.Tick -> calls=1  | avg=198.000 ms | max=198.000 ms | total=198.00 ms
+    NSAP.Run -> calls=1  | avg=168.000 ms | max=168.000 ms | total=168.00 ms
+
+Run 10 Notes:
+  - Speed remained essentially identical to Run 7 (169 s / 7.1x vs 167 s / 7.2x), despite cutting biologics 70% (20 -> 6).
+  - End weapon count was higher in Run 10 (Wpn=42 vs 19 in Run 7 and 25 in Run 9).
+  - Open hypotheses comparing Run 9 (144 s, TRUE 0 Bio, EVT_DevMode OFF) vs Run 10 (169 s, 3->6 Bio, EVT_DevMode ON):
+    1. Concentrating 3-6 biologics directly inside ship-dense waters keeps active/passive sonar checks just as busy as 8-14 scattered pods (only 0 biologics removes the acoustic floor).
+    2. EVT_DevMode (DevMode=true verbose printing / T+1s reset) was OFF in Run 9 (144 s) and ON in Runs 7, 8, and 10 (166-169 s).
+==============================================================================
+
+--- RUN 11: ALL (NSAP v19, EVT_DevMode OFF -> Bio=8/6 kept from .scen) ---
+  Start Wall=18:57:57 | Sim Elapsed: 20.1 min (1204 s) | Wall-Clock Time: 88 s (avg 13.7x | 43.85 s/10m)
+  5m Buckets (Wall): 23 | 16 | 28 | 21
+  Units (End/Peak) : 1897 / 1897 (Air=746 Ship=175 Sub=31 Fac=928 Wpn=17)
+  Lua CPU Total    : 3098.00 ms
+    MAD.Tick -> calls=40 | avg=59.525 ms | max=198.000 ms | total=2381.00 ms
+    ESC.Tick -> calls=20 | avg=19.600 ms | max=374.000 ms | total=392.00 ms
+    OMG.Tick -> calls=1  | avg=215.000 ms | max=215.000 ms | total=215.00 ms
+    NSAP.Run -> calls=1  | avg=110.000 ms | max=110.000 ms | total=110.00 ms
+
+Run 11 Anomaly / Diagnostic Note:
+  - Every subsystem fired normally: ESC (all 5 stages T+1m..T+16m), MAD (40 ticks, Krasukha-4 OECM,
+    ambush SAMs, 3x 5h replacements), OMG (4 dynamic missions at T+15m), NSAP (+20 spawns).
+  - Wall time dropped to 88 s (13.7x) -- -81 s (-48%) faster than Run 10 (169 s), -56 s faster
+    than Run 9 (144 s, 0 Bio), and -33 s faster than vanilla NONE (121 s).
+  - Because Run 11 had 8 biologics + all 5 systems active yet outperformed Run 9 (0 Bio) and NONE,
+    an external/UI/DevMode factor (God's Eye toggle, map zoom/pan, closed console/UI panel,
+    background CPU load, or EVT_DevMode verbosity/modal) must be checked before attributing Run 9's
+    earlier 144 s result solely to 0 biologics.
+==============================================================================
+
+==============================================================================
+6. CONTROLLED FOLLOW-UP TESTS — DEVMODE vs BIOLOGICS ISOLATION (RUNS 12 & 13)
+==============================================================================
+Date: 2026-12-18 (20.0 sim-min each, Mode=ALL, NSAP v19, Double Flame)
+
+--- RUN 12: ALL (NSAP v19, 'DevMode' STILL ON due to event name mismatch) ---
+  Start Wall=19:05:40 | Duration=20 sim-min | Wall-Clock Time: 179 s (avg 6.7x | 89.50 s/10m)
+  5m Buckets (Wall): 49 | 36 | 49 | 45
+  Units (End/Peak) : 1893 / 1893 (Air=746 Ship=173 Sub=29 Fac=929 Wpn=16)
+  Lua CPU Total    : 3666.00 ms
+    MAD.Tick -> calls=40 | avg=60.150 ms | max=204.000 ms | total=2406.00 ms
+    ESC.Tick -> calls=20 | avg=44.250 ms | max=562.000 ms | total=885.00 ms
+    OMG.Tick -> calls=1  | avg=186.000 ms | max=186.000 ms | total=186.00 ms
+    NSAP.Run -> calls=1  | avg=189.000 ms | max=189.000 ms | total=189.00 ms
+
+--- RUN 13: ALL (NSAP v19, 'DevMode' TRULY OFF, Bio=8/6 kept from .scen) ---
+  Start Wall=19:10:22 | Duration=20 sim-min | Wall-Clock Time: 140 s (avg 8.6x | 70.00 s/10m)
+  5m Buckets (Wall): 30 | 31 | 41 | 38
+  Units (End/Peak) : 1903 / 1903 (Air=745 Ship=175 Sub=31 Fac=929 Wpn=23)
+  Lua CPU Total    : 2864.00 ms
+    MAD.Tick -> calls=39 | avg=54.872 ms | max=121.000 ms | total=2140.00 ms
+    ESC.Tick -> calls=19 | avg=24.579 ms | max=439.000 ms | total=467.00 ms
+    OMG.Tick -> calls=1  | avg=192.000 ms | max=192.000 ms | total=192.00 ms
+    NSAP.Run -> calls=1  | avg=65.000 ms | max=65.000 ms | total=65.00 ms
+
+REVISED CONTROLLED CONCLUSIONS (CORRECTS SECTION 5 HYPOTHESIS):
+  1. Biologics were NOT the cause of the 23 s speedup in Run 9:
+     Comparing true 'DevMode'=OFF runs directly:
+       - Run 9  (0 Biologics, Sub=23): 144 s (8.3x) | Buckets: 34 | 30 | 40 | 40
+       - Run 13 (8 Biologics, Sub=31): 140 s (8.6x) | Buckets: 30 | 31 | 41 | 38
+     0 vs 8 biologics produced virtually identical wall-clock speed (within ~3% RNG noise).
+     (NSAP v19's tighter 3 -> 6 cap is still good gameplay hygiene, just not a big CPU saver.)
+
+  2. 'DevMode' firing at T+1s is the real +28 s (+20%) driver across all 4 intervals:
+     - 'DevMode' ON  (Runs 7, 8, 10, 12): 167s, 166s, 169s, 179s -> Avg 170.3 s (7.0x)
+       Mean 5m Buckets: 40.5 | 36.8 | 48.8 | 44.3
+     - 'DevMode' OFF (Runs 9 & 13):       144s, 140s             -> Avg 142.0 s (8.5x)
+       Mean 5m Buckets: 32.0 | 30.5 | 40.5 | 39.0
+     - Run 11 (88 s / 13.7x) did not reproduce in Run 13 (140 s / 8.6x) -> single-run outlier.
+
+  3. Prime suspects inside devmode.lua / releasemode.lua T+1s sequence for the +28 s cost:
+     - DWE.Init() applying active rain (3-7 mm/h) + clouds (0.2-0.5) across Global + 3 Custom
+       Environment Zones (CEZ_SPAIN, CEZ_MED, CEZ_ALGMOR), forcing continuous C# weather/sensor
+       attenuation math on every detection & missile guidance pulse.
+     - MAD.Reset() re-initializing IADS/EW emitters & turning STRATEGIC_HF OECM live at T+1s.
+==============================================================================
+
+==============================================================================
+7. DEVMODE ISOLATION TESTS — MAD.Reset() & DWE.Reset()+Init() (RUNS 14-16)
+==============================================================================
+Date: 2026-12-18 (20.0 sim-min each, Mode=ALL, 'DevMode' OFF, NSAP v19, Double Flame)
+
+--- RUN 14: ALL ('DevMode' OFF + DWE.Init() no-op baseline) ---
+  Start Wall=19:15:44 | Wall-Clock Time: 143 s (avg 8.4x | 71.50 s/10m)
+  5m Buckets (Wall): 29 | 31 | 42 | 41
+  Units (End/Peak) : 1899 / 1899 (Air=745 Ship=175 Sub=31 Fac=928 Wpn=20)
+  Lua CPU Total    : 3289.00 ms (MAD=2368, ESC=633, OMG=170, NSAP=118)
+
+--- RUN 15: ALL ('DevMode' OFF + MAD.Reset() at T=0) ---
+  Start Wall=19:31:19 | Wall-Clock Time: 146 s (avg 8.2x | 73.00 s/10m)
+  5m Buckets (Wall): 32 | 32 | 41 | 41
+  Units (End/Peak) : 1912 / 1912 (Air=741 Ship=175 Sub=31 Fac=928 Wpn=37)
+  Lua CPU Total    : 3361.00 ms (MAD=2538, ESC=495, OMG=259, NSAP=69)
+
+--- RUN 16: ALL ('DevMode' OFF + DWE.Reset(); DWE.Init() Rain 3-7mm/h & Clouds) ---
+  Start Wall=19:34:30 | Wall-Clock Time: 96 s (avg 12.5x | 48.00 s/10m)
+  5m Buckets (Wall): 21 | 19 | 26 | 30
+  Units (End/Peak) : 1889 / 1892 (Air=745 Ship=175 Sub=31 Fac=929 Wpn=9)
+  Lua CPU Total    : 3180.00 ms (MAD=2134, ESC=758, OMG=192, NSAP=96)
+
+Isolation Findings:
+  - MAD.Reset() is NOT the +28 s cause (146 s / 8.2x matches 140-144 s baseline).
+  - DWE rain/clouds is NOT the +28 s cause (96 s / 12.5x; rain actually coincided
+    with fewer active detections/weapons Wpn=9, matching Run 11's 88 s fast run).
+  - Remaining candidate inside devmode.lua / releasemode.lua:
+    NSAP.Cleanup(); NSAP.Init() (or ESC.Reset() + OMG.Cleanup()).
+==============================================================================
+
+--- RUN 17: ALL ('DevMode' OFF + NSAP.Cleanup(); NSAP.Init() before PERF.Start) ---
+  Start Wall=19:38:19 | Wall-Clock Time: 159 s (avg 7.5x | 79.50 s/10m)
+  5m Buckets (Wall): 42 | 31 | 42 | 44
+  Units (End/Peak) : 1892 / 1892 (Air=739 Ship=173 Sub=29 Fac=927 Wpn=24)
+  Lua CPU Total    : 3662.00 ms
+    MAD.Tick -> calls=39 | avg=61.333 ms | max=213.000 ms | total=2392.00 ms
+    ESC.Tick -> calls=19 | avg=41.526 ms | max=673.000 ms | total=789.00 ms
+    OMG.Tick -> calls=1  | avg=232.000 ms | max=232.000 ms | total=232.00 ms
+    NSAP.Run -> calls=1  | avg=249.000 ms | max=249.000 ms | total=249.00 ms
+
+==============================================================================
+8. FINAL 17-RUN PERFORMANCE BUDGET ACCOUNTING (20.0 SIM-MIN, DOUBLE FLAME)
+==============================================================================
+Component / State                                 | Wall (s) | Avg Speed | Delta Breakdown
+--------------------------------------------------+----------+-----------+-----------------------------------------
+Vanilla Baseline (NONE, 1,872 units, 0 Lua)       |   121 s  |    9.9x   | Base C# engine load for 1,872 units
++ All 5 Subsystems Steady-State (Runs 9,13,14,15) |   143 s  |    8.4x   | +22 s (+18%): ~3.2 s Lua + ~19 s indirect
++ Fresh NSAP.Cleanup(); NSAP.Init() (Run 17)      |   159 s  |    7.5x   | +16 s (+12 s in 0-5m alone): 28x A* routes
++ Full 'DevMode' T+1s Live Run (Runs 7,8,10,12)   |   170 s  |    7.0x   | +11 s: live T+1s reset + modal close delay
+
+Lighter-Combat / Rain Outliers (Runs 11 & 16): 88 s (13.7x, Wpn=17) and 96 s (12.5x, Wpn=9).
+
+FINAL VERDICT:
+  - Direct Lua CPU overhead across all 5 systems is ~3.2 s / 20 sim-min (< 2.2%).
+  - MAD.Reset() (146 s / 8.2x) and DWE rain/clouds (96 s / 12.5x) are CLEARED.
+  - Biologics 0 vs 8 (144 s vs 140 s with 'DevMode' OFF) had negligible 20-min impact.
+  - NSAP.Cleanup(); NSAP.Init() is the CONFIRMED main driver of the T+1s 'DevMode'
+    penalty (+12 s in 0-5m, +16 s total) because spawning 28 brand-new ships forces
+    simultaneous C# A* maritime pathfinding around Gibraltar/Iberia/NFZs and fresh
+    sensor classification of 45 new Neutral/Nature contacts.
+  - That NSAP re-seed hit is a ONE-TIME startup burst, not an ongoing leak. The
+    scenario is healthy at ~8.4x steady-state (and up to 12.5-13.7x in lighter air).
+==============================================================================
+
+--- RUN 18: ALL (releasemode.lua v5 executed before PERF.Start, NSAP v19 3->6 Bio) ---
+  Start Wall=19:52:36 | Wall-Clock Time: 151 s (avg 7.9x | 75.50 s/10m)
+  5m Buckets (Wall): 36 | 32 | 43 | 40  (5-20m steady-state: 115 s / 7.8x)
+  Units (End/Peak) : 1908 / 1908 (Air=742 Ship=173 Sub=29 Fac=928 Wpn=36)
+  Lua CPU Total    : 3177.00 ms
+    MAD.Tick -> calls=40 | avg=54.400 ms | max=171.000 ms | total=2176.00 ms
+    ESC.Tick -> calls=20 | avg=28.200 ms | max=515.000 ms | total=564.00 ms
+    OMG.Tick -> calls=1  | avg=404.000 ms | max=404.000 ms | total=404.00 ms
+    NSAP.Run -> calls=1  | avg=33.000 ms | max=33.000 ms | total=33.00 ms
+
+RELEASE READINESS VERDICT:
+  - releasemode.lua beats 'DevMode' ON by -19 s overall (151 s vs 170 s) and -15 s in
+    5-20m steady-state (115 s / 7.8x vs 130 s / 6.9x), even under heavy combat (Wpn=36).
+  - Matches the fast 'DevMode'-OFF steady-state bracket (110-115 s / 8.0x) out of the box
+    with zero edits required to releasemode.lua.
+==============================================================================

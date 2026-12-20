@@ -1,5 +1,5 @@
 -- ==============================================================================
--- CMO GLOBAL SYSTEMS — DEV MODE HARNESS & CLEAN-START ORCHESTRATOR v6
+-- CMO GLOBAL SYSTEMS — DEV MODE HARNESS & CLEAN-START ORCHESTRATOR v9
 -- ==============================================================================
 -- USAGE & ATTRIBUTION:
 -- If you use, copy, or adapt this script or its core functions in your own
@@ -26,7 +26,7 @@
 -- ==============================================================================
 
 local M = {}
-M.VERSION = "v6"
+M.VERSION = "v9"
 
 local DEVMODE_CONFIG = {
     Enabled                 = true,  -- Master kill switch (set false or delete event for release)
@@ -44,6 +44,9 @@ local DEV_FLAG_KEYS = {
     "OMG_DEV_MODE",
     "MAD_DEV_MODE",
     "ESC_DEV_MODE",
+    "ET_DEV_MODE",
+    "LOL_DEV_MODE",
+    "OT_DEV_MODE",
 }
 
 local EXTRA_DEV_KEYS = {
@@ -168,6 +171,33 @@ function M.CleanAll()
         print("[DEVMODE " .. M.VERSION .. "] ESC fallback KVS cleared.")
     end
 
+    local et = _G["ET"]
+    if et and et.Reset then
+        et.Reset()
+    else
+        SafeClearKVS("ET_STATE")
+        print("[DEVMODE " .. M.VERSION .. "] ET fallback KVS cleared.")
+    end
+
+    local lol = _G["LOL"]
+    if lol and lol.Reset then
+        lol.Reset()
+    else
+        SafeClearKVS("LOL_STATE")
+        SafeClearKVS("OBJ_LOG_CEUTA")
+        SafeClearKVS("OBJ_LOG_MELILLA")
+        SafeClearKVS("OBJ_LOG_L61_UNREP")
+        print("[DEVMODE " .. M.VERSION .. "] LOL fallback KVS cleared.")
+    end
+
+    local ot = _G["OT"]
+    if ot and ot.Reset then
+        ot.Reset()
+    else
+        SafeClearKVS("OT_BASELINE_EDT")
+        print("[DEVMODE " .. M.VERSION .. "] OT fallback KVS cleared.")
+    end
+
     SafeClearKVS("EGS_LOSS_LOG")
     print("[DEVMODE " .. M.VERSION .. "] EGS_LOSS_LOG cleared.")
 end
@@ -200,6 +230,18 @@ function M.ReseedBaseline()
     if esc and esc.Init then
         esc.Init()
     end
+    local et = _G["ET"]
+    if et and et.Init then
+        et.Init()
+    end
+    local lol = _G["LOL"]
+    if lol and lol.Init then
+        lol.Init()
+    end
+    local ot = _G["OT"]
+    if ot and ot.Init then
+        ot.Init()
+    end
     print("[DEVMODE " .. M.VERSION .. "] Fresh T=0 baseline re-seeded.")
 end
 
@@ -210,6 +252,12 @@ function M.StatusAll()
     if MAD and MAD.Status then MAD.Status() end
     local esc = _G["ESC"]
     if esc and esc.Status then esc.Status() end
+    local et = _G["ET"]
+    if et and et.Status then et.Status() end
+    local lol = _G["LOL"]
+    if lol and lol.Status then lol.Status() end
+    local ot = _G["OT"]
+    if ot and ot.Status then ot.Status() end
 end
 
 function M.CleanAndReseed()

@@ -1,0 +1,33 @@
+This is a "outbreak of armed conflict" scenario in a larger collection of scenarios for "2028 The Grey War".
+
+This scenario is revised version of "2028 Gotland - Surge" scenario redone for the campaign context, it has also been rebalanced to be more challenging.
+
+Note! This requires db518 (currently available in MP beta)
+
+Scenarios for The Grey War (in play order): 
+[list]
+[*] "2028 The Grey War: In the sky with diamonds"  https://steamcommunity.com/sharedfiles/filedetails/?id=3656017839
+[*] "2028 The Grey War: I´m still standing" https://steamcommunity.com/sharedfiles/filedetails/?id=3690301374
+[*] "2028 The Grey War: When the Levee Breaks" https://steamcommunity.com/sharedfiles/filedetails/?id=3691026954
+[*] "2028 The Grey War: For whom the bell tolls" 
+https://steamcommunity.com/sharedfiles/filedetails/?id=3797374945
+[/list]
+
+[i]<with more to come?>[/i]
+
+
+[h2]The Grey War campaign [/h2]
+In 2026, a peace treaty was signed between Moscow and Kyiv, but this didn't signal peace, but instead rearmament. In 2027 with transatlantic relations at their lowest point in decades USA formally withdrew from NATO, with European NATO countries and Canada left in the treaty organization under the same name but very different balance of power.
+
+Now, in the autumn of 2028, both NATO and Russia has been rearming and reinforcing. Canada and European nations have invested heavily on defense and some procurement programs have actually finished on time and few even ahead of schedule. Russia still constrained by sanctions has nevertheless made significant efforts to replace its losses from the war in Ukraine.
+
+Russia is facing mounting internal turmoil with unrest spreading across multiple regions, and the Kremlin faces mounting instability at home. Does the Moscow do what they often do in these situations and look for common enemy outside? 
+
+[h2]2028 The Grey War: When the Levee Breaks [/h2]
+
+The strategic center of the Baltic Sea is under threat! As instability grips the entire region, is the Kremlin mobilizing its Kaliningrad forces and looking to seize the 'unsinkable aircraft carrier' and gain absolute sea denial in the central Baltic?
+
+You are challenged to outthink a relentless opponent in the shallow, closed and complex waters of the Baltic Sea. This is the definitive test of the modernized Swedish Defense Forces, are you ready to hold the line?
+ 
+This is fairly complex and violent scenario, a lot happens in short time frame. Follow the intel briefs and try to do what they suggest for better chance of succeeding. Gotland can not be allowed to fall.
+ 

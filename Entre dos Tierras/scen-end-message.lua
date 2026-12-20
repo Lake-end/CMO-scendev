@@ -1,6 +1,6 @@
 -- ==============================================================================
 -- ENTRE DOS TIERRAS (2028) -- SCENARIO END DEBRIEF MESSAGE DISPATCHER
--- END-OF-SCENARIO ACTION SCRIPT v3
+-- END-OF-SCENARIO ACTION SCRIPT v4
 -- ==============================================================================
 -- USAGE & ATTRIBUTION:
 -- If you use, copy, or adapt this script or its core functions in your own
@@ -21,7 +21,7 @@
 --   * Action     : Lua Script -> paste this entire file inline
 -- ==============================================================================
 
-local VERSION           = "v3"
+local VERSION           = "v4"
 local PLAYER_SIDE       = "Spain"
 local SUCCESS_THRESHOLD = 67 -- >= 67 = Success, <= 66 = Failure
 
@@ -32,7 +32,7 @@ local SUCCESS_HTML = [=[
         <H1 style="FONT-SIZE: 24px; TEXT-TRANSFORM: uppercase; COLOR: #27ae60; MARGIN: 0px; LETTER-SPACING: 1px">FLASH:
             OPERACI&Oacute;N ALBOR&Aacute;N &mdash; MISSION SUCCESS</H1>
         <P style="FONT-SIZE: 18px; COLOR: #a4b0be; FONT-STYLE: italic; MARGIN: 5px 0px 0px">SUBJECT: ALBORAN MEZ BROKEN //
-            SPANISH SOVEREIGNTY &amp; STRAIT ACCESS SECURED</P>
+            ALGIERS SUES FOR MARITIME CEASEFIRE &amp; PEACE TALKS</P>
     </DIV>
     <DIV
         style="MARGIN-BOTTOM: 25px; BACKGROUND: #1e3799; COLOR: #f5f6fa; PADDING-BOTTOM: 20px; PADDING-TOP: 20px; PADDING-LEFT: 20px; BORDER-LEFT: #0c2461 6px solid; PADDING-RIGHT: 20px; border-radius: 4px">
@@ -44,7 +44,9 @@ local SUCCESS_HTML = [=[
             SEAD/DEAD strikes, ASW hunting in the littoral, and coordinated sea-control operations, Spanish forces
             rolled back the long-range SAM umbrella threatening <B>Ceuta and Melilla</B>, eliminated mobile coastal SSM
             batteries, forced surviving Algerian surface and submarine units back toward Mers El K&eacute;bir and
-            Algiers, and reopened secure maritime corridors through the Strait of Gibraltar.</P>
+            Algiers, and reopened secure maritime corridors through the Strait of Gibraltar. <B>Faced with collapsing
+            sea denial and mounting losses, Algiers has formally sued for an immediate maritime ceasefire and peace
+            negotiations with Madrid.</B></P>
     </DIV>
     <H2
         style="FONT-SIZE: 20px; BORDER-BOTTOM: #57606f 1px solid; TEXT-TRANSFORM: uppercase; COLOR: #f39c12; PADDING-BOTTOM: 8px">
@@ -60,10 +62,12 @@ local SUCCESS_HTML = [=[
             FLOSUB and maritime patrol crews waged an exhausting submerged battle against Russian-supplied Kilos and
             modern air defenses.</LI>
         <LI style="MARGIN-BOTTOM: 10px"><B>Maghreb War &amp; Diplomatic Fallout:</B> With its coastal defense grid
-            shattered and sea denial broken, Algiers faces intense diplomatic pressure to enter maritime ceasefire talks
-            with Madrid even as its frontier war with Morocco settles into grinding attrition. Spanish co-belligerent
-            operations forced Algeria to divert critical fighters, air defenses, and ISR away from the western front,
-            buying Rabat vital breathing room and blunting Moscow's bid to pin European naval power in the south.</LI>
+            shattered and sea denial broken, <B>Algiers has formally sued for an immediate maritime ceasefire and peace
+            negotiations with Madrid</B> &mdash; proposing to lift the unlawful MEZ and concede unimpeded Spanish naval
+            and commercial access to Ceuta, Melilla, and the Strait &mdash; even as its frontier war with Morocco settles
+            into grinding attrition. Spanish co-belligerent operations forced Algeria to divert critical fighters, air
+            defenses, and ISR away from the western front, buying Rabat vital breathing room and blunting Moscow's bid to
+            pin European naval power in the south.</LI>
     </UL>
     <H2
         style="FONT-SIZE: 20px; BORDER-BOTTOM: #57606f 1px solid; TEXT-TRANSFORM: uppercase; COLOR: #f39c12; PADDING-BOTTOM: 8px">

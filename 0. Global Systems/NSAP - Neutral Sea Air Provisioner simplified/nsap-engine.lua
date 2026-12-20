@@ -1,6 +1,6 @@
 -- ==============================================================================
 -- NEUTRAL SEA & AIR PROVISIONER — SIMPLIFIED (STATIC THEATER EDITION)
--- ENGINE & PORTABLE CONFIGURATION v17
+-- ENGINE & PORTABLE CONFIGURATION v19
 -- ==============================================================================
 -- USAGE & ATTRIBUTION:
 -- If you use, copy, or adapt this script or its core functions in your own
@@ -32,7 +32,7 @@
 -- ==============================================================================
 
 NSAP = NSAP or {}
-NSAP.VERSION = "v17"
+NSAP.VERSION = "v19"
 
 -- ==============================================================================
 -- 1. PORTABLE CONFIGURATION (Edit per scenario)
@@ -49,7 +49,7 @@ local NSAP_CONFIG = {
     -- Population Caps & Cycle Budgets (also overridable via KVS NSAP_CONFIG_*)
     MaxAir           = 30,
     MaxShips         = 40,
-    MaxBiologics     = 20,
+    MaxBiologics     = 6,
     TotalLimit       = 100,
     MaxSpawnsPerTick = 20,
 
@@ -57,7 +57,7 @@ local NSAP_CONFIG = {
     SeedOnInit       = true,
     SeedAir          = 14,
     SeedShips        = 28,
-    SeedBio          = 8,
+    SeedBio          = 3,
 
     -- Lifetimes & Arrival Thresholds
     BioLifetimeSec   = 3600,  -- 1 hour fixed biologic lifetime
@@ -1002,10 +1002,16 @@ function NSAP.Init()
 
     local state = LoadState()
     if NSAP_CONFIG.SeedOnInit and not state.seeded then
-        local now = NowSec()
-        for _ = 1, (NSAP_CONFIG.SeedAir or 0) do SpawnAirliner(state, now, true) end
-        for _ = 1, (NSAP_CONFIG.SeedShips or 0) do SpawnShip(state, now, true) end
-        for _ = 1, (NSAP_CONFIG.SeedBio or 0) do SpawnBiologic(state, now) end
+        local now       = NowSec()
+        local maxAir    = tonumber(GetCfg("NSAP_CONFIG_MAX_AIR", NSAP_CONFIG.MaxAir)) or NSAP_CONFIG.MaxAir
+        local maxShips  = tonumber(GetCfg("NSAP_CONFIG_MAX_SHIPS", NSAP_CONFIG.MaxShips)) or NSAP_CONFIG.MaxShips
+        local maxBio    = tonumber(GetCfg("NSAP_CONFIG_MAX_BIO", NSAP_CONFIG.MaxBiologics)) or NSAP_CONFIG.MaxBiologics
+        local seedAir   = math.min(NSAP_CONFIG.SeedAir or 0, maxAir)
+        local seedShips = math.min(NSAP_CONFIG.SeedShips or 0, maxShips)
+        local seedBio   = math.min(NSAP_CONFIG.SeedBio or 0, maxBio)
+        for _ = 1, seedAir do SpawnAirliner(state, now, true) end
+        for _ = 1, seedShips do SpawnShip(state, now, true) end
+        for _ = 1, seedBio do SpawnBiologic(state, now) end
         state.seeded = true
         SaveState(state)
         Log("Initial T=0 traffic seeded.", true)

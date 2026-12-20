@@ -1,6 +1,6 @@
 -- ==============================================================================
--- OMG: OPPONENT MISSION GENERATOR (KISS ARCHITECTURE)
--- ENGINE & PORTABLE CONFIGURATION v16
+-- -- OMG: OPPONENT MISSION GENERATOR (KISS ARCHITECTURE)
+-- ENGINE & PORTABLE CONFIGURATION v19
 -- ==============================================================================
 -- USAGE & ATTRIBUTION:
 -- If you use, copy, or adapt this script or its core functions in your own
@@ -34,7 +34,7 @@
 -- ==============================================================================
 
 OMG = OMG or {}
-OMG.VERSION = "v16"
+OMG.VERSION = "v19"
 
 -- ==============================================================================
 -- 1. PORTABLE CONFIGURATION (Edit this section per scenario)
@@ -51,6 +51,7 @@ local OMG_CONFIG = {
     MaxDamagePercentToTask       = 50,             -- Never draft heavily damaged hulls (>50% DP lost)
     HeloNoeAltitudeM             = 30,             -- Nap-of-the-earth transit/station/attack altitude (m AGL) for attack helos
     HeloNoeBoxRadiusNM           = 10,             -- Land patrol box radius (NM) around target for attack helo NOE hunting
+    UcavPatrolBoxRadiusNM        = 14,             -- Land patrol box radius (NM) around target for fixed-wing UCAV hunter-killer searches
     StalledParkedMin             = 45,             -- Retire dynamic Strike if all assigned aircraft stay parked ready >= 45m
     StalledOrbitTicks            = 2,              -- Consecutive 15m ticks of < StalledOrbitRadiusNM movement before RTB recall
     StalledOrbitRadiusNM         = 8,              -- Minimum net displacement (NM) per 15m tick for airborne Strike flights
@@ -1274,6 +1275,28 @@ local function CollectUncoveredHostileContacts(sideName, maxAgeSec, inv)
                 or (nameL:find("airfield", 1, true) ~= nil)
                 or (nameL:find("naval base", 1, true) ~= nil)
                 or (nameL:find("naval station", 1, true) ~= nil)
+            local isSamOrRadar = (not isBaseTarget) and (
+                rawL:find("radar", 1, true) ~= nil
+                or rawL:find("sam", 1, true) ~= nil
+                or nameL:find("sam", 1, true) ~= nil
+                or nameL:find("radar", 1, true) ~= nil
+                or nameL:find("s-300", 1, true) ~= nil
+                or nameL:find("s-400", 1, true) ~= nil
+                or nameL:find("s-350", 1, true) ~= nil
+                or nameL:find("patriot", 1, true) ~= nil
+                or nameL:find("hq-9", 1, true) ~= nil
+                or nameL:find("hq-16", 1, true) ~= nil
+                or nameL:find("buk", 1, true) ~= nil
+                or nameL:find("pantsir", 1, true) ~= nil
+                or nameL:find("tor-", 1, true) ~= nil
+                or nameL:find("barak", 1, true) ~= nil
+                or nameL:find("mica", 1, true) ~= nil
+                or nameL:find("sky dragon", 1, true) ~= nil
+                or nameL:find("hawk", 1, true) ~= nil
+                or nameL:find("tunguska", 1, true) ~= nil
+                or nameL:find("chaparral", 1, true) ~= nil
+                or nameL:find("sa-", 1, true) ~= nil
+            )
             table.insert(valid, {
                 c              = c,
                 guid           = cGuid,
@@ -1282,6 +1305,7 @@ local function CollectUncoveredHostileContacts(sideName, maxAgeSec, inv)
                 rawType        = rawType,
                 isMobileGround = (rawL:find("mobile", 1, true) ~= nil),
                 isBaseTarget   = isBaseTarget,
+                isSamOrRadar   = isSamOrRadar,
                 classLvl       = tonumber(SafeField(c, "classificationlevel", 0)) or 0,
                 lat            = lat,
                 lon            = lon,
@@ -1332,20 +1356,12 @@ local function CreateStrikeAndAssign(sideName, state, inv, mName, kind, strikeSu
     local okAdd, m = pcall(ScenEdit_AddMission, sideName, mName, "Strike", { type = strikeSubtype })
     if not okAdd or m == nil then return false end
 
-    local hasUcav = false
-    for _, rec in ipairs(strikers or {}) do
-        if IsUcavRecord(rec) then
-            hasUcav = true
-            break
-        end
-    end
     local opts = {
         StrikeOneTimeOnly   = true,
         StrikePreplan       = true,
         StrikeUseFlightSize = false,
         StrikeMax           = math.max(2, #strikers),
     }
-    if hasUcav then opts.StrikeAutoPlanner = false end
     if inv.hasTankers then opts.TankerUsage = 0 end
     pcall(ScenEdit_SetMission, sideName, mName, opts)
     pcall(ScenEdit_AssignUnitAsTarget, targetGuids, mName)
@@ -1437,6 +1453,51 @@ local function CreateNoeHeloPatrolAndAssign(sideName, state, inv, mName, kind, t
     })
 
     for _, rec in ipairs(helos) do
+        pcall(ScenEdit_AssignUnitToMission, rec.guid, mName)
+    end
+    for _, g in ipairs(targetGuids or {}) do inv.coveredTargets[g] = true end
+    state.missions[mName] = { name = mName, kind = kind, createdEpoch = NowEpoch(), rpNames = rpNames }
+    return true
+end
+
+local function IsFixedWingUcavPackage(pkg)
+    if type(pkg) ~= "table" or #pkg == 0 then return false end
+    for _, rec in ipairs(pkg) do
+        if not IsUcavRecord(rec) or IsAttackHeloRecord(rec) then
+            return false
+        end
+    end
+    return true
+end
+
+local function CreateUcavLandPatrolAndAssign(sideName, state, inv, mName, kind, tLat, tLon, ucavs, targetGuids)
+    local radiusNM = OMG_CONFIG.UcavPatrolBoxRadiusNM or 14
+    local rpNames = CreateBoxRPs(sideName, mName, tLat, tLon, radiusNM)
+    if #rpNames < 3 then return false end
+
+    local okM, mObj = pcall(ScenEdit_AddMission, sideName, mName, "Patrol", { type = "Land" })
+    if not okM or mObj == nil then
+        for _, rpN in ipairs(rpNames) do
+            pcall(ScenEdit_DeleteReferencePoint, { side = sideName, name = rpN })
+        end
+        return false
+    end
+
+    pcall(ScenEdit_SetMission, sideName, mName, {
+        OneThirdRule  = false,
+        CheckOPA      = false,
+        CheckWWR      = true,
+        UseFlightSize = false,
+        PatrolZone    = rpNames,
+    })
+
+    pcall(ScenEdit_SetDoctrine, { side = sideName, mission = mName }, {
+        weapon_control_status_land    = 0, -- Weapons Free against land targets inside/in WWR of box
+        weapon_control_status_surface = 1, -- Tight
+        weapon_control_status_air     = 2, -- Hold (non-fighter UCAVs)
+    })
+
+    for _, rec in ipairs(ucavs) do
         pcall(ScenEdit_AssignUnitToMission, rec.guid, mName)
     end
     for _, g in ipairs(targetGuids or {}) do inv.coveredTargets[g] = true end
@@ -1575,7 +1636,8 @@ local function RunReactiveTasking(sideName, sideCfg, inv, state)
                 end
             end
             if #drafted == 0 then
-                drafted = DraftUnitsForRole(inv, { "STRIKE", "SEAD" }, gndRule.minPackageSize or 2,
+                local strikeRoles = cl.anchor.isSamOrRadar and { "STRIKE", "SEAD" } or { "STRIKE" }
+                drafted = DraftUnitsForRole(inv, strikeRoles, gndRule.minPackageSize or 2,
                     gndRule.maxPackageSize or 6, (gndRule.allowRearm ~= false), cl.anchor.lat, cl.anchor.lon,
                     gndRule.maxDistanceNM, true)
             end
@@ -1589,6 +1651,16 @@ local function RunReactiveTasking(sideName, sideCfg, inv, state)
                         state.cooldowns["GROUND_STRIKE"] = now
                         Log(string.format("%s: GROUND_STRIKE NOE land patrol '%s' tasked (%s, %dm AGL TF vs land target '%s', %s)",
                             sideName, mName, FormatPackageSummary(finalPkg), OMG_CONFIG.HeloNoeAltitudeM or 30,
+                            tostring(cl.anchor.name or "?"),
+                            LeadDistanceStr(finalPkg, cl.anchor.lat, cl.anchor.lon)), true)
+                    end
+                elseif IsFixedWingUcavPackage(finalPkg) and cl.anchor.lat and cl.anchor.lon then
+                    if CreateUcavLandPatrolAndAssign(sideName, state, inv, mName, "GROUND_STRIKE",
+                            cl.anchor.lat, cl.anchor.lon, finalPkg, cl.guids)
+                    then
+                        state.cooldowns["GROUND_STRIKE"] = now
+                        Log(string.format("%s: GROUND_STRIKE UCAV land patrol '%s' tasked (%s, %dNM box vs land target '%s', %s)",
+                            sideName, mName, FormatPackageSummary(finalPkg), OMG_CONFIG.UcavPatrolBoxRadiusNM or 14,
                             tostring(cl.anchor.name or "?"),
                             LeadDistanceStr(finalPkg, cl.anchor.lat, cl.anchor.lon)), true)
                     end
@@ -1757,6 +1829,13 @@ local function RunProactiveWaves(sideName, sideCfg, inv, state)
                 state.cooldowns["PROACTIVE"] = now
                 Log(string.format("%s: Proactive NOE land patrol '%s' tasked (%s, %dm AGL TF vs land target '%s', %s)",
                     sideName, mName, FormatPackageSummary(finalPkg), OMG_CONFIG.HeloNoeAltitudeM or 30,
+                    targetLabel, LeadDistanceStr(finalPkg, tLat, tLon)), true)
+            end
+        elseif IsFixedWingUcavPackage(finalPkg) and strikeType == "land" and tLat and tLon then
+            if CreateUcavLandPatrolAndAssign(sideName, state, inv, mName, "PROACTIVE", tLat, tLon, finalPkg, targetGuids) then
+                state.cooldowns["PROACTIVE"] = now
+                Log(string.format("%s: Proactive UCAV land patrol '%s' tasked (%s, %dNM box vs land target '%s', %s)",
+                    sideName, mName, FormatPackageSummary(finalPkg), OMG_CONFIG.UcavPatrolBoxRadiusNM or 14,
                     targetLabel, LeadDistanceStr(finalPkg, tLat, tLon)), true)
             end
         elseif CreateStrikeAndAssign(sideName, state, inv, mName, "PROACTIVE", strikeType, targetGuids, finalPkg, {}) then
